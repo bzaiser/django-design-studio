@@ -50,6 +50,16 @@ DEFAULT_ROLE_GROUPS = {
         "Vorstand",
         "Geschäftsführung",
     ),
+    "program_approve": (
+        "Leitung / Vorstand",
+        "Vorstand",
+        "Geschäftsführung",
+        "1. Vorsitzende",
+        "2. Vorsitzende",
+        "Vorsitzende",
+        "Kunstbeirat",
+        "Kunstbeiräte*innen",
+    ),
 }
 
 NPO_PROFILES = frozenset({"verein", "club", "association", "npo", "nonprofit", "kunstverein"})
