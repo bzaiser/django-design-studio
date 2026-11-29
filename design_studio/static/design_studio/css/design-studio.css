@@ -2086,3 +2086,19 @@ body[data-has-bg-photo="1"] .ds-tabs .nav-link:not(.active) {
     }
 }
 
+/* Modal: Karten/Gruppen nie schrumpfen - stattdessen scrollt der Body */
+.modal-body > *,
+.modal-body .card { flex-shrink: 0; }
+.modal-body .card { min-height: auto; }
+.modal-dialog-scrollable .modal-content { max-height: calc(100dvh - 2rem); }
+.modal-dialog-scrollable .modal-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+.modal-dialog-scrollable .modal-header,
+.modal-dialog-scrollable .modal-footer { flex-shrink: 0; }
+@media (max-width: 767.98px) {
+    .modal-dialog-scrollable .modal-content { max-height: calc(100dvh - 0.4rem); }
+    .modal-dialog-scrollable .modal-body:not(.p-0) { max-height: none; }
+}
