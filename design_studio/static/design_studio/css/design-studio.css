@@ -2059,3 +2059,30 @@ body[data-has-bg-photo="1"] .ds-tabs .nav-link:not(.active) {
     -webkit-backdrop-filter: blur(8px);
 }
 
+/* === Responsive Badge & Content Overflow Protection (iPhone / Mobile) === */
+.card .badge,
+.list-group-item .badge,
+.ds-tab-panel .badge,
+.site-container .badge {
+    white-space: normal;
+    text-align: start;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    line-height: 1.3;
+}
+.card-body,
+.list-group-item {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 575.98px) {
+    .modal-body .row > [class*="col-"] {
+        min-width: 0;
+    }
+    .btn-group.flex-wrap,
+    .d-flex .btn {
+        max-width: 100%;
+    }
+}
+
