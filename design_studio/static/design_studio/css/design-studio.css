@@ -2182,6 +2182,76 @@ body[data-has-bg-photo="1"] .ds-tabs .nav-link:not(.active) {
         font-size: var(--app-fs-sm);
     }
 }
+
+/* === PWA Standalone Back Button & iOS Safe Area === */
+.ds-pwa-back-btn {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    border: 1px solid color-mix(in srgb, var(--app-card-color, #1e293b) 18%, transparent);
+    background: color-mix(in srgb, var(--app-card-bg, #ffffff) 82%, transparent);
+    color: var(--app-card-color, #1e293b);
+    border-radius: 999px;
+    padding: 0.3rem 0.65rem;
+    font-size: var(--app-fs-sm);
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transition: background-color 0.15s ease, transform 0.15s ease;
+}
+.ds-pwa-back-btn:hover,
+.ds-pwa-back-btn:active {
+    background: color-mix(in srgb, var(--app-primary, #0d6efd) 14%, var(--app-card-bg, #ffffff));
+}
+.ds-pwa-back-nav-btn {
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border-color: transparent;
+    background: color-mix(in srgb, var(--app-card-color, #1e293b) 8%, transparent);
+}
+body[data-menu-style="gradient"] .ds-pwa-back-nav-btn {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.16);
+}
+body[data-menu-style="gradient"] .ds-pwa-back-nav-btn:hover {
+    background: rgba(255, 255, 255, 0.28);
+}
+.ds-pwa-back-float-btn {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 0.65rem);
+    left: calc(env(safe-area-inset-left, 0px) + 0.75rem);
+    z-index: 1040;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+body:has(.app-navbar) .ds-pwa-back-float-btn {
+    display: none !important;
+}
+@media (display-mode: standalone) {
+    .ds-pwa-back-btn[data-pwa-back-visible="1"] {
+        display: inline-flex;
+    }
+    .app-navbar {
+        padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
+    }
+    body[data-menu-layout="sidebar"] .app-navbar {
+        padding-top: max(1rem, env(safe-area-inset-top, 0px));
+    }
+}
+html.ds-pwa-standalone .ds-pwa-back-btn[data-pwa-back-visible="1"] {
+    display: inline-flex;
+}
+html.ds-pwa-standalone .app-navbar {
+    padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
+}
+@media (min-width: 992px) {
+    html.ds-pwa-standalone body[data-menu-layout="sidebar"] .app-navbar {
+        padding-top: max(1rem, env(safe-area-inset-top, 0px));
+    }
+}
 @media (max-width: 575.98px) {
     .modal-body .row > [class*="col-"] {
         min-width: 0;

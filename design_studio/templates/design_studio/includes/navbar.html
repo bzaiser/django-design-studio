@@ -2,12 +2,17 @@
 <nav class="navbar navbar-expand-lg app-navbar mb-4">
     <div class="container-fluid">
         <div class="app-navbar-header d-flex align-items-center justify-content-between w-100 w-lg-auto">
-            <a class="navbar-brand d-flex align-items-center gap-2 min-w-0" href="{{ app_home_url|default:'/' }}">
-                {% if design_studio_app_icon != "none" %}
-                <i class="bi {{ design_studio_app_icon|default:'bi-speedometer2' }} flex-shrink-0"></i>
-                {% endif %}
-                <span class="brand-text text-truncate">{{ design_studio_app_name|default:"App" }}</span>
-            </a>
+            <div class="d-flex align-items-center gap-1 min-w-0">
+                <button type="button" class="ds-pwa-back-btn ds-pwa-back-nav-btn flex-shrink-0" data-ds-pwa-back="1" data-home-url="{{ app_home_url|default:'/' }}" aria-label="{% trans 'Zurück' %}" title="{% trans 'Zurück' %}">
+                    <i class="bi bi-chevron-left"></i>
+                </button>
+                <a class="navbar-brand d-flex align-items-center gap-2 min-w-0" href="{{ app_home_url|default:'/' }}">
+                    {% if design_studio_app_icon != "none" %}
+                    <i class="bi {{ design_studio_app_icon|default:'bi-speedometer2' }} flex-shrink-0"></i>
+                    {% endif %}
+                    <span class="brand-text text-truncate">{{ design_studio_app_name|default:"App" }}</span>
+                </a>
+            </div>
             <div class="app-navbar-toggles d-flex align-items-center gap-1 flex-shrink-0">
                 <a href="{% url 'design_studio:toggle_menu_layout' %}" class="menu-layout-toggle-btn"
                    title="{% if theme_studio.menu_layout == 'sidebar' %}{% trans 'Menü nach oben legen' %}{% else %}{% trans 'Menü als Seitenpanel links andocken' %}{% endif %}"

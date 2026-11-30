@@ -593,4 +593,52 @@
         btn.style.setProperty('--ds-mx', (e.clientX - rect.left) + 'px');
         btn.style.setProperty('--ds-my', (e.clientY - rect.top) + 'px');
     }, { passive: true });
+
+    function initPwaBackButton() {
+        var isStandalone = Boolean(
+            window.navigator.standalone === true ||
+            (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+        );
+        if (!isStandalone) return;
+        document.documentElement.classList.add('ds-pwa-standalone');
+
+        var buttons = document.querySelectorAll('[data-ds-pwa-back="1"]');
+        if (!buttons.length) return;
+
+        function normPath(p) {
+            return (p || '/').replace(/\/+$/, '') || '/';
+        }
+
+        var currentPath = normPath(window.location.pathname);
+        var hasHistory = window.history.length > 1;
+
+        buttons.forEach(function (btn) {
+            var homeUrl = btn.getAttribute('data-home-url') || '/';
+            var homePath = normPath(homeUrl);
+            var isHome = (currentPath === '/' || currentPath === homePath);
+
+            if (isHome && !hasHistory) {
+                btn.removeAttribute('data-pwa-back-visible');
+                return;
+            }
+            btn.setAttribute('data-pwa-back-visible', '1');
+
+            if (btn.dataset.dsPwaBackInit === '1') return;
+            btn.dataset.dsPwaBackInit = '1';
+            btn.addEventListener('click', function () {
+                if (window.history.length > 1) {
+                    var prevHref = window.location.href;
+                    window.history.back();
+                    setTimeout(function () {
+                        if (window.location.href === prevHref && homeUrl) {
+                            window.location.href = homeUrl;
+                        }
+                    }, 250);
+                } else if (homeUrl) {
+                    window.location.href = homeUrl;
+                }
+            });
+        });
+    }
+    document.addEventListener('DOMContentLoaded', initPwaBackButton);
 })();

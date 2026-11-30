@@ -2,7 +2,7 @@
 <html lang="{{ LANGUAGE_CODE|default:'de' }}" data-bs-theme="{% if theme_palette and theme_palette.is_dark %}dark{% else %}light{% endif %}">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>{% block title %}{{ design_studio_app_name|default:"App" }}{% endblock %}</title>
     {% include "design_studio/includes/vendor_head.html" %}
     {% include "design_studio/includes/head.html" %}
@@ -15,6 +15,10 @@
             {% include "design_studio/includes/navbar.html" %}
         {% endif %}
     {% endblock %}
+    {% url 'app_home' as ds_pwa_home_url %}
+    <button type="button" class="ds-pwa-back-btn ds-pwa-back-float-btn" data-ds-pwa-back="1" data-home-url="{{ ds_pwa_home_url|default:'/' }}" aria-label="{% trans 'Zurück' %}" title="{% trans 'Zurück' %}">
+        <i class="bi bi-chevron-left"></i><span>{% trans "Zurück" %}</span>
+    </button>
 
     <main class="container-fluid pt-3 pt-md-4 pb-5">
         {% if messages %}
