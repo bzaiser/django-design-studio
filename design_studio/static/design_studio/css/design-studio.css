@@ -2183,6 +2183,18 @@ body[data-has-bg-photo="1"] .ds-tabs .nav-link:not(.active) {
     }
 }
 
+/* === Öffentliche Termine: aufklappbare Kurs-Gruppe === */
+.site-ev-course-chevron {
+    display: inline-block;
+    transition: transform 0.2s ease;
+}
+.site-ev-course-toggle:not(.collapsed) .site-ev-course-chevron {
+    transform: rotate(180deg);
+}
+.site-ev-course-past {
+    opacity: 0.55;
+}
+
 /* === PWA Standalone Back Button & iOS Safe Area === */
 .ds-pwa-back-btn {
     display: none;
