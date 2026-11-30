@@ -22,7 +22,7 @@
                 </button>
             </div>
         </div>
-        <div class="collapse navbar-collapse" id="navbarContent">
+        <div class="collapse navbar-collapse min-w-0" id="navbarContent">
             <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-1 nav-pill-track {% if theme_studio.menu_layout != 'sidebar' and theme_studio.menu_overflow_mode != 'single' and theme_studio.menu_overflow_mode != 'auto_more' %}ds-nav-wrap{% endif %}" id="navMainList"{% if theme_studio.menu_layout != 'sidebar' and theme_studio.menu_overflow_mode == 'auto_more' %} data-ds-overflow="auto_more"{% endif %}>
                 <li class="nav-sliding-pill" aria-hidden="true"></li>
                 {% for item in nav_main_items %}
@@ -124,7 +124,7 @@
                 <li class="nav-item dropdown ms-lg-1">
                     <a class="nav-link dropdown-toggle d-flex align-items-center gap-1" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="{{ request.user.get_full_name|default:request.user.username }}">
                         {% if request.user.auth_kit_profile.avatar %}<img src="{{ request.user.auth_kit_profile.avatar.url }}" alt="{{ request.user.username }}" class="rounded-circle object-fit-cover" style="width: 24px; height: 24px;">{% else %}<i class="bi bi-person-circle fs-5"></i>{% endif %}
-                        <span class="nav-label small fw-semibold">{{ request.user.get_full_name|default:request.user.username }}</span>
+                        <span class="nav-label small fw-semibold text-truncate">{{ request.user.get_full_name|default:request.user.username }}</span>
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                         <li class="dropdown-header small text-muted">

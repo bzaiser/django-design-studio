@@ -3,7 +3,7 @@
 
 {% block content %}
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
-    <div>
+    <div class="min-w-0">
         <h2 class="fw-bold mb-1">{% block page_title %}{% trans "Übersicht" %}{% endblock %}</h2>
         <p class="text-muted small mb-0">{% block page_subtitle %}{% endblock %}</p>
     </div>
@@ -16,7 +16,7 @@
 
 <div class="card shadow-sm rounded-4 overflow-hidden">
     {% block card_header %}
-    <div class="card-header border-0 d-flex justify-content-between align-items-center py-2 px-3">
+    <div class="card-header border-0 d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3">
         <span class="fw-bold">{% block table_title %}{% trans "Einträge" %}{% endblock %}</span>
         {% block table_header_extra %}{% endblock %}
     </div>
