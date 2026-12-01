@@ -680,6 +680,7 @@
             var rawEl = document.getElementById('dsLbRawLink');
             var capEl = document.getElementById('dsLbCaption');
             var notesEl = document.getElementById('dsLbNotes');
+            var creditEl = document.getElementById('dsLbCredit');
             var infoBar = document.getElementById('dsLbInfoBar');
             var prevBtn = document.getElementById('dsLbPrev');
             var nextBtn = document.getElementById('dsLbNext');
@@ -695,7 +696,12 @@
             if (rawEl) rawEl.href = cur.src || cur.url || '#';
             if (capEl) capEl.textContent = cur.caption || '';
             if (notesEl) notesEl.textContent = cur.notes || '';
-            if (infoBar) infoBar.classList.toggle('d-none', !(cur.caption || cur.notes));
+            if (creditEl) {
+                var cr = (cur.credit || '').trim();
+                creditEl.textContent = cr ? ('© ' + cr) : '';
+                creditEl.classList.toggle('d-none', !cr);
+            }
+            if (infoBar) infoBar.classList.toggle('d-none', !(cur.caption || cur.notes || cur.credit));
 
             var multi = items.length > 1;
             if (prevBtn) prevBtn.classList.toggle('d-none', !multi);

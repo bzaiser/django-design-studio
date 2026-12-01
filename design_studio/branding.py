@@ -166,6 +166,7 @@ def send_branded_email(
     bcc: list[str] | None = None,
     reply_to: list[str] | None = None,
     channel: str = "email",
+    unsubscribe_url: str = "",
 ) -> None:
     ctx = get_branding_context(channel)
     flags = ctx["channel"]
@@ -177,6 +178,13 @@ def send_branded_email(
     plain_body = (body or "").strip()
     if flags.get("append_signature") and ctx["email_signature"]:
         plain_body = f"{plain_body}\n\n--\n{ctx['email_signature']}"
+    if unsubscribe_url:
+        plain_body = f"{plain_body}\n\nNewsletter abbestellen (1-Klick): {unsubscribe_url}"
+
+    extra_headers = {}
+    if unsubscribe_url:
+        extra_headers["List-Unsubscribe"] = f"<{unsubscribe_url}>"
+        extra_headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
 
     msg = EmailMultiAlternatives(
         subject=subject,
@@ -185,6 +193,7 @@ def send_branded_email(
         to=to or [getattr(settings, "DEFAULT_FROM_EMAIL", "noreply@example.org")],
         bcc=bcc or None,
         reply_to=rt,
+        headers=extra_headers or None,
     )
 
     if flags.get("html_layout"):
@@ -194,6 +203,12 @@ def send_branded_email(
             f'<div style="margin-top:20px;padding-top:12px;border-top:1px solid #e2e8f0;color:#64748b;font-size:12px;">'
             f"{linebreaks(escape(ctx['email_signature']))}</div>"
             if (flags.get("append_signature") and ctx["email_signature"])
+            else ""
+        )
+        unsub_html = (
+            f'<div style="margin-top:14px;font-size:11px;color:#94a3b8;text-align:center;">'
+            f'<a href="{escape(unsubscribe_url)}" style="color:#64748b;">Newsletter mit einem Klick abbestellen</a></div>'
+            if unsubscribe_url
             else ""
         )
         header_html = (
@@ -206,7 +221,7 @@ def send_branded_email(
             '<div style="font-family:Helvetica,Arial,sans-serif;background:#f8fafc;padding:20px;">'
             '<div style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">'
             f"{header_html}"
-            f'<div style="padding:20px;color:#1e293b;font-size:14px;line-height:1.5;">{body_html}{sig_html}</div>'
+            f'<div style="padding:20px;color:#1e293b;font-size:14px;line-height:1.5;">{body_html}{sig_html}{unsub_html}</div>'
             "</div></div>"
         )
         msg.attach_alternative(html_content, "text/html")

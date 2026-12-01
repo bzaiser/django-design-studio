@@ -108,6 +108,22 @@ class MediaAsset(models.Model):
         on_delete=models.SET_NULL,
         related_name="ds_media_assets",
     )
+    LICENSE_TYPE_CHOICES = [
+        ("own", "Eigenes Werk / Foto"),
+        ("permission", "Mit Einwilligung / Nutzungsrecht"),
+        ("cc", "Creative Commons (CC)"),
+        ("stock", "Stock-Lizenz"),
+    ]
+    copyright_credit = models.CharField(max_length=180, blank=True, default="")
+    license_type = models.CharField(max_length=24, choices=LICENSE_TYPE_CHOICES, blank=True, default="own")
+    rights_confirmed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="ds_confirmed_media_assets",
+    )
+    rights_confirmed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -220,6 +236,9 @@ class MediaAsset(models.Model):
             "variants": variants,
             "srcset": self.get_srcset(),
             "has_portrait": bool(self.get_portrait_variant()),
+            "copyright_credit": self.copyright_credit,
+            "license_type": self.license_type,
+            "rights_confirmed": bool(self.rights_confirmed_at),
             "created_at": self.created_at.isoformat() if self.created_at else "",
         }
 

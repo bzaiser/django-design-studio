@@ -966,6 +966,24 @@ def media_api_upload(request):
     except Exception as exc:
         return JsonResponse({"ok": False, "error": f"Bildverarbeitung fehlgeschlagen: {exc}"}, status=500)
 
+    credit = (request.POST.get("copyright_credit") or "").strip()[:180]
+    lic = (request.POST.get("license_type") or "own").strip()[:24]
+    rights_ok = request.POST.get("rights_confirmed") in ("1", "on", "true", "yes")
+    update_fields = []
+    if credit:
+        asset.copyright_credit = credit
+        update_fields.append("copyright_credit")
+    if lic in ("own", "permission", "cc", "stock"):
+        asset.license_type = lic
+        update_fields.append("license_type")
+    if rights_ok:
+        from django.utils import timezone
+        asset.rights_confirmed_by = request.user
+        asset.rights_confirmed_at = timezone.now()
+        update_fields.extend(["rights_confirmed_by", "rights_confirmed_at"])
+    if update_fields:
+        asset.save(update_fields=update_fields)
+
     return JsonResponse({"ok": True, "asset": asset.to_api_dict()}, status=201)
 
 

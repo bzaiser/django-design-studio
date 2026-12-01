@@ -119,6 +119,25 @@
                                     <label class="form-label small fw-semibold mb-1">{% trans "Tags (optional)" %}</label>
                                     <input type="text" name="tags" id="dsMpUpTags" class="form-control form-control-sm" placeholder="{% trans 'z. B. Ausstellung, Kurs, Sommerfest' %}">
                                 </div>
+                                <div class="col-12 col-md-7">
+                                    <label class="form-label small fw-semibold mb-1">{% trans "Urheber / Bildnachweis (©, optional)" %}</label>
+                                    <input type="text" name="copyright_credit" id="dsMpUpCredit" class="form-control form-control-sm" placeholder="{% trans 'z. B. Foto: Max Mustermann / CC BY 4.0' %}">
+                                </div>
+                                <div class="col-12 col-md-5">
+                                    <label class="form-label small fw-semibold mb-1">{% trans "Rechte-Art" %}</label>
+                                    <select name="license_type" id="dsMpUpLicense" class="form-select form-select-sm">
+                                        <option value="own">{% trans "Eigenes Werk / Foto" %}</option>
+                                        <option value="permission">{% trans "Mit Einwilligung / Nutzungsrecht" %}</option>
+                                        <option value="cc">{% trans "Creative Commons (CC)" %}</option>
+                                        <option value="stock">{% trans "Stock-Lizenz" %}</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-check small border rounded-3 p-2 ps-4 bg-body-tertiary">
+                                <input class="form-check-input" type="checkbox" name="rights_confirmed" value="1" id="dsMpUpRights" required>
+                                <label class="form-check-label text-muted" for="dsMpUpRights">
+                                    {% trans "Ich bestätige, dass ich das Bild selbst erstellt habe oder über alle erforderlichen Urheber- und Persönlichkeitsrechte (§ 22 KUG) für die Veröffentlichung verfüge. EXIF/GPS-Daten werden automatisch entfernt." %}
+                                </label>
                             </div>
                             <div id="dsMpUpAlert" class="alert py-2 px-3 small mb-0 d-none"></div>
                             <div class="d-flex justify-content-end">
