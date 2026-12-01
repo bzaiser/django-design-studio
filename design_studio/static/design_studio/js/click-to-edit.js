@@ -263,6 +263,9 @@
                 shell.classList.toggle('ds-cte-preview-mode', state.preview);
                 previewBtn.classList.toggle('btn-primary', state.preview);
                 previewBtn.classList.toggle('btn-outline-secondary', !state.preview);
+                previewBtn.innerHTML = state.preview
+                    ? '<i class="bi bi-pencil-square me-1"></i><span class="d-none d-sm-inline">Bearbeiten</span>'
+                    : '<i class="bi bi-eye me-1"></i><span class="d-none d-sm-inline">Vorschau</span>';
                 if (state.preview) {
                     shell.classList.add('ds-cte-inspector-collapsed');
                     if (inspectorBtn) {

@@ -54,10 +54,10 @@
     <div class="d-flex flex-wrap align-items-center gap-2">
         {% if live_url %}
         <a href="{{ live_url }}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-2" title="{% trans 'Live-Ansicht in neuem Tab öffnen' %}">
-            <i class="bi bi-box-arrow-up-right"></i>
+            <i class="bi bi-globe2"></i>
         </a>
         {% endif %}
-        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-cte-toggle-preview="1" title="{% trans 'Vorschau-Modus (Bearbeitungsrahmen ausblenden)' %}">
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-cte-toggle-preview="1" title="{% trans 'Zwischen Vorschau und Bearbeiten umschalten' %}">
             <i class="bi bi-eye me-1"></i><span class="d-none d-sm-inline">{% trans "Vorschau" %}</span>
         </button>
         <button type="button" class="btn btn-sm btn-primary rounded-pill px-3" data-cte-toggle-inspector="1" title="{% trans 'Meta-Daten-Inspektor ein-/ausklappen' %}">
