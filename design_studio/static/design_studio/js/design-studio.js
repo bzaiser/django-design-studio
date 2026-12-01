@@ -845,4 +845,62 @@
 
         window.DSLightbox = { open: openList, openFromTrigger: openFromTrigger };
     })();
+
+    // Smart Sticky Top Navbar + Elegant Scroll-to-Top Button (App & Web)
+    (function initSmartStickyAndScrollTop() {
+        document.addEventListener('DOMContentLoaded', function () {
+            var nav = document.querySelector('.app-navbar');
+            var topBtn = document.getElementById('dsScrollTopBtn');
+            var lastY = window.scrollY || 0;
+            var ticking = false;
+
+            function isNavMenuOpen() {
+                return Boolean(nav && nav.querySelector('.navbar-collapse.show'));
+            }
+
+            function onScrollFrame() {
+                ticking = false;
+                var y = window.scrollY || 0;
+                var delta = y - lastY;
+                var mode = document.body.getAttribute('data-sticky-mode') || 'smart';
+                var isSidebar = document.body.getAttribute('data-menu-layout') === 'sidebar';
+
+                if (nav && !isSidebar && mode !== 'off') {
+                    nav.classList.toggle('ds-nav-scrolled', y > 12);
+                    if (mode === 'smart' && window.innerWidth < 992) {
+                        if (isNavMenuOpen() || y <= 72) {
+                            nav.classList.remove('ds-nav-hidden');
+                        } else if (delta > 8) {
+                            nav.classList.add('ds-nav-hidden');
+                        } else if (delta < -6) {
+                            nav.classList.remove('ds-nav-hidden');
+                        }
+                    } else {
+                        nav.classList.remove('ds-nav-hidden');
+                    }
+                }
+
+                if (topBtn) {
+                    var threshold = Math.max(700, Math.round(window.innerHeight * 1.3));
+                    topBtn.classList.toggle('is-visible', y > threshold);
+                }
+                lastY = y;
+            }
+
+            window.addEventListener('scroll', function () {
+                if (!ticking) {
+                    ticking = true;
+                    window.requestAnimationFrame(onScrollFrame);
+                }
+            }, { passive: true });
+
+            if (topBtn) {
+                topBtn.addEventListener('click', function () {
+                    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                    window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+                });
+            }
+            onScrollFrame();
+        });
+    })();
 })();

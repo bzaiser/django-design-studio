@@ -189,6 +189,7 @@ DEFAULT_SETTINGS = {
     "menu_layout": "top",
     "menu_style": "auto",
     "menu_overflow_mode": "auto_more",
+    "menu_sticky_mode": "smart",
     "font_family": "auto",
     "font_scale": "normal",
     "ui_zoom": 100,
@@ -323,6 +324,8 @@ def normalize_settings(raw):
         data["menu_config"] = []
     if data.get("menu_overflow_mode") not in ("wrap", "auto_more", "single"):
         data["menu_overflow_mode"] = "auto_more"
+    if data.get("menu_sticky_mode") not in ("smart", "always", "off"):
+        data["menu_sticky_mode"] = "smart"
     data["brand_title"] = str(data.get("brand_title") or "").strip()[:60]
     raw_brand_icon = str(data.get("brand_icon") or "").strip()
     if raw_brand_icon == "none":

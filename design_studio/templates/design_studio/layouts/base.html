@@ -53,6 +53,9 @@
     {% block modals %}{% endblock %}
     {% include "design_studio/components/lightbox_modal.html" %}
     {% if request.user.is_authenticated or user.is_authenticated %}{% include "design_studio/components/media_picker_modal.html" %}{% endif %}
+    <button type="button" id="dsScrollTopBtn" class="ds-scroll-top-btn" aria-label="{% trans 'Nach oben scrollen' %}" title="{% trans 'Nach oben' %}">
+        <i class="bi bi-arrow-up"></i>
+    </button>
     {% block footer %}{% endblock %}
 
     {% include "design_studio/includes/vendor_scripts.html" %}

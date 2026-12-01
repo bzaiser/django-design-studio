@@ -764,9 +764,17 @@
                                             <div class="col-12 col-sm-4">
                                                 <label class="form-label small fw-bold">{% trans "Überlauf-Verhalten" %}</label>
                                                 <select id="dsMenuOverflowMode" name="theme_menu_overflow_mode" class="form-select form-select-sm">
-                                                    <option value="wrap" {% if theme_studio.menu_overflow_mode == 'wrap' or not theme_studio.menu_overflow_mode %}selected{% endif %}>{% trans "Umbrechen (mehrzeilig)" %}</option>
-                                                    <option value="auto_more" {% if theme_studio.menu_overflow_mode == 'auto_more' %}selected{% endif %}>{% trans "Auto-Dropdown („Mehr“)" %}</option>
+                                                    <option value="auto_more" {% if theme_studio.menu_overflow_mode == 'auto_more' or not theme_studio.menu_overflow_mode %}selected{% endif %}>{% trans "Auto-Dropdown („Mehr“)" %}</option>
+                                                    <option value="wrap" {% if theme_studio.menu_overflow_mode == 'wrap' %}selected{% endif %}>{% trans "Umbrechen (mehrzeilig)" %}</option>
                                                     <option value="single" {% if theme_studio.menu_overflow_mode == 'single' %}selected{% endif %}>{% trans "Einzeilig (ohne Umbruch)" %}</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-12 col-sm-6">
+                                                <label class="form-label small fw-bold">{% trans "Kopfzeilen-Verhalten (Sticky)" %}</label>
+                                                <select id="dsMenuStickyMode" name="theme_menu_sticky_mode" class="form-select form-select-sm">
+                                                    <option value="smart" {% if theme_studio.menu_sticky_mode == 'smart' or not theme_studio.menu_sticky_mode %}selected{% endif %}>{% trans "Smart Sticky (Desktop fix · Mobil ein-/ausblendend)" %}</option>
+                                                    <option value="always" {% if theme_studio.menu_sticky_mode == 'always' %}selected{% endif %}>{% trans "Immer oben fixiert" %}</option>
+                                                    <option value="off" {% if theme_studio.menu_sticky_mode == 'off' %}selected{% endif %}>{% trans "Wie bisher (normal mitscrollend)" %}</option>
                                                 </select>
                                             </div>
                                         </div>
@@ -1018,6 +1026,33 @@
                                                     </select>
                                                 </div>
                                             </div>
+                                            <hr class="my-2 opacity-25">
+                                            <div class="row g-2 align-items-end">
+                                                <div class="col-12 col-sm-4">
+                                                    <label class="form-label small fw-semibold mb-0">{% trans "Header-Verhalten (Sticky)" %}</label>
+                                                    <select id="dsWebStickyMode" class="form-select form-select-sm">
+                                                        <option value="smart" {% if web_menu_studio_cfg.sticky_mode == 'smart' or not web_menu_studio_cfg.sticky_mode %}selected{% endif %}>{% trans "Smart Sticky (Desktop fix · Mobil smart)" %}</option>
+                                                        <option value="always" {% if web_menu_studio_cfg.sticky_mode == 'always' %}selected{% endif %}>{% trans "Immer oben fixiert" %}</option>
+                                                        <option value="off" {% if web_menu_studio_cfg.sticky_mode == 'off' %}selected{% endif %}>{% trans "Wie bisher (mitscrollend)" %}</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-6 col-sm-3">
+                                                    <label class="form-label small fw-semibold mb-0">{% trans "CTA-Button Text" %}</label>
+                                                    <input type="text" id="dsWebCtaLabel" class="form-control form-control-sm" value="{{ web_menu_studio_cfg.cta_label|default:'' }}" placeholder="{% trans 'z. B. Kontakt / Kurs anmelden' %}" maxlength="40">
+                                                </div>
+                                                <div class="col-6 col-sm-3">
+                                                    <label class="form-label small fw-semibold mb-0">{% trans "CTA Ziel-URL" %}</label>
+                                                    <input type="text" id="dsWebCtaUrl" class="form-control form-control-sm" value="{{ web_menu_studio_cfg.cta_url|default:'' }}" placeholder="{% trans 'z. B. /anmeldung/' %}" maxlength="160">
+                                                </div>
+                                                <div class="col-6 col-sm-2">
+                                                    <label class="form-label small fw-semibold mb-0">{% trans "CTA-Stil" %}</label>
+                                                    <select id="dsWebCtaStyle" class="form-select form-select-sm">
+                                                        <option value="primary" {% if web_menu_studio_cfg.cta_style == 'primary' or not web_menu_studio_cfg.cta_style %}selected{% endif %}>{% trans "Gefüllt" %}</option>
+                                                        <option value="gradient" {% if web_menu_studio_cfg.cta_style == 'gradient' %}selected{% endif %}>{% trans "Verlauf" %}</option>
+                                                        <option value="outline" {% if web_menu_studio_cfg.cta_style == 'outline' %}selected{% endif %}>{% trans "Umrandet" %}</option>
+                                                    </select>
+                                                </div>
+                                            </div>
                                         </div>
                                         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                                             <span class="small fw-bold">{% trans "Öffentliche Menüpunkte sortieren & anpassen:" %}</span>
@@ -1238,6 +1273,10 @@
             var webLogoShape = document.getElementById('dsWebLogoShape');
             var webLogoBg = document.getElementById('dsWebLogoBg');
             var webNavPadding = document.getElementById('dsWebNavPadding');
+            var webStickyMode = document.getElementById('dsWebStickyMode');
+            var webCtaLabel = document.getElementById('dsWebCtaLabel');
+            var webCtaUrl = document.getElementById('dsWebCtaUrl');
+            var webCtaStyle = document.getElementById('dsWebCtaStyle');
             function serializeWebMenu() {
                 if (!webTbody || !webInput) return;
                 var items = {};
@@ -1263,6 +1302,10 @@
                     logo_shape: webLogoShape ? webLogoShape.value : 'rounded',
                     logo_bg: webLogoBg ? webLogoBg.value : 'none',
                     nav_padding: webNavPadding ? webNavPadding.value : 'normal',
+                    sticky_mode: webStickyMode ? webStickyMode.value : 'smart',
+                    cta_label: webCtaLabel ? webCtaLabel.value.trim() : '',
+                    cta_url: webCtaUrl ? webCtaUrl.value.trim() : '',
+                    cta_style: webCtaStyle ? webCtaStyle.value : 'primary',
                     items: items
                 });
             }
@@ -1270,7 +1313,7 @@
                 if (typeof Sortable !== 'undefined') {
                     new Sortable(webTbody, { handle: '.ds-webmenu-drag', animation: 150, onEnd: serializeWebMenu });
                 }
-                [webTbody, webStyle, webAlign, webActiveStyle, webOverflowMode, webShowLogo, webShowSiteName, webBrandTitle, webLogoSize, webLogoShape, webLogoBg, webNavPadding].forEach(function (el) {
+                [webTbody, webStyle, webAlign, webActiveStyle, webOverflowMode, webShowLogo, webShowSiteName, webBrandTitle, webLogoSize, webLogoShape, webLogoBg, webNavPadding, webStickyMode, webCtaLabel, webCtaUrl, webCtaStyle].forEach(function (el) {
                     if (el) {
                         el.addEventListener('change', serializeWebMenu);
                         el.addEventListener('input', serializeWebMenu);
