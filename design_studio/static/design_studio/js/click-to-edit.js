@@ -76,7 +76,6 @@
         var viewport = shell.querySelector('[data-cte-viewport]');
         var cardFrame = shell.querySelector('[data-cte-card-frame]');
         var saveBtn = shell.querySelector('[data-cte-save]');
-        var dirtyDot = shell.querySelector('[data-cte-dirty-dot]');
         var previewBtn = shell.querySelector('[data-cte-toggle-preview]');
         var inspectorBtn = shell.querySelector('[data-cte-toggle-inspector]');
         var statusBtn = shell.querySelector('[data-cte-status-toggle]');
@@ -101,7 +100,8 @@
 
         function setDirty(flag) {
             state.dirty = !!flag;
-            if (dirtyDot) dirtyDot.classList.toggle('d-none', !state.dirty);
+            var dot = shell.querySelector('[data-cte-dirty-dot]');
+            if (dot) dot.classList.toggle('d-none', !state.dirty);
             if (saveBtn) {
                 saveBtn.classList.toggle('btn-warning', state.dirty);
                 saveBtn.classList.toggle('btn-primary', !state.dirty);
