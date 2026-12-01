@@ -70,7 +70,7 @@ def theme_context(request):
         else:
             ts = dict(ts)
             ts["allow_user_design"] = True
-            for shared_key in ("brand_title", "brand_icon", "menu_config", "menu_overflow_mode", "menu_sticky_mode", "menu_style"):
+            for shared_key in ("brand_title", "brand_icon", "menu_config", "menu_overflow_mode", "menu_sticky_mode", "menu_user_style", "menu_style"):
                 if site_ts.get(shared_key):
                     ts[shared_key] = site_ts[shared_key]
     elif not getattr(user, "is_superuser", False):

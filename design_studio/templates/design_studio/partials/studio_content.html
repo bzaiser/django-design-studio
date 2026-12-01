@@ -777,6 +777,14 @@
                                                     <option value="off" {% if theme_studio.menu_sticky_mode == 'off' %}selected{% endif %}>{% trans "Wie bisher (normal mitscrollend)" %}</option>
                                                 </select>
                                             </div>
+                                            <div class="col-12 col-sm-6">
+                                                <label class="form-label small fw-bold">{% trans "Benutzer-Button (Rechts)" %}</label>
+                                                <select id="dsMenuUserStyle" name="theme_menu_user_style" class="form-select form-select-sm">
+                                                    <option value="split" {% if theme_studio.menu_user_style == 'split' or not theme_studio.menu_user_style %}selected{% endif %}>{% trans "Split-Pill (1-Klick Profil + Dropdown)" %}</option>
+                                                    <option value="avatar" {% if theme_studio.menu_user_style == 'avatar' %}selected{% endif %}>{% trans "Kompakter Avatar-Button (nur Bild/Initialen)" %}</option>
+                                                    <option value="full" {% if theme_studio.menu_user_style == 'full' %}selected{% endif %}>{% trans "Avatar + vollständiger Name" %}</option>
+                                                </select>
+                                            </div>
                                         </div>
 
                                         <input type="hidden" name="menu_config_json" id="dsMenuConfigInput" value="">
@@ -1036,21 +1044,28 @@
                                                         <option value="off" {% if web_menu_studio_cfg.sticky_mode == 'off' %}selected{% endif %}>{% trans "Wie bisher (mitscrollend)" %}</option>
                                                     </select>
                                                 </div>
-                                                <div class="col-6 col-sm-3">
-                                                    <label class="form-label small fw-semibold mb-0">{% trans "CTA-Button Text" %}</label>
-                                                    <input type="text" id="dsWebCtaLabel" class="form-control form-control-sm" value="{{ web_menu_studio_cfg.cta_label|default:'' }}" placeholder="{% trans 'z. B. Kontakt / Kurs anmelden' %}" maxlength="40">
+                                                <div class="col-12 col-sm-4">
+                                                    <label class="form-label small fw-semibold mb-0">{% trans "Benutzer- / Intern-Button" %}</label>
+                                                    <select id="dsWebUserStyle" class="form-select form-select-sm">
+                                                        <option value="split" {% if web_menu_studio_cfg.user_style == 'split' or not web_menu_studio_cfg.user_style %}selected{% endif %}>{% trans "Split-Pill (1-Klick Intern + Dropdown)" %}</option>
+                                                        <option value="avatar" {% if web_menu_studio_cfg.user_style == 'avatar' %}selected{% endif %}>{% trans "Kompakter Avatar-Button (~46 px)" %}</option>
+                                                    </select>
                                                 </div>
-                                                <div class="col-6 col-sm-3">
-                                                    <label class="form-label small fw-semibold mb-0">{% trans "CTA Ziel-URL" %}</label>
-                                                    <input type="text" id="dsWebCtaUrl" class="form-control form-control-sm" value="{{ web_menu_studio_cfg.cta_url|default:'' }}" placeholder="{% trans 'z. B. /anmeldung/' %}" maxlength="160">
-                                                </div>
-                                                <div class="col-6 col-sm-2">
+                                                <div class="col-6 col-sm-4">
                                                     <label class="form-label small fw-semibold mb-0">{% trans "CTA-Stil" %}</label>
                                                     <select id="dsWebCtaStyle" class="form-select form-select-sm">
                                                         <option value="primary" {% if web_menu_studio_cfg.cta_style == 'primary' or not web_menu_studio_cfg.cta_style %}selected{% endif %}>{% trans "Gefüllt" %}</option>
                                                         <option value="gradient" {% if web_menu_studio_cfg.cta_style == 'gradient' %}selected{% endif %}>{% trans "Verlauf" %}</option>
                                                         <option value="outline" {% if web_menu_studio_cfg.cta_style == 'outline' %}selected{% endif %}>{% trans "Umrandet" %}</option>
                                                     </select>
+                                                </div>
+                                                <div class="col-6 col-sm-6">
+                                                    <label class="form-label small fw-semibold mb-0">{% trans "CTA-Button Text" %}</label>
+                                                    <input type="text" id="dsWebCtaLabel" class="form-control form-control-sm" value="{{ web_menu_studio_cfg.cta_label|default:'' }}" placeholder="{% trans 'z. B. Kontakt / Kurs anmelden' %}" maxlength="40">
+                                                </div>
+                                                <div class="col-6 col-sm-6">
+                                                    <label class="form-label small fw-semibold mb-0">{% trans "CTA Ziel-URL" %}</label>
+                                                    <input type="text" id="dsWebCtaUrl" class="form-control form-control-sm" value="{{ web_menu_studio_cfg.cta_url|default:'' }}" placeholder="{% trans 'z. B. /anmeldung/ oder /#kontakt' %}" maxlength="160">
                                                 </div>
                                             </div>
                                         </div>
@@ -1274,6 +1289,7 @@
             var webLogoBg = document.getElementById('dsWebLogoBg');
             var webNavPadding = document.getElementById('dsWebNavPadding');
             var webStickyMode = document.getElementById('dsWebStickyMode');
+            var webUserStyle = document.getElementById('dsWebUserStyle');
             var webCtaLabel = document.getElementById('dsWebCtaLabel');
             var webCtaUrl = document.getElementById('dsWebCtaUrl');
             var webCtaStyle = document.getElementById('dsWebCtaStyle');
@@ -1303,6 +1319,7 @@
                     logo_bg: webLogoBg ? webLogoBg.value : 'none',
                     nav_padding: webNavPadding ? webNavPadding.value : 'normal',
                     sticky_mode: webStickyMode ? webStickyMode.value : 'smart',
+                    user_style: webUserStyle ? webUserStyle.value : 'split',
                     cta_label: webCtaLabel ? webCtaLabel.value.trim() : '',
                     cta_url: webCtaUrl ? webCtaUrl.value.trim() : '',
                     cta_style: webCtaStyle ? webCtaStyle.value : 'primary',
@@ -1313,7 +1330,7 @@
                 if (typeof Sortable !== 'undefined') {
                     new Sortable(webTbody, { handle: '.ds-webmenu-drag', animation: 150, onEnd: serializeWebMenu });
                 }
-                [webTbody, webStyle, webAlign, webActiveStyle, webOverflowMode, webShowLogo, webShowSiteName, webBrandTitle, webLogoSize, webLogoShape, webLogoBg, webNavPadding, webStickyMode, webCtaLabel, webCtaUrl, webCtaStyle].forEach(function (el) {
+                [webTbody, webStyle, webAlign, webActiveStyle, webOverflowMode, webShowLogo, webShowSiteName, webBrandTitle, webLogoSize, webLogoShape, webLogoBg, webNavPadding, webStickyMode, webUserStyle, webCtaLabel, webCtaUrl, webCtaStyle].forEach(function (el) {
                     if (el) {
                         el.addEventListener('change', serializeWebMenu);
                         el.addEventListener('input', serializeWebMenu);

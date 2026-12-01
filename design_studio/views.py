@@ -176,6 +176,7 @@ def save_studio_view(request):
             "menu_config": prev.get("menu_config", []),
             "menu_overflow_mode": request.POST.get("theme_menu_overflow_mode", prev.get("menu_overflow_mode", "auto_more")),
             "menu_sticky_mode": request.POST.get("theme_menu_sticky_mode", prev.get("menu_sticky_mode", "smart")),
+            "menu_user_style": request.POST.get("theme_menu_user_style", prev.get("menu_user_style", "split")),
             "brand_title": request.POST.get("brand_title", prev.get("brand_title", "")),
             "brand_icon": request.POST.get("brand_icon", prev.get("brand_icon", "")),
             "default_genre": request.POST.get("theme_default_genre", prev.get("default_genre", "")),
