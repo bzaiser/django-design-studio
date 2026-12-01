@@ -132,7 +132,7 @@
                     <div class="btn-group btn-group-sm align-items-center" title="{{ request.user.get_full_name|default:request.user.username }}">
                         <a href="{{ ds_profile_url|default:'#' }}" class="btn btn-sm rounded-start-pill d-inline-flex align-items-center gap-1 px-2 py-1 border border-white border-opacity-25 text-reset bg-white bg-opacity-10">
                             {% if request.user.auth_kit_profile.avatar %}<img src="{{ request.user.auth_kit_profile.avatar.url }}" alt="{{ request.user.username }}" class="rounded-circle object-fit-cover" style="width: 22px; height: 22px;">{% else %}<span class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold text-white" style="width: 22px; height: 22px; font-size: 0.68rem; background: var(--app-primary, #0d6efd);">{{ request.user.auth_kit_profile.initials|default:request.user.username|slice:":2"|upper }}</span>{% endif %}
-                            <span class="small fw-semibold d-none d-xl-inline">{% trans "Konto" %}</span>
+                            <span class="small fw-semibold d-none d-xl-inline">{% trans "Profil" %}</span>
                         </a>
                         <button type="button" class="btn btn-sm dropdown-toggle dropdown-toggle-split rounded-end-pill px-2 py-1 border border-start-0 border-white border-opacity-25 text-reset bg-white bg-opacity-10" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% trans 'Benutzermenü' %}"></button>
                     </div>
@@ -152,9 +152,9 @@
                             <div class="text-muted" style="font-size: 0.72rem;">@{{ request.user.username }}{% if request.user.is_staff %} · Admin{% endif %}</div>
                         </li>
                         <li><hr class="dropdown-divider"></li>
-                        {% if ds_profile_url %}<li><a class="dropdown-item small" href="{{ ds_profile_url }}"><i class="bi bi-person-gear me-2"></i>{% trans "Profil & Passwort" %}</a></li>{% endif %}
+                        {% if ds_profile_url %}<li><a class="dropdown-item small" href="{{ ds_profile_url }}"><i class="bi bi-person-circle me-2"></i>{% trans "Mein Profil" %}</a></li>{% endif %}
+                        {% if ds_profile_url and ds_me_url %}<li><a class="dropdown-item small" href="{{ ds_profile_url }}?tab=contact"><i class="bi bi-person-vcard me-2"></i>{% trans "Kontakt & Adresse" %}</a></li>{% endif %}
                         {% if ds_profile_url %}<li><a class="dropdown-item small" href="{{ ds_profile_url }}?tab=privacy"><i class="bi bi-shield-lock me-2"></i>{% trans "Datenschutz & Einwilligungen" %}</a></li>{% endif %}
-                        {% if ds_me_url %}<li><a class="dropdown-item small" href="{{ ds_me_url }}"><i class="bi bi-person-badge me-2"></i>{% trans "Meine Daten" %}</a></li>{% endif %}
                         {% if ds_public_home_url %}<li><a class="dropdown-item small" href="{{ ds_public_home_url }}"><i class="bi bi-globe2 me-2"></i>{% trans "Öffentliche Webseite" %}</a></li>{% endif %}
                         {% if ds_logout_url %}
                         <li><hr class="dropdown-divider"></li>
