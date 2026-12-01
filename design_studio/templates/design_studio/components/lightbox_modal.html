@@ -1,0 +1,51 @@
+{% load i18n %}
+<div class="modal fade ds-lightbox-modal" id="dsLightboxModal" tabindex="-1" aria-labelledby="dsLbTitle" aria-hidden="true">
+    <div class="modal-dialog modal-fullscreen">
+        <div class="modal-content bg-black text-white border-0 rounded-0 d-flex flex-column h-100">
+            {# Top Control Bar #}
+            <div class="modal-header border-secondary border-opacity-25 py-2 px-3 bg-dark bg-opacity-75 flex-shrink-0">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                    <span id="dsLbCounter" class="badge text-bg-secondary">1 / 1</span>
+                    <h6 class="modal-title mb-0 text-truncate" id="dsLbTitle">{% trans "Bild" %}</h6>
+                </div>
+                <div class="d-flex align-items-center gap-1 ms-auto">
+                    <button type="button" id="dsLbZoomBtn" class="btn btn-sm btn-outline-light rounded-pill px-2" title="{% trans 'Zoom (1× / 2×)' %}">
+                        <i class="bi bi-zoom-in"></i>
+                    </button>
+                    <button type="button" id="dsLbPlayBtn" class="btn btn-sm btn-outline-light rounded-pill px-2 d-none" title="{% trans 'Diashow (Leertaste)' %}">
+                        <i class="bi bi-play-fill"></i>
+                    </button>
+                    <button type="button" id="dsLbFsBtn" class="btn btn-sm btn-outline-light rounded-pill px-2" title="{% trans 'Vollbild (F)' %}">
+                        <i class="bi bi-arrows-fullscreen"></i>
+                    </button>
+                    <a id="dsLbRawLink" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-outline-light rounded-pill px-2" title="{% trans 'Original öffnen' %}">
+                        <i class="bi bi-box-arrow-up-right"></i>
+                    </a>
+                    <button type="button" class="btn-close btn-close-white ms-2" data-bs-dismiss="modal" aria-label="{% trans 'Schließen' %}"></button>
+                </div>
+            </div>
+
+            {# Main Stage #}
+            <div class="modal-body p-0 flex-grow-1 position-relative d-flex align-items-center justify-content-center overflow-hidden bg-black" id="dsLbStage">
+                <button type="button" id="dsLbPrev" class="btn btn-dark bg-opacity-75 border border-secondary border-opacity-50 rounded-circle position-absolute start-0 ms-2 ms-md-3 top-50 translate-middle-y z-3 d-flex align-items-center justify-content-center" style="width: 46px; height: 46px;" aria-label="{% trans 'Vorheriges Bild' %}">
+                    <i class="bi bi-chevron-left fs-5"></i>
+                </button>
+                <div class="ds-lb-img-wrap w-100 h-100 d-flex align-items-center justify-content-center p-2 p-md-4" id="dsLbImgWrap">
+                    <img id="dsLbImg" src="" alt="" class="ds-lb-img">
+                </div>
+                <button type="button" id="dsLbNext" class="btn btn-dark bg-opacity-75 border border-secondary border-opacity-50 rounded-circle position-absolute end-0 me-2 me-md-3 top-50 translate-middle-y z-3 d-flex align-items-center justify-content-center" style="width: 46px; height: 46px;" aria-label="{% trans 'Nächstes Bild' %}">
+                    <i class="bi bi-chevron-right fs-5"></i>
+                </button>
+            </div>
+
+            {# Footer: Caption/Notes + Thumbnail Strip #}
+            <div class="border-top border-secondary border-opacity-25 bg-dark bg-opacity-75 flex-shrink-0">
+                <div id="dsLbInfoBar" class="px-3 py-2 d-flex flex-wrap justify-content-between align-items-center gap-2 d-none">
+                    <div id="dsLbCaption" class="small text-white fw-medium text-break"></div>
+                    <div id="dsLbNotes" class="small text-white-50 text-break"></div>
+                </div>
+                <div id="dsLbThumbs" class="d-flex align-items-center justify-content-center gap-2 px-3 py-2 overflow-x-auto d-none"></div>
+            </div>
+        </div>
+    </div>
+</div>

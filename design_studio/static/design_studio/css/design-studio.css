@@ -2485,6 +2485,17 @@ html.ds-pwa-standalone .app-navbar {
     opacity: 0.65;
     font-weight: 400;
 }
+.ds-cte-field:has(> .btn):focus-within {
+    background: transparent !important;
+}
+.btn > .ds-cte-input {
+    color: inherit !important;
+    field-sizing: content;
+}
+.btn > .ds-cte-input::placeholder {
+    color: currentColor;
+    opacity: 0.72;
+}
 .ds-cte-rich-editable {
     min-height: 4.5rem;
     outline: none;
@@ -2718,6 +2729,52 @@ html.ds-pwa-standalone .app-navbar {
 [aria-expanded="false"] .ds-collapse-chevron {
     transform: rotate(-90deg);
 }
+
+/* Central Fullscreen Lightbox (.ds-lb-*) */
+.ds-lb-img-wrap {
+    overflow: hidden;
+    touch-action: pan-y;
+}
+.ds-lb-img {
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    transition: transform 0.22s ease;
+    cursor: zoom-in;
+    user-select: none;
+}
+.ds-lb-img-wrap.ds-lb-zoomed {
+    overflow: auto;
+    display: block !important;
+    text-align: center;
+}
+.ds-lb-img-wrap.ds-lb-zoomed .ds-lb-img {
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    min-width: 140%;
+    cursor: zoom-out;
+}
+.ds-lb-thumb {
+    width: 52px;
+    height: 40px;
+    object-fit: cover;
+    border-radius: 6px;
+    cursor: pointer;
+    opacity: 0.55;
+    border: 2px solid transparent;
+    flex-shrink: 0;
+    transition: opacity 0.15s ease, border-color 0.15s ease;
+}
+.ds-lb-thumb:hover,
+.ds-lb-thumb.active {
+    opacity: 1;
+    border-color: var(--app-primary, #0d6efd);
+}
+
 
 
 

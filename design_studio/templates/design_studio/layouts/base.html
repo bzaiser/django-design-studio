@@ -51,6 +51,7 @@
     </main>
 
     {% block modals %}{% endblock %}
+    {% include "design_studio/components/lightbox_modal.html" %}
     {% if request.user.is_authenticated or user.is_authenticated %}{% include "design_studio/components/media_picker_modal.html" %}{% endif %}
     {% block footer %}{% endblock %}
 
