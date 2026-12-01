@@ -1,6 +1,16 @@
+import uuid
+
 from django.conf import settings
+from django.core.files.storage import default_storage
 from django.db import models
 from django.utils.translation import gettext_lazy as _
+
+from .media_specs import (
+    CARD_TIER_ORDER,
+    MEDIA_CATEGORY_CHOICES,
+    ORIENTATIONS,
+    resolve_card_tier,
+)
 
 
 class UserThemePreference(models.Model):
@@ -54,3 +64,181 @@ class BrandingProfile(models.Model):
 
     def __str__(self):
         return self.org_name or "BrandingProfile"
+
+
+class MediaAsset(models.Model):
+    """Central processed WebP media asset shared across Designer-Kit, site_kit, list_kit & cal_kit."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    title = models.CharField(_("Titel"), max_length=160, blank=True, default="")
+    alt_text = models.CharField(_("Alt-Text"), max_length=240, blank=True, default="")
+    tags = models.CharField(_("Tags"), max_length=240, blank=True, default="")
+    category = models.CharField(
+        _("Kategorie"),
+        max_length=24,
+        choices=MEDIA_CATEGORY_CHOICES,
+        default="cards",
+        db_index=True,
+    )
+    orientation = models.CharField(
+        _("Ausrichtung"),
+        max_length=16,
+        choices=ORIENTATIONS,
+        default="landscape",
+        db_index=True,
+    )
+    original_filename = models.CharField(max_length=180, blank=True, default="")
+    file = models.FileField(upload_to="design_studio/media/", max_length=320)
+    width = models.PositiveIntegerField(default=0)
+    height = models.PositiveIntegerField(default=0)
+    file_size = models.PositiveIntegerField(default=0)
+    mime_type = models.CharField(max_length=40, default="image/webp")
+    variants_json = models.JSONField(default=dict, blank=True)
+    mobile_asset = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="desktop_parents",
+    )
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="ds_media_assets",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = _("Medien-Asset")
+        verbose_name_plural = _("Medien-Assets")
+
+    def __str__(self):
+        return f"{self.title or self.original_filename} ({self.category}/{self.orientation} {self.width}x{self.height})"
+
+    @property
+    def url(self) -> str:
+        if self.file:
+            try:
+                return self.file.url
+            except Exception:
+                pass
+        return ""
+
+    @property
+    def thumb_url(self) -> str:
+        variants = self.variants_json if isinstance(self.variants_json, dict) else {}
+        for key in ("thumb", "sm", "md", "std", "full"):
+            v = variants.get(key)
+            if isinstance(v, dict) and v.get("url"):
+                return v["url"]
+        return self.url
+
+    def get_variant(self, tier: str | None = None) -> dict:
+        """Return best matching variant dict {url, width, height, size, path}."""
+        variants = self.variants_json if isinstance(self.variants_json, dict) else {}
+        if self.category == "cards":
+            resolved = resolve_card_tier(tier)
+            # Fall back down if max_tier was capped
+            idx = CARD_TIER_ORDER.index(resolved)
+            for cand in reversed(CARD_TIER_ORDER[: idx + 1]):
+                v = variants.get(cand)
+                if isinstance(v, dict) and v.get("url"):
+                    return v
+            for cand in CARD_TIER_ORDER:
+                v = variants.get(cand)
+                if isinstance(v, dict) and v.get("url"):
+                    return v
+        elif tier and isinstance(variants.get(tier), dict) and variants[tier].get("url"):
+            return variants[tier]
+        return {
+            "url": self.url,
+            "width": self.width,
+            "height": self.height,
+            "size": self.file_size,
+            "path": getattr(self.file, "name", "") or "",
+        }
+
+    def get_srcset(self) -> str:
+        """Return responsive srcset string for multi-tier card assets."""
+        variants = self.variants_json if isinstance(self.variants_json, dict) else {}
+        parts = []
+        seen_widths = set()
+        for tkey in CARD_TIER_ORDER:
+            v = variants.get(tkey)
+            if isinstance(v, dict) and v.get("url") and v.get("width"):
+                w = int(v["width"])
+                if w not in seen_widths:
+                    seen_widths.add(w)
+                    parts.append(f"{v['url']} {w}w")
+        return ", ".join(parts)
+
+    def get_portrait_variant(self) -> dict | None:
+        """Return portrait variant for < 768px Art Direction (explicit mobile_asset or auto-generated)."""
+        if self.mobile_asset_id and self.mobile_asset:
+            return {
+                "url": self.mobile_asset.url,
+                "width": self.mobile_asset.width,
+                "height": self.mobile_asset.height,
+                "size": self.mobile_asset.file_size,
+            }
+        variants = self.variants_json if isinstance(self.variants_json, dict) else {}
+        pv = variants.get("portrait")
+        if isinstance(pv, dict) and pv.get("url"):
+            return pv
+        return None
+
+    @property
+    def file_size_display(self) -> str:
+        kb = (self.file_size or 0) / 1024
+        if kb >= 1024:
+            return f"{kb / 1024:.2f} MB"
+        return f"{kb:.0f} KB"
+
+    def to_api_dict(self) -> dict:
+        variants = self.variants_json if isinstance(self.variants_json, dict) else {}
+        return {
+            "id": str(self.id),
+            "title": self.title,
+            "alt_text": self.alt_text,
+            "tags": self.tags,
+            "category": self.category,
+            "category_label": self.get_category_display(),
+            "orientation": self.orientation,
+            "orientation_label": self.get_orientation_display(),
+            "original_filename": self.original_filename,
+            "url": self.url,
+            "thumb_url": self.thumb_url,
+            "width": self.width,
+            "height": self.height,
+            "file_size": self.file_size,
+            "file_size_display": self.file_size_display,
+            "mime_type": self.mime_type,
+            "variants": variants,
+            "srcset": self.get_srcset(),
+            "has_portrait": bool(self.get_portrait_variant()),
+            "created_at": self.created_at.isoformat() if self.created_at else "",
+        }
+
+    def delete_files(self) -> None:
+        """Delete primary file and all stored derivative files from storage."""
+        paths = set()
+        if self.file and getattr(self.file, "name", ""):
+            paths.add(self.file.name)
+        variants = self.variants_json if isinstance(self.variants_json, dict) else {}
+        for v in variants.values():
+            if isinstance(v, dict) and v.get("path"):
+                paths.add(v["path"])
+        for p in paths:
+            try:
+                if default_storage.exists(p):
+                    default_storage.delete(p)
+            except Exception:
+                pass
+
+    def delete(self, *args, **kwargs):
+        self.delete_files()
+        return super().delete(*args, **kwargs)

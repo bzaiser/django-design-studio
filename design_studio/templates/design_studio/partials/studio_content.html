@@ -5,6 +5,9 @@
                 <span class="fw-bold"><i class="bi bi-magic me-2 opacity-75"></i>{% trans "Design Studio" %}</span>
                 <div class="d-flex flex-wrap gap-2">
                     {% if request.user.is_staff or request.user.is_superuser %}
+                    <a href="{% url 'design_studio:media_library' %}" class="btn btn-sm ds-glass-btn rounded-pill px-3 fw-semibold">
+                        <i class="bi bi-images me-1 text-primary"></i>{% trans "Bildformate & Medien" %}
+                    </a>
                     <a href="{% url 'design_studio:branding' %}" class="btn btn-sm ds-glass-btn rounded-pill px-3 fw-semibold">
                         <i class="bi bi-award me-1 text-primary"></i>{% trans "Branding & Kanäle" %}
                     </a>
@@ -1018,6 +1021,18 @@
                                 </div>
                             </div>
                             {% endif %}
+                            <div class="accordion-item bg-transparent" id="dsMediaStandardsAccordion">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed py-2 fw-bold bg-transparent" type="button" data-bs-toggle="collapse" data-bs-target="#dsCollapseMediaStandards" style="color: inherit;">
+                                        <i class="bi bi-images me-2 text-primary"></i> {% trans "Bildformate & Medien-Standards (WebP, Presets & Responsive)" %}
+                                    </button>
+                                </h2>
+                                <div id="dsCollapseMediaStandards" class="accordion-collapse collapse" data-bs-parent="#dsMenuAccordion">
+                                    <div class="accordion-body">
+                                        {% include "design_studio/partials/media_standards_section.html" with show_library_link=True %}
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>

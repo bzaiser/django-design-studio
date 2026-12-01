@@ -1,0 +1,259 @@
+"""Pillow-based central image upload, EXIF transpose, aspect crop & WebP pipeline."""
+from __future__ import annotations
+
+from io import BytesIO
+import os
+import re
+import uuid
+
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
+
+from .media_specs import (
+    ALLOWED_INPUT_FORMATS,
+    CARD_TIER_ORDER,
+    MAX_UPLOAD_BYTES,
+    MEDIA_PRESETS,
+    WEBP_METHOD,
+    WEBP_QUALITY,
+    get_preset_spec,
+    normalize_category,
+    normalize_orientation,
+)
+
+
+def _compute_no_upscale_size(src_w: int, src_h: int, target_w: int, target_h: int) -> tuple[int, int]:
+    """Compute crop/fit dimensions matching target aspect ratio without ever upscaling."""
+    if src_w <= 0 or src_h <= 0:
+        raise ValueError("Ungültige Bildmaße.")
+    if src_w >= target_w and src_h >= target_h:
+        return int(target_w), int(target_h)
+
+    target_ratio = target_w / target_h
+    src_ratio = src_w / src_h
+
+    if src_ratio >= target_ratio:
+        # Source is wider than target aspect: height is the limiting factor
+        max_h = min(src_h, target_h)
+        max_w = max(1, int(round(max_h * target_ratio)))
+        if max_w > src_w:
+            max_w = src_w
+            max_h = max(1, int(round(max_w / target_ratio)))
+    else:
+        # Source is taller than target aspect: width is the limiting factor
+        max_w = min(src_w, target_w)
+        max_h = max(1, int(round(max_w / target_ratio)))
+        if max_h > src_h:
+            max_h = src_h
+            max_w = max(1, int(round(max_h * target_ratio)))
+
+    return max(1, int(max_w)), max(1, int(max_h))
+
+
+def _prepare_image_mode(img):
+    """Normalize Pillow image mode to RGB or RGBA for WebP encoding."""
+    if img.mode in ("RGB", "RGBA"):
+        return img
+    if img.mode == "P":
+        if "transparency" in img.info:
+            return img.convert("RGBA")
+        return img.convert("RGB")
+    if img.mode in ("LA", "PA"):
+        return img.convert("RGBA")
+    return img.convert("RGB")
+
+
+def _encode_variant(img, target_w: int, target_h: int) -> tuple[bytes, int, int]:
+    """Center-crop & downscale (never upscale) with LANCZOS and encode as WebP 82%."""
+    from PIL import Image, ImageOps
+
+    out_w, out_h = _compute_no_upscale_size(img.width, img.height, target_w, target_h)
+    fitted = ImageOps.fit(
+        img,
+        (out_w, out_h),
+        method=Image.Resampling.LANCZOS,
+        centering=(0.5, 0.5),
+    )
+    fitted = _prepare_image_mode(fitted)
+    buf = BytesIO()
+    fitted.save(buf, format="WEBP", quality=WEBP_QUALITY, method=WEBP_METHOD)
+    data = buf.getvalue()
+    return data, out_w, out_h
+
+
+def _build_filename(category: str, orientation: str, tier: str, width: int, height: int, short_id: str) -> str:
+    safe_cat = re.sub(r"[^a-z0-9_]+", "", category.lower()) or "media"
+    safe_ori = re.sub(r"[^a-z0-9_]+", "", orientation.lower()) or "landscape"
+    safe_tier = re.sub(r"[^a-z0-9_]+", "", tier.lower()) or "std"
+    return f"design_studio/media/{safe_cat}/{safe_cat}_{safe_ori}_{safe_tier}_{width}x{height}_{short_id}.webp"
+
+
+def _save_bytes(rel_path: str, data: bytes) -> tuple[str, str]:
+    saved_path = default_storage.save(rel_path, ContentFile(data))
+    url = default_storage.url(saved_path)
+    return saved_path, url
+
+
+def process_and_store_media(
+    uploaded_file,
+    *,
+    category: str = "cards",
+    orientation: str = "landscape",
+    max_tier: str | None = None,
+    auto_portrait: bool = True,
+    title: str = "",
+    alt_text: str = "",
+    tags: str = "",
+    user=None,
+):
+    """Validate, EXIF-transpose, crop/scale, encode to WebP, and create a MediaAsset."""
+    from PIL import Image, ImageOps, UnidentifiedImageError
+    from .models import MediaAsset
+
+    if uploaded_file is None:
+        raise ValueError("Keine Bilddatei ausgewählt.")
+
+    size = getattr(uploaded_file, "size", None)
+    if size is not None and size > MAX_UPLOAD_BYTES:
+        mb = size / (1024 * 1024)
+        raise ValueError(f"Datei zu groß ({mb:.1f} MB) — maximal {MAX_UPLOAD_BYTES // (1024 * 1024)} MB erlaubt.")
+
+    if hasattr(uploaded_file, "seek"):
+        try:
+            uploaded_file.seek(0)
+        except Exception:
+            pass
+    raw_bytes = uploaded_file.read(MAX_UPLOAD_BYTES + 1)
+    if not raw_bytes:
+        raise ValueError("Die hochgeladene Datei ist leer.")
+    if len(raw_bytes) > MAX_UPLOAD_BYTES:
+        raise ValueError(f"Datei zu groß — maximal {MAX_UPLOAD_BYTES // (1024 * 1024)} MB erlaubt.")
+
+    try:
+        src_img = Image.open(BytesIO(raw_bytes))
+        src_fmt = (src_img.format or "").upper()
+        if src_fmt not in ALLOWED_INPUT_FORMATS:
+            raise ValueError(
+                f"Nicht unterstütztes Bildformat ({src_fmt or 'unbekannt'}). Erlaubt sind JPG, PNG und WebP."
+            )
+        src_img.load()
+    except UnidentifiedImageError as exc:
+        raise ValueError("Die Datei konnte nicht als gültiges Bild (JPG, PNG, WebP) gelesen werden.") from exc
+
+    # 1. Fix EXIF orientation (smartphones iPhone/Android)
+    img = ImageOps.exif_transpose(src_img)
+
+    cat = normalize_category(category)
+    ori = normalize_orientation(orientation)
+    asset_uuid = uuid.uuid4()
+    short_id = asset_uuid.hex[:8]
+    orig_name = os.path.basename(getattr(uploaded_file, "name", "") or "bild")[:180]
+    clean_title = (title or "").strip()[:160]
+    if not clean_title:
+        clean_title = os.path.splitext(orig_name)[0].replace("_", " ").replace("-", " ").strip()[:160] or "Bild"
+    clean_alt = (alt_text or "").strip()[:240] or clean_title
+    clean_tags = (tags or "").strip()[:240]
+
+    variants: dict[str, dict] = {}
+    primary_path = ""
+    primary_w = 0
+    primary_h = 0
+    primary_size = 0
+
+    if cat == "cards":
+        # Generate multi-tier derivatives (sm, md, lg), optionally capped by max_tier
+        max_idx = len(CARD_TIER_ORDER) - 1
+        if max_tier and max_tier.strip().lower() in CARD_TIER_ORDER:
+            max_idx = CARD_TIER_ORDER.index(max_tier.strip().lower())
+        tiers_to_build = CARD_TIER_ORDER[: max_idx + 1]
+
+        for tkey in tiers_to_build:
+            spec = get_preset_spec("cards", ori, tkey)
+            data, w, h = _encode_variant(img, spec["width"], spec["height"])
+            rel = _build_filename(cat, ori, tkey, w, h, short_id)
+            saved_path, url = _save_bytes(rel, data)
+            variants[tkey] = {
+                "path": saved_path,
+                "url": url,
+                "width": w,
+                "height": h,
+                "size": len(data),
+            }
+            # Largest generated tier becomes primary file
+            primary_path = saved_path
+            primary_w = w
+            primary_h = h
+            primary_size = len(data)
+
+    elif cat == "gallery":
+        # Generate 600x600 square thumbnail + full lightbox view
+        thumb_spec = get_preset_spec("gallery", "square", "thumb")
+        t_data, tw, th = _encode_variant(img, thumb_spec["width"], thumb_spec["height"])
+        t_rel = _build_filename(cat, "square", "thumb", tw, th, short_id)
+        t_path, t_url = _save_bytes(t_rel, t_data)
+        variants["thumb"] = {
+            "path": t_path,
+            "url": t_url,
+            "width": tw,
+            "height": th,
+            "size": len(t_data),
+        }
+
+        full_spec = get_preset_spec("gallery", ori)
+        f_data, fw, fh = _encode_variant(img, full_spec["width"], full_spec["height"])
+        f_rel = _build_filename(cat, ori, "full", fw, fh, short_id)
+        f_path, f_url = _save_bytes(f_rel, f_data)
+        variants["full"] = {
+            "path": f_path,
+            "url": f_url,
+            "width": fw,
+            "height": fh,
+            "size": len(f_data),
+        }
+        primary_path, primary_w, primary_h, primary_size = f_path, fw, fh, len(f_data)
+
+    else:
+        spec = get_preset_spec(cat, ori)
+        data, w, h = _encode_variant(img, spec["width"], spec["height"])
+        rel = _build_filename(cat, ori, "std", w, h, short_id)
+        saved_path, url = _save_bytes(rel, data)
+        variants["std"] = {
+            "path": saved_path,
+            "url": url,
+            "width": w,
+            "height": h,
+            "size": len(data),
+        }
+        primary_path, primary_w, primary_h, primary_size = saved_path, w, h, len(data)
+
+        # Optional automatic portrait derivative for < 768px Art Direction
+        if auto_portrait and MEDIA_PRESETS[cat].get("art_direction") and ori == "landscape":
+            p_spec = get_preset_spec(cat, "portrait")
+            p_data, pw, ph = _encode_variant(img, p_spec["width"], p_spec["height"])
+            p_rel = _build_filename(cat, "portrait", "mobile", pw, ph, short_id)
+            p_path, p_url = _save_bytes(p_rel, p_data)
+            variants["portrait"] = {
+                "path": p_path,
+                "url": p_url,
+                "width": pw,
+                "height": ph,
+                "size": len(p_data),
+            }
+
+    asset = MediaAsset.objects.create(
+        id=asset_uuid,
+        title=clean_title,
+        alt_text=clean_alt,
+        tags=clean_tags,
+        category=cat,
+        orientation=ori,
+        original_filename=orig_name,
+        file=primary_path,
+        width=primary_w,
+        height=primary_h,
+        file_size=primary_size,
+        mime_type="image/webp",
+        variants_json=variants,
+        uploaded_by=user if (user and getattr(user, "is_authenticated", False)) else None,
+    )
+    return asset

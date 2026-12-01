@@ -1,0 +1,310 @@
+/* Design Studio Central Media-Picker Modal Controller */
+(function () {
+    'use strict';
+
+    function getCsrfToken() {
+        var inp = document.querySelector('input[name="csrfmiddlewaretoken"]');
+        if (inp && inp.value) return inp.value;
+        var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+        return m ? decodeURIComponent(m[1]) : '';
+    }
+
+    function escapeHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function mapBlockTypeToCategory(val) {
+        if (!val) return '';
+        var v = String(val).toLowerCase();
+        if (v === 'hero') return 'hero';
+        if (v === 'photo_gallery') return 'gallery';
+        if (v === 'people_grid') return 'profile';
+        if (v === 'bg_image') return 'page_bg';
+        return 'cards';
+    }
+
+    function mapAspectToOrientation(val) {
+        var v = String(val || '').toLowerCase();
+        if (v === 'portrait' || v === 'square' || v === 'landscape') return v;
+        return 'landscape';
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        var modalEl = document.getElementById('dsMediaPickerModal');
+        if (!modalEl) return;
+        if (modalEl.parentElement !== document.body) {
+            document.body.appendChild(modalEl);
+        }
+
+        var listUrl = modalEl.dataset.listUrl || '/design-studio/api/media/';
+        var uploadUrl = modalEl.dataset.uploadUrl || '/design-studio/api/media/upload/';
+
+        var slotBadge = document.getElementById('dsMpSlotBadge');
+        var filterCat = document.getElementById('dsMpFilterCat');
+        var filterOri = document.getElementById('dsMpFilterOri');
+        var searchInp = document.getElementById('dsMpSearch');
+        var relaxedCb = document.getElementById('dsMpRelaxed');
+        var loadingEl = document.getElementById('dsMpLoading');
+        var gridEl = document.getElementById('dsMpGrid');
+        var emptyEl = document.getElementById('dsMpEmpty');
+        var emptyUploadBtn = document.getElementById('dsMpEmptyUploadBtn');
+        var emptyRelaxBtn = document.getElementById('dsMpEmptyRelaxBtn');
+
+        var tabBrowseBtn = document.getElementById('dsMpTabBrowseBtn');
+        var tabUploadBtn = document.getElementById('dsMpTabUploadBtn');
+        var upForm = document.getElementById('dsMpUploadForm');
+        var upCat = document.getElementById('dsMpUpCat');
+        var upOri = document.getElementById('dsMpUpOri');
+        var upFile = document.getElementById('dsMpUpFile');
+        var upFileName = document.getElementById('dsMpUpFileName');
+        var upAlt = document.getElementById('dsMpUpAlt');
+        var upTags = document.getElementById('dsMpUpTags');
+        var upAlert = document.getElementById('dsMpUpAlert');
+        var upSubmit = document.getElementById('dsMpUpSubmit');
+        var dropzone = document.getElementById('dsMpDropzone');
+
+        var activeTrigger = null;
+        var activeSlot = { category: 'cards', orientation: 'landscape', size: 'm' };
+        var searchTimer = null;
+
+        function showUpAlert(msg, isErr) {
+            if (!upAlert) return;
+            if (!msg) { upAlert.classList.add('d-none'); return; }
+            upAlert.className = 'alert py-2 px-3 small mb-0 ' + (isErr ? 'alert-danger' : 'alert-success');
+            upAlert.textContent = msg;
+        }
+
+        function updateSlotBadge() {
+            if (!slotBadge) return;
+            var catText = filterCat && filterCat.selectedOptions[0] ? filterCat.selectedOptions[0].textContent : activeSlot.category;
+            var oriText = activeSlot.orientation;
+            var szText = activeSlot.category === 'cards' && activeSlot.size ? (' · ' + activeSlot.size.toUpperCase()) : '';
+            slotBadge.textContent = catText + ' · ' + oriText + szText;
+        }
+
+        function applySelection(asset) {
+            if (!activeTrigger || !asset) return;
+            var idSel = activeTrigger.dataset.targetId;
+            var urlSel = activeTrigger.dataset.targetUrl;
+            var prevSel = activeTrigger.dataset.targetPreview;
+            var wrapSel = activeTrigger.dataset.targetPreviewWrap;
+            var lblSel = activeTrigger.dataset.targetLabel;
+            var metaSel = activeTrigger.dataset.targetMeta;
+            var clrSel = activeTrigger.dataset.targetClear;
+
+            if (idSel) {
+                var idEl = document.querySelector(idSel);
+                if (idEl) {
+                    idEl.value = asset.id;
+                    idEl.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            }
+            if (urlSel) {
+                var urlEl = document.querySelector(urlSel);
+                if (urlEl) urlEl.value = asset.url;
+            }
+            if (prevSel) {
+                var prevEl = document.querySelector(prevSel);
+                if (prevEl) prevEl.src = asset.thumb_url || asset.url;
+            }
+            if (wrapSel) {
+                var wrapEl = document.querySelector(wrapSel);
+                if (wrapEl) wrapEl.classList.remove('d-none');
+            }
+            if (lblSel) {
+                var lblEl = document.querySelector(lblSel);
+                if (lblEl) lblEl.textContent = asset.title || asset.original_filename || 'Bild';
+            }
+            if (metaSel) {
+                var metaEl = document.querySelector(metaSel);
+                if (metaEl) metaEl.textContent = asset.width + '×' + asset.height + ' · ' + asset.file_size_display;
+            }
+            if (clrSel) {
+                var clrEl = document.querySelector(clrSel);
+                if (clrEl) clrEl.classList.remove('d-none');
+            }
+
+            modalEl.dispatchEvent(new CustomEvent('ds:media-selected', { detail: { asset: asset, trigger: activeTrigger } }));
+            if (typeof bootstrap !== 'undefined') {
+                bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+            }
+        }
+
+        function renderAssets(items) {
+            gridEl.innerHTML = '';
+            if (!items || !items.length) {
+                emptyEl.classList.remove('d-none');
+                return;
+            }
+            emptyEl.classList.add('d-none');
+            items.forEach(function (a) {
+                var col = document.createElement('div');
+                col.className = 'col-6 col-sm-4 col-md-3';
+                var exactMatch = (!activeSlot.category || a.category === activeSlot.category) && (!activeSlot.orientation || a.orientation === activeSlot.orientation);
+                col.innerHTML =
+                    '<button type="button" class="card border h-100 w-100 text-start p-0 overflow-hidden rounded-3 shadow-sm bg-body ds-mp-pick-card">' +
+                        '<div class="bg-body-tertiary position-relative w-100" style="height: 120px;">' +
+                            '<img src="' + escapeHtml(a.thumb_url || a.url) + '" alt="' + escapeHtml(a.alt_text) + '" loading="lazy" class="w-100 h-100 object-fit-cover">' +
+                            (exactMatch ? '<span class="badge text-bg-success position-absolute top-0 end-0 m-1" style="font-size:0.65rem;">Passend</span>' : '') +
+                        '</div>' +
+                        '<div class="p-2 w-100">' +
+                            '<div class="fw-semibold small text-truncate">' + escapeHtml(a.title || a.original_filename) + '</div>' +
+                            '<div class="text-muted text-truncate" style="font-size:0.7rem;">' + escapeHtml(a.category_label) + ' · ' + a.width + '×' + a.height + ' · ' + escapeHtml(a.file_size_display) + '</div>' +
+                        '</div>' +
+                    '</button>';
+                col.querySelector('button').addEventListener('click', function () {
+                    applySelection(a);
+                });
+                gridEl.appendChild(col);
+            });
+        }
+
+        function loadMedia() {
+            loadingEl.classList.remove('d-none');
+            emptyEl.classList.add('d-none');
+            var params = new URLSearchParams();
+            if (filterCat.value) params.set('category', filterCat.value);
+            if (filterOri.value) params.set('orientation', filterOri.value);
+            if (searchInp.value.trim()) params.set('q', searchInp.value.trim());
+            if (relaxedCb.checked) params.set('relaxed', '1');
+
+            fetch(listUrl + '?' + params.toString(), { credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    loadingEl.classList.add('d-none');
+                    renderAssets(d && d.items ? d.items : []);
+                })
+                .catch(function () {
+                    loadingEl.classList.add('d-none');
+                    renderAssets([]);
+                });
+        }
+
+        document.addEventListener('click', function (e) {
+            var clearBtn = e.target.closest('[data-ds-mp-clear]');
+            if (clearBtn) {
+                var idEl = document.querySelector(clearBtn.dataset.dsMpClear);
+                if (idEl) {
+                    idEl.value = '';
+                    idEl.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                if (clearBtn.dataset.targetPreviewWrap) {
+                    var wrap = document.querySelector(clearBtn.dataset.targetPreviewWrap);
+                    if (wrap) wrap.classList.add('d-none');
+                }
+                clearBtn.classList.add('d-none');
+                return;
+            }
+
+            var btn = e.target.closest('[data-ds-media-picker="1"]');
+            if (!btn) return;
+            activeTrigger = btn;
+
+            var cat = btn.dataset.category || 'cards';
+            if (btn.dataset.categorySelect) {
+                var cSel = document.querySelector(btn.dataset.categorySelect);
+                if (cSel && cSel.value) cat = mapBlockTypeToCategory(cSel.value) || cat;
+            }
+            var ori = btn.dataset.orientation || 'landscape';
+            if (btn.dataset.orientationSelect) {
+                var oSel = document.querySelector(btn.dataset.orientationSelect);
+                if (oSel && oSel.value) ori = mapAspectToOrientation(oSel.value);
+            }
+            activeSlot = { category: cat, orientation: ori, size: btn.dataset.size || 'm' };
+
+            filterCat.value = cat;
+            filterOri.value = ori;
+            searchInp.value = '';
+            relaxedCb.checked = false;
+
+            upCat.value = cat;
+            upOri.value = ori;
+            upFile.value = '';
+            upFileName.classList.add('d-none');
+            upAlt.value = '';
+            upTags.value = '';
+            showUpAlert('', false);
+            updateSlotBadge();
+
+            if (typeof bootstrap !== 'undefined') {
+                bootstrap.Tab.getOrCreateInstance(tabBrowseBtn).show();
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            }
+            loadMedia();
+        });
+
+        filterCat.addEventListener('change', loadMedia);
+        filterOri.addEventListener('change', loadMedia);
+        relaxedCb.addEventListener('change', loadMedia);
+        searchInp.addEventListener('input', function () {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(loadMedia, 220);
+        });
+
+        if (emptyUploadBtn) {
+            emptyUploadBtn.addEventListener('click', function () {
+                if (typeof bootstrap !== 'undefined') bootstrap.Tab.getOrCreateInstance(tabUploadBtn).show();
+            });
+        }
+        if (emptyRelaxBtn) {
+            emptyRelaxBtn.addEventListener('click', function () {
+                relaxedCb.checked = true;
+                loadMedia();
+            });
+        }
+
+        if (dropzone && upFile) {
+            dropzone.addEventListener('click', function () { upFile.click(); });
+            dropzone.addEventListener('dragover', function (e) { e.preventDefault(); dropzone.classList.add('border-primary'); });
+            dropzone.addEventListener('dragleave', function () { dropzone.classList.remove('border-primary'); });
+            dropzone.addEventListener('drop', function (e) {
+                e.preventDefault();
+                dropzone.classList.remove('border-primary');
+                if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+                    upFile.files = e.dataTransfer.files;
+                    upFile.dispatchEvent(new Event('change'));
+                }
+            });
+            upFile.addEventListener('change', function () {
+                if (upFile.files && upFile.files[0]) {
+                    upFileName.textContent = upFile.files[0].name;
+                    upFileName.classList.remove('d-none');
+                }
+            });
+        }
+
+        if (upForm) {
+            upForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+                if (!upFile.files || !upFile.files.length) {
+                    showUpAlert('Bitte zuerst eine Bilddatei auswählen.', true);
+                    return;
+                }
+                showUpAlert('', false);
+                upSubmit.disabled = true;
+                var fd = new FormData(upForm);
+                fetch(uploadUrl, {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': getCsrfToken() },
+                    credentials: 'same-origin',
+                    body: fd
+                }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+                  .then(function (res) {
+                      upSubmit.disabled = false;
+                      if (!res.ok || !res.data.ok) {
+                          showUpAlert((res.data && res.data.error) || 'Upload fehlgeschlagen.', true);
+                          return;
+                      }
+                      applySelection(res.data.asset);
+                  }).catch(function () {
+                      upSubmit.disabled = false;
+                      showUpAlert('Netzwerkfehler beim Upload.', true);
+                  });
+            });
+        }
+    });
+})();

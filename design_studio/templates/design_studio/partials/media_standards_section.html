@@ -1,0 +1,88 @@
+{% load i18n design_studio_media %}
+{% get_media_presets as ds_media_presets %}
+{% get_card_display_sizes as ds_card_sizes %}
+{% get_webp_quality as ds_webp_q %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="d-flex flex-wrap align-items-center gap-2 small">
+        <span class="badge text-bg-primary rounded-pill"><i class="bi bi-file-earmark-image me-1"></i>WebP · Qualität {{ ds_webp_q }} %</span>
+        <span class="badge bg-body-secondary text-body border rounded-pill">Upload: WebP / PNG / JPEG</span>
+        <span class="badge bg-body-secondary text-body border rounded-pill">EXIF-Auto-Rotation · LANCZOS · Kein Hochskalieren</span>
+    </div>
+    {% if show_library_link %}
+    <a href="{% url 'design_studio:media_library' %}" class="btn btn-sm btn-primary rounded-pill px-3">
+        <i class="bi bi-images me-1"></i>{% trans "Mediathek & Upload öffnen" %}
+    </a>
+    {% endif %}
+</div>
+
+<div class="row g-3">
+    {% for p in ds_media_presets %}
+    <div class="col-12 col-lg-6">
+        <div class="card border shadow-none h-100 rounded-3">
+            <div class="card-header py-2 px-3 bg-body-tertiary d-flex flex-wrap justify-content-between align-items-center gap-1">
+                <span class="fw-bold small"><i class="bi {{ p.icon }} text-primary me-1"></i>{{ p.label }}</span>
+                <div class="d-flex flex-wrap gap-1">
+                    <code class="small px-1 rounded bg-body border">{{ p.key }}</code>
+                    {% if p.art_direction %}<span class="badge text-bg-info rounded-pill">&lt;768px Art Direction</span>{% endif %}
+                    {% if p.fetch_priority == 'high' %}<span class="badge text-bg-warning rounded-pill">fetchpriority=high</span>{% endif %}
+                    {% if p.multi_tier %}<span class="badge text-bg-success rounded-pill">3 WebP-Stufen</span>{% endif %}
+                </div>
+            </div>
+            <div class="card-body p-3 d-flex flex-column gap-2">
+                <div class="small text-muted">{{ p.description }}</div>
+                <div class="row g-2 align-items-end">
+                    {% for o in p.orientations %}
+                    <div class="col-4">
+                        <div class="border rounded-3 p-2 bg-body-tertiary text-center h-100 d-flex flex-column justify-content-between align-items-center gap-1">
+                            <div class="d-flex align-items-center justify-content-center w-100" style="min-height: 62px;">
+                                <div class="border border-primary border-opacity-50 bg-primary bg-opacity-10 rounded-2 d-flex align-items-center justify-content-center text-primary fw-bold"
+                                     style="aspect-ratio: {{ o.css_ratio }}; {% if o.key == 'portrait' %}height: 54px; width: auto; max-width: 100%;{% elif o.key == 'square' %}height: 48px; width: 48px;{% else %}width: 100%; max-width: 86px; max-height: 52px;{% endif %} font-size: 0.7rem;">
+                                    {{ o.ratio }}
+                                </div>
+                            </div>
+                            <div class="lh-sm">
+                                <div class="fw-semibold" style="font-size: 0.74rem;">{% if o.key == 'landscape' %}Landscape{% elif o.key == 'portrait' %}Portrait{% else %}Quadrat{% endif %}</div>
+                                <div class="font-monospace text-muted" style="font-size: 0.7rem;">{{ o.width }}×{{ o.height }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% if p.thumb %}
+                <div class="small border-top pt-2 d-flex justify-content-between align-items-center">
+                    <span class="text-muted"><i class="bi bi-grid-3x3-gap me-1"></i>Raster-Thumbnail:</span>
+                    <span class="font-monospace fw-semibold">{{ p.thumb.width }}×{{ p.thumb.height }} ({{ p.thumb.ratio }})</span>
+                </div>
+                {% endif %}
+                {% if p.tiers %}
+                <div class="table-responsive border rounded-3 mt-1">
+                    <table class="table table-sm mb-0 align-middle" style="font-size: 0.75rem;">
+                        <thead>
+                            <tr>
+                                <th>Stufe</th>
+                                <th>Größen</th>
+                                <th>Landscape (3:2)</th>
+                                <th>Portrait (4:5)</th>
+                                <th>Quadrat (1:1)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for t in p.tiers %}
+                            <tr>
+                                <td><code class="fw-bold">{{ t.key }}</code></td>
+                                <td>{% for sz in t.sizes %}<span class="badge bg-body-secondary text-body border me-1">{{ sz }}</span>{% endfor %}</td>
+                                <td class="font-monospace">{{ t.landscape.width }}×{{ t.landscape.height }}</td>
+                                <td class="font-monospace">{{ t.portrait.width }}×{{ t.portrait.height }}</td>
+                                <td class="font-monospace">{{ t.square.width }}×{{ t.square.height }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>

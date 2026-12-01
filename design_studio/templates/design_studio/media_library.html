@@ -1,0 +1,256 @@
+{% extends "design_studio/layouts/base.html" %}
+{% load i18n design_studio_media %}
+
+{% block title %}{% trans "Bildformate & Medien-Standards" %}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h3 class="fw-bold mb-0"><i class="bi bi-images me-2 text-primary"></i>{% trans "Bildformate & Medien-Standards" %}</h3>
+        <div class="text-muted small">{% trans "Zentrale WebP-Pipeline, feste Bildformate für App & Webseite sowie durchsuchbare Medien-Bibliothek." %}</div>
+    </div>
+    <a href="{% url 'design_studio:studio' %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+        <i class="bi bi-arrow-left me-1"></i>{% trans "Zurück zum Design Studio" %}
+    </a>
+</div>
+
+<ul class="nav nav-tabs ds-tabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="tabLibraryBtn" data-bs-toggle="tab" data-bs-target="#tabLibrary" type="button" role="tab">
+            <i class="bi bi-collection me-1"></i>{% trans "Mediathek" %} <span class="badge bg-primary rounded-pill ms-1" id="dsMediaTotalBadge">{{ total_count }}</span>
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="tabStandardsBtn" data-bs-toggle="tab" data-bs-target="#tabStandards" type="button" role="tab">
+            <i class="bi bi-aspect-ratio me-1"></i>{% trans "Bildformate & Presets" %}
+        </button>
+    </li>
+</ul>
+
+<div class="ds-tab-panel">
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="tabLibrary" role="tabpanel">
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-lg-5">
+                    <div class="card border shadow-none rounded-3 h-100">
+                        <div class="card-header py-2 px-3 bg-body-tertiary fw-bold small">
+                            <i class="bi bi-cloud-arrow-up text-primary me-1"></i>{% trans "Neues Bild hochladen (Auto-WebP & Zuschnitt)" %}
+                        </div>
+                        <div class="card-body p-3">
+                            <form id="dsLibUploadForm" class="d-flex flex-column gap-2" data-upload-url="{% url 'design_studio:media_api_upload' %}">
+                                {% csrf_token %}
+                                <div class="row g-2">
+                                    <div class="col-6">
+                                        <label class="form-label small fw-semibold mb-1">{% trans "Kategorie" %}</label>
+                                        <select name="category" id="dsLibCat" class="form-select form-select-sm">
+                                            {% for ck, cl in category_choices %}
+                                            <option value="{{ ck }}" {% if active_category == ck %}selected{% endif %}>{{ cl }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label small fw-semibold mb-1">{% trans "Ausrichtung" %}</label>
+                                        <select name="orientation" id="dsLibOri" class="form-select form-select-sm">
+                                            {% for ok, ol in orientation_choices %}
+                                            <option value="{{ ok }}" {% if active_orientation == ok %}selected{% endif %}>{{ ol }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+                                <div id="dsLibDropzone" class="border border-2 border-dashed rounded-3 p-3 text-center bg-body-tertiary" style="cursor: pointer;">
+                                    <i class="bi bi-cloud-upload fs-3 text-primary d-block mb-1"></i>
+                                    <div class="small fw-semibold">{% trans "Bild hierher ziehen oder klicken" %}</div>
+                                    <div class="text-muted" style="font-size: 0.75rem;">JPG, PNG oder WebP (max. 20 MB) → WebP {{ webp_quality }} %</div>
+                                    <input type="file" name="file" id="dsLibFile" accept="image/jpeg,image/png,image/webp" class="d-none" required>
+                                    <div id="dsLibFileName" class="small text-primary fw-semibold mt-1 d-none"></div>
+                                </div>
+                                <div class="row g-2">
+                                    <div class="col-6">
+                                        <input type="text" name="alt_text" class="form-control form-control-sm" placeholder="{% trans 'Alt-Text / Beschreibung' %}">
+                                    </div>
+                                    <div class="col-6">
+                                        <input type="text" name="tags" class="form-control form-control-sm" placeholder="{% trans 'Tags (kommagetrennt)' %}">
+                                    </div>
+                                </div>
+                                <div id="dsLibUploadAlert" class="alert py-2 px-3 small mb-0 d-none"></div>
+                                <button type="submit" id="dsLibUploadBtn" class="btn btn-sm btn-primary rounded-pill fw-semibold">
+                                    <i class="bi bi-magic me-1"></i>{% trans "Optimieren & speichern" %}
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-lg-7">
+                    <div class="card border shadow-none rounded-3 h-100">
+                        <div class="card-header py-2 px-3 bg-body-tertiary fw-bold small">
+                            <i class="bi bi-funnel text-primary me-1"></i>{% trans "Mediathek filtern & durchsuchen" %}
+                        </div>
+                        <div class="card-body p-3 d-flex flex-column justify-content-between gap-2">
+                            <form method="get" class="row g-2 align-items-end">
+                                <div class="col-12 col-sm-4">
+                                    <label class="form-label small fw-semibold mb-1">{% trans "Kategorie" %}</label>
+                                    <select name="category" class="form-select form-select-sm">
+                                        <option value="">{% trans "Alle Kategorien" %}</option>
+                                        {% for ck, cl in category_choices %}
+                                        <option value="{{ ck }}" {% if active_category == ck %}selected{% endif %}>{{ cl }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-12 col-sm-4">
+                                    <label class="form-label small fw-semibold mb-1">{% trans "Ausrichtung" %}</label>
+                                    <select name="orientation" class="form-select form-select-sm">
+                                        <option value="">{% trans "Alle Ausrichtungen" %}</option>
+                                        {% for ok, ol in orientation_choices %}
+                                        <option value="{{ ok }}" {% if active_orientation == ok %}selected{% endif %}>{{ ol }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-12 col-sm-4">
+                                    <label class="form-label small fw-semibold mb-1">{% trans "Suche" %}</label>
+                                    <input type="search" name="q" value="{{ active_query }}" class="form-control form-control-sm" placeholder="{% trans 'Name, Alt-Text, Tags…' %}">
+                                </div>
+                                <div class="col-12 d-flex justify-content-between align-items-center pt-1">
+                                    <span class="small text-muted">{{ filtered_count }} {% trans "Treffer" %}</span>
+                                    <div class="d-flex gap-2">
+                                        {% if active_category or active_orientation or active_query %}
+                                        <a href="{% url 'design_studio:media_library' %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">{% trans "Zurücksetzen" %}</a>
+                                        {% endif %}
+                                        <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3"><i class="bi bi-search me-1"></i>{% trans "Filtern" %}</button>
+                                    </div>
+                                </div>
+                            </form>
+                            <div class="border-top pt-2 small text-muted">
+                                <i class="bi bi-info-circle text-primary me-1"></i>{% trans "Alle hochgeladenen Bilder stehen sofort im kontextbezogenen Media-Picker für Seiten, News, Listen und Termine bereit." %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3" id="dsLibGrid">
+                {% for asset in assets %}
+                <div class="col-6 col-md-4 col-lg-3" data-asset-card="{{ asset.id }}">
+                    <div class="card border shadow-sm h-100 rounded-3 overflow-hidden">
+                        <div class="bg-body-tertiary d-flex align-items-center justify-content-center overflow-hidden" style="height: 150px;">
+                            <img src="{{ asset.thumb_url }}" alt="{{ asset.alt_text }}" loading="lazy" class="w-100 h-100 object-fit-cover">
+                        </div>
+                        <div class="card-body p-2 d-flex flex-column gap-1">
+                            <div class="fw-semibold small text-truncate" title="{{ asset.title }}">{{ asset.title }}</div>
+                            <div class="d-flex flex-wrap gap-1">
+                                <span class="badge bg-body-secondary text-body border" style="font-size: 0.68rem;">{{ asset.get_category_display }}</span>
+                                <span class="badge bg-body-secondary text-body border" style="font-size: 0.68rem;">{{ asset.width }}×{{ asset.height }}</span>
+                                <span class="badge bg-body-secondary text-body border" style="font-size: 0.68rem;">{{ asset.file_size_display }}</span>
+                            </div>
+                            {% if asset.tags %}
+                            <div class="text-muted text-truncate" style="font-size: 0.7rem;"><i class="bi bi-tags me-1"></i>{{ asset.tags }}</div>
+                            {% endif %}
+                            <div class="d-flex justify-content-between align-items-center pt-1 mt-auto border-top">
+                                <a href="{{ asset.url }}" target="_blank" class="btn btn-xs btn-outline-secondary py-0 px-2 rounded-pill" style="font-size: 0.72rem;"><i class="bi bi-box-arrow-up-right"></i></a>
+                                <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2 rounded-pill ds-lib-delete-btn" data-delete-url="{% url 'design_studio:media_api_delete' asset.id %}" data-id="{{ asset.id }}" style="font-size: 0.72rem;"><i class="bi bi-trash"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-12">
+                    <div class="alert alert-light border text-center py-4 mb-0">
+                        <i class="bi bi-images fs-2 text-muted d-block mb-2"></i>
+                        <div class="fw-semibold">{% trans "Noch keine Bilder in dieser Ansicht." %}</div>
+                        <div class="small text-muted">{% trans "Lade oben ein Bild hoch — es wird automatisch auf das gewählte Preset zugeschnitten und als WebP gespeichert." %}</div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="tabStandards" role="tabpanel">
+            {% include "design_studio/partials/media_standards_section.html" with show_library_link=False %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var form = document.getElementById('dsLibUploadForm');
+    var dz = document.getElementById('dsLibDropzone');
+    var fileInput = document.getElementById('dsLibFile');
+    var fileLabel = document.getElementById('dsLibFileName');
+    var alertBox = document.getElementById('dsLibUploadAlert');
+    var submitBtn = document.getElementById('dsLibUploadBtn');
+    var csrf = (form && form.querySelector('[name="csrfmiddlewaretoken"]')) ? form.querySelector('[name="csrfmiddlewaretoken"]').value : '';
+
+    function showAlert(msg, isErr) {
+        if (!alertBox) return;
+        if (!msg) { alertBox.classList.add('d-none'); return; }
+        alertBox.className = 'alert py-2 px-3 small mb-0 ' + (isErr ? 'alert-danger' : 'alert-success');
+        alertBox.textContent = msg;
+    }
+
+    if (dz && fileInput) {
+        dz.addEventListener('click', function () { fileInput.click(); });
+        dz.addEventListener('dragover', function (e) { e.preventDefault(); dz.classList.add('border-primary'); });
+        dz.addEventListener('dragleave', function () { dz.classList.remove('border-primary'); });
+        dz.addEventListener('drop', function (e) {
+            e.preventDefault();
+            dz.classList.remove('border-primary');
+            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                fileInput.dispatchEvent(new Event('change'));
+            }
+        });
+        fileInput.addEventListener('change', function () {
+            if (fileInput.files && fileInput.files[0]) {
+                fileLabel.textContent = fileInput.files[0].name;
+                fileLabel.classList.remove('d-none');
+            }
+        });
+    }
+
+    if (form) {
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            if (!fileInput || !fileInput.files.length) {
+                showAlert('Bitte zuerst eine Bilddatei auswählen.', true);
+                return;
+            }
+            showAlert('', false);
+            submitBtn.disabled = true;
+            var fd = new FormData(form);
+            fetch(form.dataset.uploadUrl, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': csrf },
+                body: fd
+            }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+              .then(function (res) {
+                  submitBtn.disabled = false;
+                  if (!res.ok || !res.data.ok) {
+                      showAlert((res.data && res.data.error) || 'Upload fehlgeschlagen.', true);
+                      return;
+                  }
+                  window.location.reload();
+              }).catch(function () {
+                  submitBtn.disabled = false;
+                  showAlert('Netzwerkfehler beim Upload.', true);
+              });
+        });
+    }
+
+    document.querySelectorAll('.ds-lib-delete-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            if (!confirm('Dieses Bild und alle WebP-Derivate wirklich löschen?')) return;
+            fetch(btn.dataset.deleteUrl, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': csrf }
+            }).then(function (r) { return r.json(); }).then(function (d) {
+                if (d && d.ok) {
+                    var card = document.querySelector('[data-asset-card="' + btn.dataset.id + '"]');
+                    if (card) card.remove();
+                }
+            });
+        });
+    });
+});
+</script>
+{% endblock %}

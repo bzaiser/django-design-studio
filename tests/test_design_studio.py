@@ -809,6 +809,162 @@ class DesignStudioPackageTests(TestCase):
                 self.assertIn("/design-studio/genre-bg/standard/", r_up.json()["url"])
 
 
+class MediaHandlingTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.user = User.objects.create_user(username="media_admin", password="pw", is_staff=True, is_superuser=True)
+        self.client.force_login(self.user)
+
+    def _make_pil_bytes(self, w, h, fmt="JPEG", color=(40, 120, 200), exif_orientation=None):
+        from io import BytesIO
+        from PIL import Image
+
+        img = Image.new("RGB", (w, h), color=color)
+        buf = BytesIO()
+        save_kw = {}
+        if exif_orientation is not None:
+            exif = img.getexif()
+            exif[0x0112] = exif_orientation
+            save_kw["exif"] = exif.tobytes()
+        img.save(buf, format=fmt, **save_kw)
+        return buf.getvalue()
+
+    def test_media_specs_and_card_tier_mapping(self):
+        from design_studio.media_specs import MEDIA_PRESETS, get_preset_spec, resolve_card_tier
+
+        self.assertEqual(set(MEDIA_PRESETS.keys()), {"page_bg", "hero", "banner", "cards", "gallery", "profile", "social"})
+        self.assertEqual(get_preset_spec("page_bg", "landscape")["width"], 2560)
+        self.assertEqual(get_preset_spec("hero", "portrait")["height"], 1350)
+        self.assertEqual(get_preset_spec("banner", "landscape")["height"], 600)
+        self.assertEqual(get_preset_spec("gallery", "square", "thumb")["width"], 600)
+        self.assertEqual(get_preset_spec("profile", "square")["width"], 512)
+        self.assertEqual(get_preset_spec("social", "landscape")["width"], 1200)
+        self.assertEqual(resolve_card_tier("xs"), "sm")
+        self.assertEqual(resolve_card_tier("s"), "sm")
+        self.assertEqual(resolve_card_tier("m"), "md")
+        self.assertEqual(resolve_card_tier("l"), "md")
+        self.assertEqual(resolve_card_tier("xl"), "lg")
+
+    def test_pipeline_cards_multi_tier_no_upscale_and_exif(self):
+        import tempfile
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.test import override_settings
+        from design_studio.media_pipeline import process_and_store_media
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with override_settings(MEDIA_ROOT=tmp, MEDIA_URL="/media/"):
+                # 1. Large card image -> generates sm, md, lg WebP variants
+                raw = self._make_pil_bytes(2400, 1600, fmt="JPEG")
+                asset = process_and_store_media(
+                    SimpleUploadedFile("news.jpg", raw, content_type="image/jpeg"),
+                    category="cards",
+                    orientation="landscape",
+                    title="Ausstellung",
+                    tags="kunst, vernissage",
+                    user=self.user,
+                )
+                self.assertEqual(asset.mime_type, "image/webp")
+                self.assertEqual(set(asset.variants_json.keys()), {"sm", "md", "lg"})
+                self.assertEqual((asset.variants_json["sm"]["width"], asset.variants_json["sm"]["height"]), (400, 267))
+                self.assertEqual((asset.variants_json["md"]["width"], asset.variants_json["md"]["height"]), (800, 533))
+                self.assertEqual((asset.variants_json["lg"]["width"], asset.variants_json["lg"]["height"]), (1200, 800))
+                self.assertIn("400w", asset.get_srcset())
+                self.assertIn("800w", asset.get_srcset())
+                self.assertIn("1200w", asset.get_srcset())
+
+                # 2. Small source image -> never upscaled
+                small_raw = self._make_pil_bytes(300, 200, fmt="PNG")
+                small_asset = process_and_store_media(
+                    SimpleUploadedFile("small.png", small_raw, content_type="image/png"),
+                    category="hero",
+                    orientation="landscape",
+                    auto_portrait=False,
+                    user=self.user,
+                )
+                self.assertLessEqual(small_asset.width, 300)
+                self.assertLessEqual(small_asset.height, 200)
+
+                # 3. EXIF rotated smartphone photo (Orientation=6: 90° CW -> 600x1000 becomes 1000x600)
+                rot_raw = self._make_pil_bytes(600, 1000, fmt="JPEG", exif_orientation=6)
+                rot_asset = process_and_store_media(
+                    SimpleUploadedFile("iphone.jpg", rot_raw, content_type="image/jpeg"),
+                    category="gallery",
+                    orientation="landscape",
+                    user=self.user,
+                )
+                self.assertIn("thumb", rot_asset.variants_json)
+                self.assertEqual(rot_asset.variants_json["thumb"]["width"], 600)
+                self.assertEqual(rot_asset.variants_json["thumb"]["height"], 600)
+
+                # 4. Hero landscape generates automatic portrait variant for <768px art direction
+                hero_raw = self._make_pil_bytes(2000, 1400, fmt="JPEG")
+                hero_asset = process_and_store_media(
+                    SimpleUploadedFile("hero.jpg", hero_raw, content_type="image/jpeg"),
+                    category="hero",
+                    orientation="landscape",
+                    user=self.user,
+                )
+                self.assertIsNotNone(hero_asset.get_portrait_variant())
+
+    def test_media_api_and_ds_picture_templatetag(self):
+        import tempfile
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.template import Context, Template
+        from django.test import override_settings
+        from design_studio.models import MediaAsset
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with override_settings(MEDIA_ROOT=tmp, MEDIA_URL="/media/"):
+                # Upload via API
+                raw = self._make_pil_bytes(1920, 1080, fmt="JPEG")
+                resp = self.client.post(
+                    "/design-studio/api/media/upload/",
+                    {
+                        "file": SimpleUploadedFile("stage.jpg", raw, content_type="image/jpeg"),
+                        "category": "hero",
+                        "orientation": "landscape",
+                        "alt_text": "Bühne",
+                        "tags": "buehne, event",
+                    },
+                )
+                self.assertEqual(resp.status_code, 201)
+                data = resp.json()
+                self.assertTrue(data["ok"])
+                asset_id = data["asset"]["id"]
+                self.assertTrue(data["asset"]["has_portrait"])
+
+                # Filter via API (exact match & relaxed)
+                r_exact = self.client.get("/design-studio/api/media/?category=hero&orientation=landscape&q=buehne")
+                self.assertEqual(r_exact.status_code, 200)
+                self.assertEqual(r_exact.json()["count"], 1)
+
+                r_miss = self.client.get("/design-studio/api/media/?category=banner&orientation=portrait")
+                self.assertEqual(r_miss.json()["count"], 0)
+
+                r_relax = self.client.get("/design-studio/api/media/?category=banner&orientation=portrait&relaxed=1")
+                self.assertEqual(r_relax.json()["count"], 1)
+
+                # Render {% ds_picture %} for Hero (<picture> + fetchpriority="high" + width/height)
+                asset = MediaAsset.objects.get(pk=asset_id)
+                tpl = Template('{% load design_studio_media %}{% ds_picture asset category="hero" alt="Bühne" %}')
+                html = tpl.render(Context({"asset": asset}))
+                self.assertIn("<picture", html)
+                self.assertIn('media="(max-width: 767.98px)"', html)
+                self.assertIn('fetchpriority="high"', html)
+                self.assertIn('width="1920"', html)
+                self.assertIn('height="1080"', html)
+
+                # Media Library page & Designer-Kit section render cleanly
+                r_lib = self.client.get("/design-studio/media/")
+                self.assertEqual(r_lib.status_code, 200)
+                self.assertIn("Bildformate & Medien-Standards", r_lib.content.decode("utf-8"))
+
+                # Delete via API
+                r_del = self.client.post(f"/design-studio/api/media/{asset_id}/delete/")
+                self.assertEqual(r_del.status_code, 200)
+                self.assertFalse(MediaAsset.objects.filter(pk=asset_id).exists())
+
+
 if __name__ == "__main__":
     from django.test.runner import DiscoverRunner
     call_command("migrate", verbosity=0)

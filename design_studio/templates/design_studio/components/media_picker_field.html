@@ -1,0 +1,42 @@
+{% load i18n %}
+{# Reusable Media-Picker field widget.
+   Context: field_name, asset, category, orientation, size, uid, label, url_field_name, url_value #}
+<div class="ds-media-picker-field border rounded-3 p-2 bg-body-tertiary d-flex flex-column gap-2" data-ds-mp-field="{{ uid|default:field_name }}">
+    {% if label %}<label class="form-label small fw-semibold mb-0">{{ label }}</label>{% endif %}
+    <input type="hidden" name="{{ field_name }}" id="dsMpId-{{ uid|default:field_name }}" value="{% if asset %}{{ asset.id }}{% endif %}">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <div id="dsMpPreviewWrap-{{ uid|default:field_name }}" class="d-flex align-items-center gap-2 {% if not asset %}d-none{% endif %}">
+            <img id="dsMpPreview-{{ uid|default:field_name }}" src="{% if asset %}{{ asset.thumb_url }}{% endif %}" alt="" class="rounded border object-fit-cover bg-body" style="width: 56px; height: 42px;">
+            <div class="small lh-sm">
+                <div id="dsMpLabel-{{ uid|default:field_name }}" class="fw-semibold text-truncate" style="max-width: 180px;">{% if asset %}{{ asset.title }}{% endif %}</div>
+                <div id="dsMpMeta-{{ uid|default:field_name }}" class="text-muted" style="font-size: 0.72rem;">{% if asset %}{{ asset.width }}×{{ asset.height }} · {{ asset.file_size_display }}{% endif %}</div>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-1 ms-auto">
+            <button type="button"
+                    class="btn btn-sm btn-outline-primary rounded-pill px-3"
+                    data-ds-media-picker="1"
+                    data-category="{{ category|default:'cards' }}"
+                    data-orientation="{{ orientation|default:'landscape' }}"
+                    data-size="{{ size|default:'m' }}"
+                    {% if category_select %}data-category-select="{{ category_select }}"{% endif %}
+                    {% if orientation_select %}data-orientation-select="{{ orientation_select }}"{% endif %}
+                    data-target-id="#dsMpId-{{ uid|default:field_name }}"
+                    data-target-preview="#dsMpPreview-{{ uid|default:field_name }}"
+                    data-target-preview-wrap="#dsMpPreviewWrap-{{ uid|default:field_name }}"
+                    data-target-label="#dsMpLabel-{{ uid|default:field_name }}"
+                    data-target-meta="#dsMpMeta-{{ uid|default:field_name }}"
+                    data-target-clear="#dsMpClear-{{ uid|default:field_name }}">
+                <i class="bi bi-images me-1"></i>{% trans "Aus Mediathek" %}
+            </button>
+            <button type="button"
+                    id="dsMpClear-{{ uid|default:field_name }}"
+                    class="btn btn-sm btn-outline-danger rounded-pill px-2 {% if not asset %}d-none{% endif %}"
+                    data-ds-mp-clear="#dsMpId-{{ uid|default:field_name }}"
+                    data-target-preview-wrap="#dsMpPreviewWrap-{{ uid|default:field_name }}"
+                    title="{% trans 'Auswahl entfernen' %}">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+    </div>
+</div>

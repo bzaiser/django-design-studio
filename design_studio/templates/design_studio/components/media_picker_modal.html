@@ -1,0 +1,135 @@
+{% load i18n design_studio_media %}
+{% get_media_presets as ds_mp_presets %}
+<div class="modal fade" id="dsMediaPickerModal" tabindex="-1" aria-labelledby="dsMediaPickerTitle" aria-hidden="true"
+     data-list-url="{% url 'design_studio:media_api_list' %}"
+     data-upload-url="{% url 'design_studio:media_api_upload' %}">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header py-2 px-3 bg-body-tertiary border-bottom">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <h5 class="modal-title fw-bold mb-0 fs-6" id="dsMediaPickerTitle">
+                        <i class="bi bi-images text-primary me-1"></i>{% trans "Mediathek & Bildauswahl" %}
+                    </h5>
+                    <span id="dsMpSlotBadge" class="badge text-bg-primary rounded-pill"></span>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% trans 'Schließen' %}"></button>
+            </div>
+            <div class="modal-body p-3">
+                <ul class="nav nav-pills nav-fill bg-body-tertiary p-1 rounded-pill mb-3" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active rounded-pill py-1 small fw-semibold" id="dsMpTabBrowseBtn" data-bs-toggle="pill" data-bs-target="#dsMpTabBrowse" type="button" role="tab">
+                            <i class="bi bi-grid me-1"></i>{% trans "Aus Mediathek wählen" %}
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link rounded-pill py-1 small fw-semibold" id="dsMpTabUploadBtn" data-bs-toggle="pill" data-bs-target="#dsMpTabUpload" type="button" role="tab">
+                            <i class="bi bi-cloud-arrow-up me-1"></i>{% trans "Direkt hochladen (Auto-WebP)" %}
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content">
+                    <div class="tab-pane fade show active" id="dsMpTabBrowse" role="tabpanel">
+                        <div class="row g-2 align-items-center mb-3">
+                            <div class="col-6 col-md-3">
+                                <select id="dsMpFilterCat" class="form-select form-select-sm" aria-label="{% trans 'Kategorie filtern' %}">
+                                    <option value="">{% trans "Alle Kategorien" %}</option>
+                                    {% for p in ds_mp_presets %}
+                                    <option value="{{ p.key }}">{{ p.label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <select id="dsMpFilterOri" class="form-select form-select-sm" aria-label="{% trans 'Ausrichtung filtern' %}">
+                                    <option value="">{% trans "Alle Ausrichtungen" %}</option>
+                                    <option value="landscape">Landscape (Querformat)</option>
+                                    <option value="portrait">Portrait (Hochformat)</option>
+                                    <option value="square">Quadratisch (1:1)</option>
+                                </select>
+                            </div>
+                            <div class="col-8 col-md-4">
+                                <input type="search" id="dsMpSearch" class="form-control form-control-sm" placeholder="{% trans 'Dateiname, Titel, Alt-Text, Tags…' %}">
+                            </div>
+                            <div class="col-4 col-md-2">
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input" type="checkbox" id="dsMpRelaxed">
+                                    <label class="form-check-label small" for="dsMpRelaxed">{% trans "Alle zeigen" %}</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="dsMpLoading" class="text-center py-4 d-none">
+                            <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                            <span class="small text-muted">{% trans "Lade Bilder…" %}</span>
+                        </div>
+
+                        <div id="dsMpGrid" class="row g-2"></div>
+
+                        <div id="dsMpEmpty" class="border rounded-4 p-4 text-center bg-body-tertiary d-none">
+                            <i class="bi bi-image fs-1 text-muted d-block mb-2"></i>
+                            <div class="fw-semibold mb-1">{% trans "Kein exakt passendes Bild in dieser Kategorie gefunden." %}</div>
+                            <div class="small text-muted mb-3">{% trans "Lade direkt hier ein passendes Bild hoch oder lockere den Filter." %}</div>
+                            <div class="d-flex flex-wrap justify-content-center gap-2">
+                                <button type="button" id="dsMpEmptyUploadBtn" class="btn btn-sm btn-primary rounded-pill px-3">
+                                    <i class="bi bi-cloud-arrow-up me-1"></i>{% trans "Jetzt passend hochladen" %}
+                                </button>
+                                <button type="button" id="dsMpEmptyRelaxBtn" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                                    <i class="bi bi-funnel me-1"></i>{% trans "Filter lockern (alle Bilder)" %}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade" id="dsMpTabUpload" role="tabpanel">
+                        <form id="dsMpUploadForm" class="d-flex flex-column gap-3">
+                            <div class="row g-2">
+                                <div class="col-6 col-md-4">
+                                    <label class="form-label small fw-semibold mb-1">{% trans "Kategorie (Slot)" %}</label>
+                                    <select name="category" id="dsMpUpCat" class="form-select form-select-sm">
+                                        {% for p in ds_mp_presets %}
+                                        <option value="{{ p.key }}">{{ p.label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-6 col-md-4">
+                                    <label class="form-label small fw-semibold mb-1">{% trans "Ausrichtung" %}</label>
+                                    <select name="orientation" id="dsMpUpOri" class="form-select form-select-sm">
+                                        <option value="landscape">Landscape (Querformat)</option>
+                                        <option value="portrait">Portrait (Hochformat)</option>
+                                        <option value="square">Quadratisch (1:1)</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-md-4 d-flex align-items-end">
+                                    <div class="small text-muted" id="dsMpUpSpecHint">WebP 82 % · EXIF-Auto · LANCZOS</div>
+                                </div>
+                            </div>
+                            <div id="dsMpDropzone" class="border border-2 border-dashed rounded-4 p-4 text-center bg-body-tertiary" style="cursor: pointer;">
+                                <i class="bi bi-cloud-arrow-up fs-1 text-primary d-block mb-1"></i>
+                                <div class="fw-semibold small">{% trans "Bild hierher ziehen oder zum Auswählen klicken" %}</div>
+                                <div class="small text-muted">JPG, PNG oder WebP (max. 20 MB) — wird automatisch zugeschnitten &amp; als WebP gespeichert</div>
+                                <input type="file" name="file" id="dsMpUpFile" accept="image/jpeg,image/png,image/webp" class="d-none">
+                                <div id="dsMpUpFileName" class="small text-primary fw-semibold mt-2 d-none"></div>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-12 col-md-6">
+                                    <label class="form-label small fw-semibold mb-1">{% trans "Alt-Text / Bildbeschreibung" %}</label>
+                                    <input type="text" name="alt_text" id="dsMpUpAlt" class="form-control form-control-sm" placeholder="{% trans 'Barrierefreie Beschreibung des Bildes' %}">
+                                </div>
+                                <div class="col-12 col-md-6">
+                                    <label class="form-label small fw-semibold mb-1">{% trans "Tags (optional)" %}</label>
+                                    <input type="text" name="tags" id="dsMpUpTags" class="form-control form-control-sm" placeholder="{% trans 'z. B. Ausstellung, Kurs, Sommerfest' %}">
+                                </div>
+                            </div>
+                            <div id="dsMpUpAlert" class="alert py-2 px-3 small mb-0 d-none"></div>
+                            <div class="d-flex justify-content-end">
+                                <button type="submit" id="dsMpUpSubmit" class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold">
+                                    <i class="bi bi-magic me-1"></i>{% trans "Hochladen, optimieren & übernehmen" %}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

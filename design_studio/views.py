@@ -829,3 +829,176 @@ def website_theme_action_view(request):
     if next_url and next_url.startswith("/"):
         return redirect(next_url)
     return redirect("design_studio:studio")
+
+
+@login_required
+def media_library_view(request):
+    from django.db.models import Q
+    from .media_specs import (
+        CARD_DISPLAY_SIZES,
+        MEDIA_CATEGORY_CHOICES,
+        ORIENTATIONS,
+        WEBP_QUALITY,
+        get_presets_for_ui,
+    )
+    from .models import MediaAsset
+
+    cat = (request.GET.get("category") or "").strip().lower()
+    ori = (request.GET.get("orientation") or "").strip().lower()
+    q = (request.GET.get("q") or "").strip()
+
+    qs = MediaAsset.objects.all()
+    if cat:
+        qs = qs.filter(category=cat)
+    if ori:
+        qs = qs.filter(orientation=ori)
+    if q:
+        qs = qs.filter(
+            Q(title__icontains=q)
+            | Q(alt_text__icontains=q)
+            | Q(tags__icontains=q)
+            | Q(original_filename__icontains=q)
+        )
+
+    presets = get_presets_for_ui()
+    return render(request, "design_studio/media_library.html", {
+        "assets": qs[:120],
+        "total_count": MediaAsset.objects.count(),
+        "filtered_count": qs.count(),
+        "presets": presets,
+        "presets_json": json.dumps(presets),
+        "card_sizes": CARD_DISPLAY_SIZES,
+        "category_choices": MEDIA_CATEGORY_CHOICES,
+        "orientation_choices": ORIENTATIONS,
+        "webp_quality": WEBP_QUALITY,
+        "active_category": cat,
+        "active_orientation": ori,
+        "active_query": q,
+    })
+
+
+@login_required
+def media_api_list(request):
+    from django.db.models import Case, IntegerField, Q, Value, When
+    from .media_specs import MEDIA_PRESETS, ORIENTATION_KEYS, get_presets_for_ui
+    from .models import MediaAsset
+
+    cat = (request.GET.get("category") or "").strip().lower()
+    ori = (request.GET.get("orientation") or "").strip().lower()
+    q = (request.GET.get("q") or "").strip()
+    relaxed = (request.GET.get("relaxed") or "").strip() in ("1", "true", "yes")
+    try:
+        limit = max(1, min(120, int(request.GET.get("limit", 48))))
+    except (TypeError, ValueError):
+        limit = 48
+
+    qs = MediaAsset.objects.all()
+    if q:
+        qs = qs.filter(
+            Q(title__icontains=q)
+            | Q(alt_text__icontains=q)
+            | Q(tags__icontains=q)
+            | Q(original_filename__icontains=q)
+        )
+
+    exact_count = qs.filter(
+        **({} if not (cat and cat in MEDIA_PRESETS) else {"category": cat}),
+        **({} if not (ori and ori in ORIENTATION_KEYS) else {"orientation": ori}),
+    ).count()
+
+    if not relaxed:
+        if cat and cat in MEDIA_PRESETS:
+            qs = qs.filter(category=cat)
+        if ori and ori in ORIENTATION_KEYS:
+            qs = qs.filter(orientation=ori)
+    else:
+        # Sort exact matches first when relaxed
+        whens = []
+        if cat in MEDIA_PRESETS and ori in ORIENTATION_KEYS:
+            whens.append(When(category=cat, orientation=ori, then=Value(0)))
+        if cat in MEDIA_PRESETS:
+            whens.append(When(category=cat, then=Value(1)))
+        if ori in ORIENTATION_KEYS:
+            whens.append(When(orientation=ori, then=Value(2)))
+        if whens:
+            qs = qs.annotate(
+                _match_rank=Case(*whens, default=Value(3), output_field=IntegerField())
+            ).order_by("_match_rank", "-created_at")
+
+    items = [a.to_api_dict() for a in qs[:limit]]
+    return JsonResponse({
+        "ok": True,
+        "count": len(items),
+        "exact_count": exact_count,
+        "items": items,
+        "presets": get_presets_for_ui(),
+    })
+
+
+@login_required
+@require_POST
+def media_api_upload(request):
+    from .media_pipeline import process_and_store_media
+
+    uploaded = request.FILES.get("file") or request.FILES.get("image")
+    category = (request.POST.get("category") or "cards").strip().lower()
+    orientation = (request.POST.get("orientation") or "landscape").strip().lower()
+    max_tier = (request.POST.get("max_tier") or "").strip().lower() or None
+    auto_portrait = (request.POST.get("auto_portrait", "1")).strip().lower() not in ("0", "false", "no")
+    title = (request.POST.get("title") or "").strip()
+    alt_text = (request.POST.get("alt_text") or "").strip()
+    tags = (request.POST.get("tags") or "").strip()
+
+    try:
+        asset = process_and_store_media(
+            uploaded,
+            category=category,
+            orientation=orientation,
+            max_tier=max_tier,
+            auto_portrait=auto_portrait,
+            title=title,
+            alt_text=alt_text,
+            tags=tags,
+            user=request.user,
+        )
+    except ValueError as exc:
+        return JsonResponse({"ok": False, "error": str(exc)}, status=400)
+    except Exception as exc:
+        return JsonResponse({"ok": False, "error": f"Bildverarbeitung fehlgeschlagen: {exc}"}, status=500)
+
+    return JsonResponse({"ok": True, "asset": asset.to_api_dict()}, status=201)
+
+
+@login_required
+@require_POST
+def media_api_update(request, pk):
+    from django.shortcuts import get_object_or_404
+    from .models import MediaAsset
+
+    asset = get_object_or_404(MediaAsset, pk=pk)
+    is_admin = bool(getattr(request.user, "is_staff", False) or getattr(request.user, "is_superuser", False))
+    if not is_admin and asset.uploaded_by_id != request.user.id:
+        return JsonResponse({"ok": False, "error": "Keine Berechtigung."}, status=403)
+
+    if "title" in request.POST:
+        asset.title = (request.POST.get("title") or "").strip()[:160]
+    if "alt_text" in request.POST:
+        asset.alt_text = (request.POST.get("alt_text") or "").strip()[:240]
+    if "tags" in request.POST:
+        asset.tags = (request.POST.get("tags") or "").strip()[:240]
+    asset.save(update_fields=["title", "alt_text", "tags", "updated_at"])
+    return JsonResponse({"ok": True, "asset": asset.to_api_dict()})
+
+
+@login_required
+@require_POST
+def media_api_delete(request, pk):
+    from django.shortcuts import get_object_or_404
+    from .models import MediaAsset
+
+    asset = get_object_or_404(MediaAsset, pk=pk)
+    is_admin = bool(getattr(request.user, "is_staff", False) or getattr(request.user, "is_superuser", False))
+    if not is_admin and asset.uploaded_by_id != request.user.id:
+        return JsonResponse({"ok": False, "error": "Keine Berechtigung."}, status=403)
+    asset.delete()
+    return JsonResponse({"ok": True})

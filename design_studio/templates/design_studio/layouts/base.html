@@ -51,6 +51,7 @@
     </main>
 
     {% block modals %}{% endblock %}
+    {% if request.user.is_authenticated or user.is_authenticated %}{% include "design_studio/components/media_picker_modal.html" %}{% endif %}
     {% block footer %}{% endblock %}
 
     {% include "design_studio/includes/vendor_scripts.html" %}
