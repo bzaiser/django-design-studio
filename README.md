@@ -112,3 +112,49 @@ Direkt per Management-Command (erkennt `migrate_all` in Multi-Tenant-Apps automa
 python manage.py design_studio_update --all-kits --target /opt/ds-pkg
 ```
 
+---
+
+## Design Studio UI (4-Karten-Struktur)
+
+Das Design Studio (`/design/`) gliedert sich in eine kompakte, sticky Kopfleiste (Speichern, Zurücksetzen, Theme-JSON-Export/-Import) sowie vier aufklappbare Funktionskarten:
+
+1. **Design Studio** *(standardmäßig geöffnet)*: Presets, Farbpalette, Typografie, Hintergrund/Muster, Kacheln, Schatten & Nachtmodus-Synchronisation.
+2. **Menü-Studio**: Navigation-Layout (Seitenleiste vs. Top-Menü), Menübreite, kompakte Darstellung und Akzent-Indikatoren.
+3. **Web-Studio**: Öffentliches Webseiten-Theme (getrennt vom internen Portal konfigurierbar oder synchronisiert).
+4. **Bildformate & Medien-Standards**: Zentrale Bildgrößen-Presets (`XS`–`XL`) und WebP-Auflösungsstufen für alle angebundenen Kits.
+
+---
+
+## Zentrale Medien-Pipeline & Mediathek
+
+- **Modelle & Verarbeitung**: `MediaAsset`, `media_specs.py` und `media_pipeline.py` erzeugen automatisch responsive WebP-Varianten (`sm` 400 px, `md` 800 px, `lg` 1400 px) inkl. Art-Direction-Support.
+- **Template-Tag**: `{% ds_picture ... %}` rendert `<picture>`/`srcset` mit optimaler WebP-Stufe und Fallback.
+- **Mediathek & Picker**: `/design/media/` sowie das wiederverwendbare Modal `#dsMediaPickerModal` (`/design/api/media/`, `/design/api/media/upload/`) für Upload, Suche, Alt-Text und Wiederverwendung in allen Kits.
+
+---
+
+## WYSIWYG Click-to-Edit Engine (`DSClickToEdit`)
+
+Gemeinsame Editier-Infrastruktur für `site-django-kit`, `list-django-kit` und `cal-django-kit`:
+
+- **Assets & Komponenten**: `click-to-edit.js` (`DSClickToEdit`), `design_studio/components/cte_toolbar.html`, `design_studio/components/cte_image_slot.html` und `.ds-cte-*` CSS-Klassen.
+- **3-Zonen-Aufbau**: Sticky Toolbar (Zurück, Titel, Speichern, Größenstufen `XS`–`XL` mit WebP-Stufen-Anzeige, Desktop/Tablet/Mobile-Vorschau inkl. echtem Mobile-Stacking, Vorschau-/Bearbeiten-Umschalter, Live-Ansicht `bi-globe2`), zentrale Live-Bühne und einklappbares Meta-Panel (standardmäßig offen).
+- **Inline-Editing**: Direktes Schreiben in Überschriften, Fließtexten und Rich-Text-Bereichen (inkl. Farbauswahl & CTA-Button-Erhalt), Bild-Slots mit Upload/Mediathek-Picker und permanent sichtbaren Block-Aktionsleisten (`.ds-cte-block-bar`).
+
+---
+
+## Vollbild-Leuchtkasten (`DSLightbox`)
+
+- **Komponente**: `design_studio/components/lightbox_modal.html`, automatisch in `base.html` und `public.html` eingebunden.
+- **Verwendung**: Bilder oder Karten mit `data-ds-lightbox` oder `data-ds-photos="[...]"` (JSON-Array aus URL/Titel/Untertitel) öffnen automatisch die Galerie-Ansicht aller zugehörigen Bilder (inkl. `+N`-Zähler-Unterstützung).
+- **Funktionen**: Zoom (Mausrad / Buttons), Vor/Zurück-Navigation (Pfeiltasten / Swipe), automatische Diashow, Thumbnail-Leiste und Vollbildmodus (`F`).
+
+---
+
+## Tests
+
+```bash
+python tests/test_design_studio.py
+```
+
+

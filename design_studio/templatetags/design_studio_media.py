@@ -17,11 +17,11 @@ register = template.Library()
 
 CARD_SIZES_ATTR = {
     "xs": "(max-width: 575.98px) 50vw, 240px",
-    "s": "(max-width: 575.98px) 100vw, (max-width: 991.98px) 50vw, 320px",
-    "sm": "(max-width: 575.98px) 100vw, (max-width: 991.98px) 50vw, 320px",
-    "m": "(max-width: 767.98px) 100vw, (max-width: 1199.98px) 50vw, 420px",
-    "md": "(max-width: 767.98px) 100vw, (max-width: 1199.98px) 50vw, 420px",
-    "l": "(max-width: 767.98px) 100vw, 640px",
+    "s": "(max-width: 575.98px) 100vw, (max-width: 991.98px) 50vw, 360px",
+    "sm": "(max-width: 575.98px) 100vw, (max-width: 991.98px) 50vw, 360px",
+    "m": "(max-width: 767.98px) 100vw, (max-width: 1199.98px) 50vw, 600px",
+    "md": "(max-width: 767.98px) 100vw, (max-width: 1199.98px) 50vw, 600px",
+    "l": "(max-width: 767.98px) 100vw, 800px",
     "lg": "(max-width: 767.98px) 100vw, 800px",
     "xl": "(max-width: 767.98px) 100vw, 1200px",
     "full": "100vw",
