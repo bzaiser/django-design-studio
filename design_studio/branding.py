@@ -153,30 +153,10 @@ def get_branding_context(channel: str = "pdf") -> dict:
 
 
 def pdf_link_callback(uri: str, rel: str = "") -> str:
-    """Resolve /media/ and /static/ URIs to local filesystem paths for xhtml2pdf."""
-    if not uri:
-        return uri
-    if os.path.isfile(uri):
-        return uri
-    media_url = getattr(settings, "MEDIA_URL", "/media/") or "/media/"
-    media_root = getattr(settings, "MEDIA_ROOT", "")
-    if media_root and uri.startswith(media_url):
-        rel_path = uri[len(media_url):].lstrip("/\\")
-        cand = os.path.join(str(media_root), rel_path)
-        if os.path.isfile(cand):
-            return cand
-    static_url = getattr(settings, "STATIC_URL", "/static/") or "/static/"
-    static_root = getattr(settings, "STATIC_ROOT", "")
-    if uri.startswith(static_url):
-        rel_path = uri[len(static_url):].lstrip("/\\")
-        if static_root:
-            cand = os.path.join(str(static_root), rel_path)
-            if os.path.isfile(cand):
-                return cand
-        found = finders.find(rel_path)
-        if found:
-            return found[0] if isinstance(found, (list, tuple)) else found
-    return uri
+    """Resolve /media/ and /static/ URIs to ReportLab-safe local filesystem paths for xhtml2pdf."""
+    from .pdf import pdf_link_callback as _safe_callback
+
+    return _safe_callback(uri, rel)
 
 
 def send_branded_email(
