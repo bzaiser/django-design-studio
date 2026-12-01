@@ -2681,4 +2681,14 @@ html.ds-pwa-standalone .app-navbar {
     max-width: 340px;
 }
 
+/* Collapsible Studio Card Chevrons */
+.ds-collapse-chevron {
+    transition: transform 0.2s ease;
+    display: inline-block;
+}
+[aria-expanded="false"] .ds-collapse-chevron {
+    transform: rotate(-90deg);
+}
+
+
 

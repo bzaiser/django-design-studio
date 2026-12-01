@@ -1,52 +1,107 @@
 {% load i18n static %}{% url 'design_studio:upload_genre_bg' as ds_upload_genre_bg_url %}{% url 'design_studio:delete_genre_bg' as ds_delete_genre_bg_url %}
     <div class="py-1">
-        <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        {# Sticky Top Navigation & Action Bar #}
+        <div class="ds-cte-topbar mb-3">
+            <div class="d-flex flex-wrap align-items-center gap-1">
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" data-ds-jump-card="#dsCardDesign" data-ds-jump-collapse="#dsCollapseDesign">
+                    <i class="bi bi-magic me-1"></i>{% trans "Design" %}
+                </button>
+                {% if request.user.is_staff or request.user.is_superuser %}
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-ds-jump-card="#dsCardMenu" data-ds-jump-collapse="#dsCollapseMenu">
+                    <i class="bi bi-layout-sidebar-inset me-1"></i>{% trans "Menü-Studio" %}
+                </button>
+                {% if web_menu_studio_items %}
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-ds-jump-card="#dsCardWeb" data-ds-jump-collapse="#dsCollapseWebMenu">
+                    <i class="bi bi-globe2 me-1"></i>{% trans "Web-Studio" %}
+                </button>
+                {% endif %}
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-ds-jump-card="#dsCardMedia" data-ds-jump-collapse="#dsCollapseMediaStandards">
+                    <i class="bi bi-images me-1"></i>{% trans "Bildformate" %}
+                </button>
+                {% endif %}
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                {% if request.user.is_staff or request.user.is_superuser %}
+                <a href="{% url 'design_studio:media_library' %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                    <i class="bi bi-images me-1 text-primary"></i>{% trans "Mediathek" %}
+                </a>
+                <a href="{% url 'design_studio:branding' %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                    <i class="bi bi-award me-1 text-primary"></i>{% trans "Branding" %}
+                </a>
+                <div class="dropdown">
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-filetype-json me-1"></i>{% trans "Theme" %}
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                        <li>
+                            <a class="dropdown-item small" href="{% url 'design_studio:export' %}">
+                                <i class="bi bi-download me-2 text-primary"></i>{% trans "Theme exportieren (.json)" %}
+                            </a>
+                        </li>
+                        <li>
+                            <button type="button" class="dropdown-item small" data-bs-toggle="modal" data-bs-target="#dsThemeImportModal">
+                                <i class="bi bi-upload me-2 text-primary"></i>{% trans "Theme importieren (.json)…" %}
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+                {% endif %}
+                <a href="{% url 'design_studio:toggle_night' %}{% if ds_studio_next %}?next={{ ds_studio_next|urlencode }}{% endif %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                    {% if theme_palette.is_dark %}<i class="bi bi-sun me-1 text-warning"></i>{% trans "Tag" %}{% else %}<i class="bi bi-moon-stars me-1 text-primary"></i>{% trans "Nacht" %}{% endif %}
+                </a>
+                <button type="submit" form="dsMainStudioForm" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold" style="background: var(--app-gradient); border: none;">
+                    <i class="bi bi-save me-1"></i>{% trans "Speichern" %}
+                </button>
+            </div>
+        </div>
+
+        {% if messages %}
+        <div class="mb-3">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show py-2 rounded-3" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {# Standalone App-Preset Form (outside dsMainStudioForm to avoid nested forms) #}
+        <form id="dsAppPresetForm" method="post" action="{% url 'design_studio:save' %}" class="d-none">
+            {% csrf_token %}
+            {% if ds_studio_next %}<input type="hidden" name="next" value="{{ ds_studio_next }}">{% endif %}
+        </form>
+
+        <form id="dsMainStudioForm" method="post" action="{% url 'design_studio:save' %}">
+            {% csrf_token %}
+            <input type="hidden" name="kpi_ext_present" value="1">
+            {% if ds_studio_next %}<input type="hidden" name="next" value="{{ ds_studio_next }}">{% elif back_url %}<input type="hidden" name="next" value="{{ back_url }}">{% endif %}
+
+        {# Card 1: Design Studio (Default: Open) #}
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-3" id="dsCardDesign">
             <div class="card-header border-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <span class="fw-bold"><i class="bi bi-magic me-2 opacity-75"></i>{% trans "Design Studio" %}</span>
-                <div class="d-flex flex-wrap gap-2">
-                    {% if request.user.is_staff or request.user.is_superuser %}
-                    <a href="{% url 'design_studio:media_library' %}" class="btn btn-sm ds-glass-btn rounded-pill px-3 fw-semibold">
-                        <i class="bi bi-images me-1 text-primary"></i>{% trans "Bildformate & Medien" %}
-                    </a>
-                    <a href="{% url 'design_studio:branding' %}" class="btn btn-sm ds-glass-btn rounded-pill px-3 fw-semibold">
-                        <i class="bi bi-award me-1 text-primary"></i>{% trans "Branding & Kanäle" %}
-                    </a>
-                    <a href="{% url 'design_studio:export' %}" class="btn btn-sm ds-glass-btn rounded-pill px-3 fw-semibold">
-                        <i class="bi bi-download me-1 text-primary"></i>{% trans "Theme exportieren (.json)" %}
-                    </a>
-                    {% endif %}
-                    <a href="{% url 'design_studio:toggle_night' %}{% if ds_studio_next %}?next={{ ds_studio_next|urlencode }}{% endif %}" class="btn btn-sm ds-glass-btn rounded-pill px-3 fw-semibold">
-                        {% if theme_palette.is_dark %}<i class="bi bi-sun me-1 text-warning"></i>{% trans "Tag" %}{% else %}<i class="bi bi-moon-stars me-1 text-primary"></i>{% trans "Nacht" %}{% endif %}
-                    </a>
-                </div>
+                <button type="button" class="btn btn-sm ds-glass-btn rounded-pill px-3 fw-semibold" data-bs-toggle="collapse" data-bs-target="#dsCollapseDesign" aria-expanded="true" aria-controls="dsCollapseDesign">
+                    <i class="bi bi-chevron-down ds-collapse-chevron"></i>
+                </button>
             </div>
+            <div id="dsCollapseDesign" class="collapse show">
             <div class="card-body">
-
-            {% if messages %}
-            <div class="mb-3">
-                {% for message in messages %}
-                <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show py-2 rounded-3" role="alert">
-                    {{ message }}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                </div>
-                {% endfor %}
-            </div>
-            {% endif %}
 
             <!-- Top Compact Row: App-Preset, App-Genre & Genre-Fotos -->
             <div class="row g-2 align-items-end mb-4 pb-3 border-bottom">
                 <div class="col-12 col-md-5">
                     <label class="form-label small fw-bold mb-1" for="dsAppPresetSelect">{% trans "App-Vorlage (1-Klick-Start)" %}</label>
-                    <form method="post" action="{% url 'design_studio:save' %}" class="d-flex align-items-center gap-2 mb-0">{% if ds_studio_next %}<input type="hidden" name="next" value="{{ ds_studio_next }}">{% endif %}
-                        {% csrf_token %}
+                    <div class="d-flex align-items-center gap-2 mb-0">
                         <span id="dsAppPresetSwatch" class="rounded-pill flex-shrink-0 border shadow-sm" style="width: 30px; height: 30px; display: inline-block;"></span>
-                        <select id="dsAppPresetSelect" name="app_preset" class="form-select form-select-sm" aria-label="{% trans 'App-Vorlage wählen' %}">
+                        <select id="dsAppPresetSelect" name="app_preset" form="dsAppPresetForm" class="form-select form-select-sm" aria-label="{% trans 'App-Vorlage wählen' %}">
                             {% for preset in design_studio_presets %}
                             <option value="{{ preset.key }}" data-c1="{{ preset.c1 }}" data-c2="{{ preset.c2 }}" data-mood="{{ preset.mood }}" data-surface="{{ preset.card_surface|default:'auto' }}">{{ preset.label }} ({{ preset.mood }})</option>
                             {% endfor %}
                         </select>
-                        <button id="dsAppPresetApplyBtn" type="submit" class="btn btn-sm rounded-pill px-3 text-white fw-semibold border-0 shadow-sm text-nowrap" style="height: 31px;">{% trans "Anwenden" %}</button>
-                    </form>
+                        <button id="dsAppPresetApplyBtn" type="submit" form="dsAppPresetForm" class="btn btn-sm rounded-pill px-3 text-white fw-semibold border-0 shadow-sm text-nowrap" style="height: 31px;">{% trans "Anwenden" %}</button>
+                    </div>
                 </div>
                 <div class="col-12 col-sm-7 col-md-4">
                     <label class="form-label small fw-bold mb-1" for="dsDefaultGenre">{% trans "App-Genre (alle Seiten)" %}</label>
@@ -395,11 +450,8 @@
                 </div>
             </div>
 
-            <!-- Main Studio Form -->
-            <form id="dsMainStudioForm" method="post" action="{% url 'design_studio:save' %}">
-                {% csrf_token %}
-                <input type="hidden" name="kpi_ext_present" value="1">
-                {% if ds_studio_next %}<input type="hidden" name="next" value="{{ ds_studio_next }}">{% elif back_url %}<input type="hidden" name="next" value="{{ back_url }}">{% endif %}
+            <!-- Main Studio Settings -->
+            <div>
                 {% if request.user.is_staff or request.user.is_superuser %}
                 <div class="form-check form-switch mb-3 p-2 ps-5 rounded-3 border bg-body-tertiary">
                     <input class="form-check-input" type="checkbox" id="dsAllowUserDesign" name="theme_allow_user_design" value="1" {% if theme_studio.allow_user_design %}checked{% endif %}>
@@ -674,18 +726,25 @@
                         <input type="hidden" name="theme_state_overrides" id="studioStateOverrides" value='{{ theme_state_overrides_json|default:"{}" }}'>
                         <div class="row row-cols-2 row-cols-sm-4 g-2" id="studioSwatchGrid"></div>
                     </div>
+                </div>
+            </div>
+            </div>
+            </div>
+        </div>
 
-                    <!-- Menü-Studio -->
-                    <div class="col-12 mt-3">
-                        <div class="accordion accordion-flush rounded-4 overflow-hidden border border-secondary border-opacity-25" id="dsMenuAccordion">
-                            <div class="accordion-item bg-transparent">
-                                <h2 class="accordion-header">
-                                    <button class="accordion-button collapsed py-2 fw-bold bg-transparent" type="button" data-bs-toggle="collapse" data-bs-target="#dsCollapseMenu" style="color: inherit;">
-                                        <i class="bi bi-layout-sidebar-inset me-2 text-primary"></i> {% trans "Menü-Studio (Navigation, Seitenpanel & Icons)" %}
-                                    </button>
-                                </h2>
-                                <div id="dsCollapseMenu" class="accordion-collapse collapse" data-bs-parent="#dsMenuAccordion">
-                                    <div class="accordion-body">
+        {# Card 2: Menü-Studio (Separate Collapsible Card) #}
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-3" id="dsCardMenu">
+            <div class="card-header border-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="fw-bold"><i class="bi bi-layout-sidebar-inset me-2 opacity-75"></i>{% trans "Menü-Studio (Navigation, Seitenpanel & Icons)" %}</span>
+                    <span class="badge bg-white bg-opacity-25 text-white">{% if theme_studio.menu_layout == 'sidebar' %}{% trans "Seitenpanel" %}{% else %}{% trans "Top-Leiste" %}{% endif %}</span>
+                </div>
+                <button type="button" class="btn btn-sm ds-glass-btn rounded-pill px-3 fw-semibold" data-bs-toggle="collapse" data-bs-target="#dsCollapseMenu" aria-expanded="false" aria-controls="dsCollapseMenu">
+                    <i class="bi bi-chevron-down ds-collapse-chevron"></i>
+                </button>
+            </div>
+            <div id="dsCollapseMenu" class="collapse">
+                <div class="card-body">
                                         <div class="row g-2 mb-3">
                                             <div class="col-12 col-sm-4">
                                                 <label class="form-label small fw-bold">{% trans "Menü-Position" %}</label>
@@ -819,23 +878,28 @@
                                                 </tbody>
                                             </table>
                                         </div>
-                                    </div>
                                 </div>
                             </div>
-                            {% if web_menu_studio_items %}
-                            <div class="accordion-item bg-transparent" id="dsWebMenuAccordion">
-                                <h2 class="accordion-header">
-                                    <button class="accordion-button collapsed py-2 fw-bold bg-transparent" type="button" data-bs-toggle="collapse" data-bs-target="#dsCollapseWebMenu" style="color: inherit;">
-                                        <i class="bi bi-globe2 me-2 text-primary"></i> {% trans "Web-Studio (Öffentliche Navigation & Design)" %}
-                                        {% if ds_website_theme.locked %}
-                                        <span class="badge text-bg-success ms-2"><i class="bi bi-lock-fill me-1"></i>Festgeschrieben</span>
-                                        {% else %}
-                                        <span class="badge bg-body-secondary text-body border ms-2">Folgt App-Design</span>
-                                        {% endif %}
-                                    </button>
-                                </h2>
-                                <div id="dsCollapseWebMenu" class="accordion-collapse collapse" data-bs-parent="#dsMenuAccordion">
-                                    <div class="accordion-body">
+                        </div>
+
+                        {% if web_menu_studio_items %}
+                        {# Card 3: Web-Studio (Separate Collapsible Card) #}
+                        <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-3" id="dsCardWeb">
+                            <div class="card-header border-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    <span class="fw-bold"><i class="bi bi-globe2 me-2 opacity-75"></i>{% trans "Web-Studio (Öffentliche Navigation & Design)" %}</span>
+                                    {% if ds_website_theme.locked %}
+                                    <span class="badge text-bg-success"><i class="bi bi-lock-fill me-1"></i>Festgeschrieben</span>
+                                    {% else %}
+                                    <span class="badge bg-white bg-opacity-25 text-white">Folgt App-Design</span>
+                                    {% endif %}
+                                </div>
+                                <button type="button" class="btn btn-sm ds-glass-btn rounded-pill px-3 fw-semibold" data-bs-toggle="collapse" data-bs-target="#dsCollapseWebMenu" aria-expanded="false" aria-controls="dsCollapseWebMenu">
+                                    <i class="bi bi-chevron-down ds-collapse-chevron"></i>
+                                </button>
+                            </div>
+                            <div id="dsCollapseWebMenu" class="collapse">
+                                <div class="card-body">
                                         <div class="border rounded-3 p-2 mb-3 bg-body-tertiary d-flex flex-wrap justify-content-between align-items-center gap-2">
                                             {% if ds_website_theme.locked %}
                                             <div class="small">
@@ -1021,23 +1085,13 @@
                                 </div>
                             </div>
                             {% endif %}
-                            <div class="accordion-item bg-transparent" id="dsMediaStandardsAccordion">
-                                <h2 class="accordion-header">
-                                    <button class="accordion-button collapsed py-2 fw-bold bg-transparent" type="button" data-bs-toggle="collapse" data-bs-target="#dsCollapseMediaStandards" style="color: inherit;">
-                                        <i class="bi bi-images me-2 text-primary"></i> {% trans "Bildformate & Medien-Standards (WebP, Presets & Responsive)" %}
-                                    </button>
-                                </h2>
-                                <div id="dsCollapseMediaStandards" class="accordion-collapse collapse" data-bs-parent="#dsMenuAccordion">
-                                    <div class="accordion-body">
-                                        {% include "design_studio/partials/media_standards_section.html" with show_library_link=True %}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                {% else %}
                 </div>
+            </div>
+            </div>
+        </div>
                 {% endif %}
-                <div class="mt-3 d-flex justify-content-end gap-2">
+                <div class="mb-3 d-flex justify-content-end gap-2">
                     <a href="{{ back_url|default:'/' }}" class="btn btn-outline-secondary rounded-pill px-4">
                         {% trans "Abbrechen" %}
                     </a>
@@ -1048,19 +1102,48 @@
             </form>
 
             {% if request.user.is_staff or request.user.is_superuser %}
-            <!-- JSON Import -->
-            <hr class="my-4">
-            <form method="post" action="{% url 'design_studio:import' %}" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-center">{% if ds_studio_next %}<input type="hidden" name="next" value="{{ ds_studio_next }}">{% endif %}
-                {% csrf_token %}
-                <label class="small fw-bold mb-0">{% trans "Theme importieren (.json):" %}</label>
-                <input type="file" name="theme_file" accept=".json,application/json" class="form-control form-control-sm" style="max-width: 280px;" required>
-                <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill px-3">
-                    <i class="bi bi-upload me-1"></i>{% trans "Importieren" %}
-                </button>
-            </form>
-            {% endif %}
+            {# Card 4: Bildformate & Medien-Standards (Separate Collapsible Card) #}
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-3" id="dsCardMedia">
+                <div class="card-header border-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span class="fw-bold"><i class="bi bi-images me-2 opacity-75"></i>{% trans "Bildformate & Medien-Standards (WebP, Presets & Responsive)" %}</span>
+                    <div class="d-flex align-items-center gap-2">
+                        <a href="{% url 'design_studio:media_library' %}" class="btn btn-sm ds-glass-btn rounded-pill px-3 fw-semibold">
+                            <i class="bi bi-grid me-1"></i>{% trans "Mediathek" %}
+                        </a>
+                        <button type="button" class="btn btn-sm ds-glass-btn rounded-pill px-3 fw-semibold" data-bs-toggle="collapse" data-bs-target="#dsCollapseMediaStandards" aria-expanded="false" aria-controls="dsCollapseMediaStandards">
+                            <i class="bi bi-chevron-down ds-collapse-chevron"></i>
+                        </button>
+                    </div>
+                </div>
+                <div id="dsCollapseMediaStandards" class="collapse">
+                    <div class="card-body">
+                        {% include "design_studio/partials/media_standards_section.html" with show_library_link=True %}
+                    </div>
+                </div>
             </div>
-        </div>
+
+            {# Theme JSON Import Modal #}
+            <div class="modal fade" id="dsThemeImportModal" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <form method="post" action="{% url 'design_studio:import' %}" enctype="multipart/form-data" class="modal-content">
+                        {% csrf_token %}
+                        {% if ds_studio_next %}<input type="hidden" name="next" value="{{ ds_studio_next }}">{% endif %}
+                        <div class="modal-header py-2">
+                            <h6 class="modal-title fw-bold"><i class="bi bi-upload me-2 text-primary"></i>{% trans "Theme importieren (.json)" %}</h6>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <label class="form-label small fw-semibold">{% trans "JSON-Theme-Datei auswählen" %}</label>
+                            <input type="file" name="theme_file" accept=".json,application/json" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="modal-footer py-2">
+                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">{% trans "Abbrechen" %}</button>
+                            <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4"><i class="bi bi-upload me-1"></i>{% trans "Importieren" %}</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            {% endif %}
     </div>
     <!-- Icon Picker Modal -->
     <div class="modal fade" id="dsIconPickerModal" tabindex="-1" aria-hidden="true">
@@ -1662,5 +1745,18 @@
                 applyDsLivePreview();
             });
         }
+        // Quick jump pills: expand target card & scroll smoothly
+        document.querySelectorAll('[data-ds-jump-card]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var card = document.querySelector(btn.dataset.dsJumpCard);
+                var col = btn.dataset.dsJumpCollapse ? document.querySelector(btn.dataset.dsJumpCollapse) : null;
+                if (col && typeof bootstrap !== 'undefined' && bootstrap.Collapse) {
+                    bootstrap.Collapse.getOrCreateInstance(col, { toggle: false }).show();
+                }
+                if (card) {
+                    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
     })();
     </script>
