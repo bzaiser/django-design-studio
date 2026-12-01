@@ -2,6 +2,7 @@
 <script src="{% static 'design_studio/js/design-studio.js' %}?v={{ ds_asset_v|default:'1.6.15' }}"></script>
 {% if request.user.is_authenticated or user.is_authenticated %}
 <script src="{% static 'design_studio/js/media-picker.js' %}?v={{ ds_asset_v|default:'1.6.15' }}"></script>
+<script src="{% static 'design_studio/js/click-to-edit.js' %}?v={{ ds_asset_v|default:'1.6.15' }}"></script>
 {% endif %}
 {% if design_studio_pwa_enabled %}
 <script>

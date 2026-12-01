@@ -1,6 +1,6 @@
 {% load i18n %}
-{# Reusable Media-Picker field widget.
-   Context: field_name, asset, category, orientation, size, uid, label, url_field_name, url_value #}
+{% comment %}Reusable Media-Picker field widget.
+   Context: field_name, asset, category, orientation, size, uid, label, url_field_name, url_value{% endcomment %}
 <div class="ds-media-picker-field border rounded-3 p-2 bg-body-tertiary d-flex flex-column gap-2" data-ds-mp-field="{{ uid|default:field_name }}">
     {% if label %}<label class="form-label small fw-semibold mb-0">{{ label }}</label>{% endif %}
     <input type="hidden" name="{{ field_name }}" id="dsMpId-{{ uid|default:field_name }}" value="{% if asset %}{{ asset.id }}{% endif %}">

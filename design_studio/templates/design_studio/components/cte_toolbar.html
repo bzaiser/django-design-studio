@@ -1,0 +1,72 @@
+{% load i18n %}
+{% comment %}Reusable Click-to-Edit Top Action Bar.
+   Context: back_url, back_label, status_target, is_published, pub_val, draft_val, pub_label, draft_label,
+            show_card_sizes (bool, default True), initial_card_size (default 'm'), live_url (optional){% endcomment %}
+<div class="ds-cte-topbar">
+    {# Left: Back + Status Toggle #}
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <a href="{{ back_url }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+            <i class="bi bi-arrow-left me-1"></i>{{ back_label|default:"Zurück" }}
+        </a>
+        {% if status_target %}
+        <button type="button"
+                class="btn btn-sm rounded-pill px-3 fw-semibold {% if is_published %}btn-success{% else %}btn-outline-warning{% endif %}"
+                data-cte-status-toggle="1"
+                data-cte-status-target="{{ status_target }}"
+                data-is-published="{% if is_published %}1{% else %}0{% endif %}"
+                data-pub-val="{{ pub_val|default:'public' }}"
+                data-draft-val="{{ draft_val|default:'draft' }}"
+                data-pub-label="{{ pub_label|default:'Veröffentlicht' }}"
+                data-draft-label="{{ draft_label|default:'Entwurf' }}"
+                title="{% trans 'Klicken zum Umschalten zwischen Entwurf und Veröffentlicht' %}">
+            {% if is_published %}
+            <i class="bi bi-globe2 me-1"></i><span>{{ pub_label|default:"Veröffentlicht" }}</span>
+            {% else %}
+            <i class="bi bi-pencil-square me-1"></i><span>{{ draft_label|default:"Entwurf" }}</span>
+            {% endif %}
+        </button>
+        {% endif %}
+    </div>
+
+    {# Center: Card Size Switcher (XS–XL + WebP Tier) & Device Preview #}
+    <div class="d-flex flex-wrap align-items-center justify-content-center gap-2">
+        {% if show_card_sizes is not False %}
+        <div class="d-inline-flex align-items-center gap-1">
+            <div class="btn-group btn-group-sm" role="group" aria-label="{% trans 'Card-Größe' %}">
+                <button type="button" class="btn btn-outline-secondary px-2" data-cte-size="xs" title="XS · WebP sm (400 px)">XS</button>
+                <button type="button" class="btn btn-outline-secondary px-2" data-cte-size="s" title="S · WebP sm (400 px)">S</button>
+                <button type="button" class="btn btn-primary px-2" data-cte-size="m" title="M · WebP md (800 px)">M</button>
+                <button type="button" class="btn btn-outline-secondary px-2" data-cte-size="l" title="L · WebP md (800 px)">L</button>
+                <button type="button" class="btn btn-outline-secondary px-2" data-cte-size="xl" title="XL · WebP lg (1200 px)">XL</button>
+            </div>
+            <span class="badge bg-body-secondary text-body border d-none d-xl-inline-block" data-cte-tier-badge style="font-size: 0.7rem;">WebP md (800 px)</span>
+        </div>
+        {% endif %}
+
+        <div class="btn-group btn-group-sm" role="group" aria-label="{% trans 'Geräte-Vorschau' %}">
+            <button type="button" class="btn btn-primary px-2" data-cte-device="desktop" title="{% trans 'Desktop' %}"><i class="bi bi-display"></i></button>
+            <button type="button" class="btn btn-outline-secondary px-2" data-cte-device="tablet" title="{% trans 'Tablet' %}"><i class="bi bi-tablet"></i></button>
+            <button type="button" class="btn btn-outline-secondary px-2" data-cte-device="mobile" title="{% trans 'Mobil' %}"><i class="bi bi-phone"></i></button>
+        </div>
+    </div>
+
+    {# Right: Preview Toggle, Inspector Toggle, Save Button #}
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        {% if live_url %}
+        <a href="{{ live_url }}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-2" title="{% trans 'Live-Ansicht in neuem Tab öffnen' %}">
+            <i class="bi bi-box-arrow-up-right"></i>
+        </a>
+        {% endif %}
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-cte-toggle-preview="1" title="{% trans 'Vorschau-Modus (Bearbeitungsrahmen ausblenden)' %}">
+            <i class="bi bi-eye me-1"></i><span class="d-none d-sm-inline">{% trans "Vorschau" %}</span>
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-cte-toggle-inspector="1" title="{% trans 'Meta-Daten-Inspektor ein-/ausklappen' %}">
+            <i class="bi bi-layout-sidebar-inset-reverse me-1"></i><span class="d-none d-md-inline">{% trans "Meta" %}</span>
+        </button>
+        <button type="button" class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold d-inline-flex align-items-center gap-2" data-cte-save="1">
+            <span class="ds-cte-dirty-dot d-none" data-cte-dirty-dot title="{% trans 'Ungespeicherte Änderungen' %}"></span>
+            <i class="bi bi-check2-circle"></i>
+            <span>{% trans "Speichern" %}</span>
+        </button>
+    </div>
+</div>

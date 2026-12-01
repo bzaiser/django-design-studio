@@ -1,0 +1,46 @@
+{% load i18n %}
+{% comment %}Reusable Click-to-Edit Image Slot with Hover Overlay + Floating Aspect Ratio Bar.
+   Context: slot_id, category (default 'cards'), orientation (default 'landscape'), size (default 'm'),
+            image_url, image_alt, target_id, remove_flag, alt_target, aspect_input, placeholder_label{% endcomment %}
+<div class="ds-cte-img-slot {% if not image_url %}ds-cte-img-empty{% endif %}"
+     data-cte-img-slot="{{ slot_id|default:'primary' }}"
+     data-category="{{ category|default:'cards' }}"
+     data-orientation="{{ orientation|default:'landscape' }}"
+     data-target-id="{{ target_id }}"
+     {% if remove_flag %}data-remove-flag="{{ remove_flag }}"{% endif %}
+     {% if alt_target %}data-alt-target="{{ alt_target }}"{% endif %}
+     {% if aspect_input %}data-aspect-input="{{ aspect_input }}"{% endif %}>
+    <img src="{{ image_url|default:'' }}" alt="{{ image_alt|default:'' }}" class="ds-cte-img-el {% if not image_url %}d-none{% endif %}">
+
+    <div class="ds-cte-img-empty-hint text-center p-3 {% if image_url %}d-none{% endif %}">
+        <i class="bi bi-image fs-1 text-primary opacity-75 d-block mb-1"></i>
+        <div class="small fw-semibold">{{ placeholder_label|default:"Bild auswählen / hochladen" }}</div>
+        <div class="text-muted" style="font-size: 0.72rem;">{% trans "Klicken für Mediathek & Auto-WebP Upload" %}</div>
+    </div>
+
+    <div class="ds-cte-img-overlay">
+        <i class="bi bi-images fs-3"></i>
+        <span class="small fw-semibold">{% trans "Bild auswählen / hochladen" %}</span>
+    </div>
+
+    <button type="button" class="btn btn-sm btn-danger rounded-circle p-0 ds-cte-img-remove {% if not image_url %}d-none{% endif %}"
+            style="width: 28px; height: 28px;" title="{% trans 'Bild entfernen' %}">
+        <i class="bi bi-x-lg" style="font-size: 0.75rem;"></i>
+    </button>
+
+    <div class="ds-cte-aspect-bar" role="group" aria-label="{% trans 'Bild-Ausrichtung' %}">
+        <button type="button" class="btn {% if orientation == 'landscape' or not orientation %}active{% endif %}" data-cte-aspect="landscape" title="Landscape 3:2">3:2</button>
+        <button type="button" class="btn {% if orientation == 'portrait' %}active{% endif %}" data-cte-aspect="portrait" title="Portrait 4:5">4:5</button>
+        <button type="button" class="btn {% if orientation == 'square' %}active{% endif %}" data-cte-aspect="square" title="Quadratisch 1:1">1:1</button>
+    </div>
+
+    {# Hidden Media-Picker Trigger button #}
+    <button type="button"
+            class="d-none"
+            data-ds-media-picker="1"
+            data-category="{{ category|default:'cards' }}"
+            data-orientation="{{ orientation|default:'landscape' }}"
+            data-size="{{ size|default:'m' }}"
+            data-target-id="{{ target_id }}"
+            aria-hidden="true"></button>
+</div>
