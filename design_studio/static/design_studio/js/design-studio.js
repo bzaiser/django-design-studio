@@ -737,6 +737,17 @@
 
         function openFromTrigger(el) {
             if (!el) return;
+            var holder = el.closest('[data-ds-photos]');
+            if (holder) {
+                try {
+                    var directList = JSON.parse(holder.getAttribute('data-ds-photos') || '[]').filter(function (x) { return x && (x.src || x.url); });
+                    if (directList.length) {
+                        var startIdx = parseInt(el.getAttribute('data-ds-idx') || el.getAttribute('data-gal-idx') || '0', 10) || 0;
+                        openList(directList, startIdx);
+                        return;
+                    }
+                } catch (e) {}
+            }
             var grp = el.getAttribute('data-gal-group');
             var nodes = grp ? document.querySelectorAll('[data-gal-group="' + grp + '"]') : [el];
             var list = Array.from(nodes).map(function (n) {
