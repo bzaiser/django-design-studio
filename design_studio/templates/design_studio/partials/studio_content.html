@@ -1052,20 +1052,54 @@
                                                     </select>
                                                 </div>
                                                 <div class="col-6 col-sm-4">
-                                                    <label class="form-label small fw-semibold mb-0">{% trans "CTA-Stil" %}</label>
+                                                    <label class="form-label small fw-semibold mb-0">{% trans "Aktionslink / CTA-Stil" %}</label>
                                                     <select id="dsWebCtaStyle" class="form-select form-select-sm">
-                                                        <option value="primary" {% if web_menu_studio_cfg.cta_style == 'primary' or not web_menu_studio_cfg.cta_style %}selected{% endif %}>{% trans "Gefüllt" %}</option>
-                                                        <option value="gradient" {% if web_menu_studio_cfg.cta_style == 'gradient' %}selected{% endif %}>{% trans "Verlauf" %}</option>
-                                                        <option value="outline" {% if web_menu_studio_cfg.cta_style == 'outline' %}selected{% endif %}>{% trans "Umrandet" %}</option>
+                                                        <option value="link" {% if web_menu_studio_cfg.cta_style == 'link' %}selected{% endif %}>{% trans "Dezent (Link mit Icon)" %}</option>
+                                                        <option value="primary" {% if web_menu_studio_cfg.cta_style == 'primary' or not web_menu_studio_cfg.cta_style %}selected{% endif %}>{% trans "Gefüllt (Button)" %}</option>
+                                                        <option value="gradient" {% if web_menu_studio_cfg.cta_style == 'gradient' %}selected{% endif %}>{% trans "Verlauf (Button)" %}</option>
+                                                        <option value="outline" {% if web_menu_studio_cfg.cta_style == 'outline' %}selected{% endif %}>{% trans "Umrandet (Button)" %}</option>
                                                     </select>
                                                 </div>
-                                                <div class="col-6 col-sm-6">
-                                                    <label class="form-label small fw-semibold mb-0">{% trans "CTA-Button Text" %}</label>
-                                                    <input type="text" id="dsWebCtaLabel" class="form-control form-control-sm" value="{{ web_menu_studio_cfg.cta_label|default:'' }}" placeholder="{% trans 'z. B. Kontakt / Kurs anmelden' %}" maxlength="40">
+                                                <div class="col-6 col-sm-3">
+                                                    <label class="form-label small fw-semibold mb-0">{% trans "Aktionslink Position" %}</label>
+                                                    <select id="dsWebCtaPosition" class="form-select form-select-sm">
+                                                        <option value="below_nav" {% if web_menu_studio_cfg.cta_position == 'below_nav' or not web_menu_studio_cfg.cta_position %}selected{% endif %}>{% trans "Unter dem Menü" %}</option>
+                                                        <option value="top_bar" {% if web_menu_studio_cfg.cta_position == 'top_bar' %}selected{% endif %}>{% trans "Leiste ganz oben" %}</option>
+                                                        <option value="navbar" {% if web_menu_studio_cfg.cta_position == 'navbar' %}selected{% endif %}>{% trans "Im Menü (rechts)" %}</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-6 col-sm-3">
+                                                    <label class="form-label small fw-semibold mb-0">{% trans "Ausrichtung" %}</label>
+                                                    <select id="dsWebCtaAlign" class="form-select form-select-sm">
+                                                        <option value="right" {% if web_menu_studio_cfg.cta_align == 'right' or not web_menu_studio_cfg.cta_align %}selected{% endif %}>{% trans "Rechts" %}</option>
+                                                        <option value="center" {% if web_menu_studio_cfg.cta_align == 'center' %}selected{% endif %}>{% trans "Mitte" %}</option>
+                                                        <option value="left" {% if web_menu_studio_cfg.cta_align == 'left' %}selected{% endif %}>{% trans "Links" %}</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-6 col-sm-3">
+                                                    <label class="form-label small fw-semibold mb-0">{% trans "Icon" %}</label>
+                                                    <select id="dsWebCtaIcon" class="form-select form-select-sm">
+                                                        <option value="" {% if not web_menu_studio_cfg.cta_icon %}selected{% endif %}>{% trans "Ohne Icon" %}</option>
+                                                        <option value="bi-heart-fill" {% if web_menu_studio_cfg.cta_icon == 'bi-heart-fill' %}selected{% endif %}>♥ {% trans "Herz (Spenden)" %}</option>
+                                                        <option value="bi-star-fill" {% if web_menu_studio_cfg.cta_icon == 'bi-star-fill' %}selected{% endif %}>★ {% trans "Stern (Mitglied werden)" %}</option>
+                                                        <option value="bi-calendar-event" {% if web_menu_studio_cfg.cta_icon == 'bi-calendar-event' %}selected{% endif %}>{% trans "Kalender (Termin)" %}</option>
+                                                        <option value="bi-envelope-fill" {% if web_menu_studio_cfg.cta_icon == 'bi-envelope-fill' %}selected{% endif %}>{% trans "Brief (Kontakt)" %}</option>
+                                                        <option value="bi-megaphone-fill" {% if web_menu_studio_cfg.cta_icon == 'bi-megaphone-fill' %}selected{% endif %}>{% trans "Megafon (Hinweis)" %}</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-6 col-sm-3 d-flex align-items-center pb-1">
+                                                    <div class="form-check form-switch mb-0">
+                                                        <input class="form-check-input" type="checkbox" id="dsWebCtaNewTab" {% if web_menu_studio_cfg.cta_new_tab %}checked{% endif %}>
+                                                        <label class="form-check-label small fw-semibold" for="dsWebCtaNewTab">{% trans "Neuer Tab" %}</label>
+                                                    </div>
                                                 </div>
                                                 <div class="col-6 col-sm-6">
-                                                    <label class="form-label small fw-semibold mb-0">{% trans "CTA Ziel-URL" %}</label>
-                                                    <input type="text" id="dsWebCtaUrl" class="form-control form-control-sm" value="{{ web_menu_studio_cfg.cta_url|default:'' }}" placeholder="{% trans 'z. B. /anmeldung/ oder /#kontakt' %}" maxlength="160">
+                                                    <label class="form-label small fw-semibold mb-0">{% trans "Aktionslink / CTA Text" %}</label>
+                                                    <input type="text" id="dsWebCtaLabel" class="form-control form-control-sm" value="{{ web_menu_studio_cfg.cta_label|default:'' }}" placeholder="{% trans 'z. B. Spenden für den Kunstverein' %}" maxlength="60">
+                                                </div>
+                                                <div class="col-6 col-sm-6">
+                                                    <label class="form-label small fw-semibold mb-0">{% trans "Ziel-URL" %}</label>
+                                                    <input type="text" id="dsWebCtaUrl" class="form-control form-control-sm" value="{{ web_menu_studio_cfg.cta_url|default:'' }}" placeholder="{% trans 'z. B. /seite/spenden/ oder https://…' %}" maxlength="200">
                                                 </div>
                                             </div>
                                         </div>
@@ -1293,6 +1327,10 @@
             var webCtaLabel = document.getElementById('dsWebCtaLabel');
             var webCtaUrl = document.getElementById('dsWebCtaUrl');
             var webCtaStyle = document.getElementById('dsWebCtaStyle');
+            var webCtaPosition = document.getElementById('dsWebCtaPosition');
+            var webCtaAlign = document.getElementById('dsWebCtaAlign');
+            var webCtaIcon = document.getElementById('dsWebCtaIcon');
+            var webCtaNewTab = document.getElementById('dsWebCtaNewTab');
             function serializeWebMenu() {
                 if (!webTbody || !webInput) return;
                 var items = {};
@@ -1323,6 +1361,10 @@
                     cta_label: webCtaLabel ? webCtaLabel.value.trim() : '',
                     cta_url: webCtaUrl ? webCtaUrl.value.trim() : '',
                     cta_style: webCtaStyle ? webCtaStyle.value : 'primary',
+                    cta_position: webCtaPosition ? webCtaPosition.value : 'below_nav',
+                    cta_align: webCtaAlign ? webCtaAlign.value : 'right',
+                    cta_icon: webCtaIcon ? webCtaIcon.value : '',
+                    cta_new_tab: webCtaNewTab ? webCtaNewTab.checked : false,
                     items: items
                 });
             }
@@ -1330,7 +1372,7 @@
                 if (typeof Sortable !== 'undefined') {
                     new Sortable(webTbody, { handle: '.ds-webmenu-drag', animation: 150, onEnd: serializeWebMenu });
                 }
-                [webTbody, webStyle, webAlign, webActiveStyle, webOverflowMode, webShowLogo, webShowSiteName, webBrandTitle, webLogoSize, webLogoShape, webLogoBg, webNavPadding, webStickyMode, webUserStyle, webCtaLabel, webCtaUrl, webCtaStyle].forEach(function (el) {
+                [webTbody, webStyle, webAlign, webActiveStyle, webOverflowMode, webShowLogo, webShowSiteName, webBrandTitle, webLogoSize, webLogoShape, webLogoBg, webNavPadding, webStickyMode, webUserStyle, webCtaLabel, webCtaUrl, webCtaStyle, webCtaPosition, webCtaAlign, webCtaIcon, webCtaNewTab].forEach(function (el) {
                     if (el) {
                         el.addEventListener('change', serializeWebMenu);
                         el.addEventListener('input', serializeWebMenu);
