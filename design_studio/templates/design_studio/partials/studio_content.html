@@ -1345,10 +1345,14 @@
                 });
                 if (form) form.addEventListener('submit', serializeWebMenu);
                 serializeWebMenu();
-                if (window.location.hash === '#dsWebMenuAccordion') {
+                if (window.location.hash === '#dsWebMenuAccordion' || window.location.hash === '#dsCardWeb' || window.location.hash === '#dsCollapseWebMenu') {
                     var col = document.getElementById('dsCollapseWebMenu');
-                    if (col && typeof bootstrap !== 'undefined') {
-                        new bootstrap.Collapse(col, { toggle: true });
+                    var card = document.getElementById('dsCardWeb');
+                    if (col && typeof bootstrap !== 'undefined' && bootstrap.Collapse) {
+                        bootstrap.Collapse.getOrCreateInstance(col, { toggle: false }).show();
+                    }
+                    if (card) {
+                        setTimeout(function () { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120);
                     }
                 }
             }
