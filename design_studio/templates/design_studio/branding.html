@@ -98,7 +98,7 @@
                 </div>
                 <div class="col-md-6">
                     <label class="form-label small fw-semibold mb-1">{% trans "Fußzeile (PDF & Druck)" %}</label>
-                    <input type="text" name="footer_text" class="form-control form-control-sm" value="{{ bp.footer_text }}" placeholder="z. B. Gemeinnütziger Verein · VR 1234">
+                    <input type="text" name="footer_text" class="form-control form-control-sm" value="{{ bp.footer_text }}" placeholder="{% if ds_is_npo_profile %}z. B. Gemeinnütziger Verein · VR 1234{% else %}z. B. Muster GmbH · HRB 1234{% endif %}">
                 </div>
             </div>
         </div>

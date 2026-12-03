@@ -1108,7 +1108,7 @@
                                                 </div>
                                                 <div class="col-12 col-sm-5">
                                                     <label class="form-label small fw-semibold mb-0">{% trans "Link-Text (leer = ausgeblendet)" %}</label>
-                                                    <input type="text" id="dsWebActionLabel" class="form-control form-control-sm" value="{{ web_menu_studio_cfg.action_label|default:'' }}" placeholder="{% trans 'z. B. Spenden für den Kunstverein' %}" maxlength="60">
+                                                    <input type="text" id="dsWebActionLabel" class="form-control form-control-sm" value="{{ web_menu_studio_cfg.action_label|default:'' }}" placeholder="{% if ds_is_npo_profile %}{% trans 'z. B. Spenden für den Verein' %}{% else %}{% trans 'z. B. Kontakt / Jetzt anfragen' %}{% endif %}" maxlength="60">
                                                 </div>
                                                 <div class="col-12 col-sm-5">
                                                     <label class="form-label small fw-semibold mb-0">{% trans "Ziel-URL" %}</label>
