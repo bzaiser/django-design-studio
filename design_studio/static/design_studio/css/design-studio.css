@@ -223,13 +223,10 @@ small,
 [data-bs-theme="dark"] .btn-outline-info {
     background-color: color-mix(in srgb, #ffffff 10%, var(--bs-body-bg, #0f172a));
 }
-.btn-outline-primary {
+.btn-outline-primary,
+[data-bs-theme="dark"] .btn-outline-primary {
     color: var(--app-accent-fg, var(--app-primary, #0d6efd)) !important;
     border-color: var(--app-accent-fg, var(--app-primary, #0d6efd)) !important;
-}
-[data-bs-theme="dark"] .btn-outline-primary {
-    color: color-mix(in srgb, var(--app-primary, #0d6efd) 82%, #ffffff) !important;
-    border-color: color-mix(in srgb, var(--app-primary, #0d6efd) 82%, #ffffff) !important;
 }
 .btn-outline-secondary {
     color: var(--bs-body-color, #212529);
@@ -301,7 +298,7 @@ small,
 .text-primary,
 .link-primary,
 .page-link {
-    color: var(--app-primary, var(--bs-primary)) !important;
+    color: var(--app-accent-fg, var(--app-primary, var(--bs-primary))) !important;
 }
 .bg-primary {
     background-color: var(--app-primary, var(--bs-primary)) !important;
