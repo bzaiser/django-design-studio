@@ -484,6 +484,20 @@ def compute_theme_palette(c1="#6610f2", c2="#0d6efd", mood_key="modern", bg_mode
     primary_hex = "#555555" if mood_key == "grayscale" else c1
     grad_start = "#333333" if mood_key == "grayscale" else c1
     grad_end = "#888888" if mood_key == "grayscale" else c2
+    primary_hsl = hex_to_hsl(primary_hex)
+    if is_dark:
+        accent_fg_hex = hsl_to_hex(
+            primary_hsl["h"],
+            0 if mood_key == "grayscale" else max(35, primary_hsl["s"]),
+            max(66, primary_hsl["l"]),
+        )
+    else:
+        accent_fg_hex = hsl_to_hex(
+            primary_hsl["h"],
+            primary_hsl["s"],
+            min(44, primary_hsl["l"]),
+        )
+    btn_primary_text = get_contrast_text(primary_hex)
 
     text_color = "#f8fafc" if is_dark else "#1e293b"
     sidebar_bg = hsl_to_hex(base1["h"], min(25, m["s"]), 12 if is_dark else 96)
@@ -520,6 +534,8 @@ def compute_theme_palette(c1="#6610f2", c2="#0d6efd", mood_key="modern", bg_mode
         "brutal": bool(m.get("brutal", False)),
         "glow": bool(m.get("glow", False) or m.get("eco", False)),
         "primary_color": primary_hex,
+        "accent_fg_color": accent_fg_hex,
+        "btn_primary_text_color": btn_primary_text,
         "background_color": page_bg,
         "text_color": text_color,
         "sidebar_bg_color": sidebar_bg,

@@ -16,6 +16,8 @@
         --bs-body-bg: {{ theme_palette.background_color|default:"#ffffff" }};
         --bs-body-color: {{ theme_palette.text_color|default:"#212529" }};
         --app-primary: var(--bs-primary);
+        --app-accent-fg: {{ theme_palette.accent_fg_color|default:"var(--bs-primary)" }};
+        --app-btn-primary-text: {{ theme_palette.btn_primary_text_color|default:"#ffffff" }};
         --app-card-bg: var(--bs-body-bg);
         --app-card-color: var(--bs-body-color);
         --app-sidebar-bg: {{ theme_palette.sidebar_bg_color|default:"#f8f9fa" }};

@@ -164,7 +164,7 @@ small,
 
 /* Theme Primary Color & Interactive Controls Harmonization */
 .text-primary {
-    color: var(--app-primary, #0d6efd) !important;
+    color: var(--app-accent-fg, var(--app-primary, #0d6efd)) !important;
 }
 .border-primary {
     border-color: var(--app-primary, #0d6efd) !important;
@@ -190,14 +190,18 @@ small,
 .btn-primary {
     background: var(--app-gradient) !important;
     border-color: var(--app-primary, #0d6efd) !important;
-    color: #ffffff !important;
+    color: var(--app-btn-primary-text, #ffffff) !important;
+}
+[data-bs-theme="dark"] .btn-primary {
+    border-color: color-mix(in srgb, var(--app-accent-fg, #60a5fa) 55%, rgba(255, 255, 255, 0.35)) !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 .btn-primary:hover,
 .btn-primary:focus,
 .btn-primary:active {
-    filter: brightness(1.07);
-    border-color: var(--app-primary, #0d6efd) !important;
-    color: #ffffff !important;
+    filter: brightness(1.1);
+    border-color: var(--app-accent-fg, var(--app-primary, #0d6efd)) !important;
+    color: var(--app-btn-primary-text, #ffffff) !important;
 }
 .btn-outline-primary,
 .btn-outline-secondary,
@@ -210,9 +214,18 @@ small,
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
 }
+[data-bs-theme="dark"] .btn-outline-primary,
+[data-bs-theme="dark"] .btn-outline-secondary,
+[data-bs-theme="dark"] .btn-outline-dark,
+[data-bs-theme="dark"] .btn-outline-success,
+[data-bs-theme="dark"] .btn-outline-warning,
+[data-bs-theme="dark"] .btn-outline-danger,
+[data-bs-theme="dark"] .btn-outline-info {
+    background-color: color-mix(in srgb, #ffffff 10%, var(--bs-body-bg, #0f172a));
+}
 .btn-outline-primary {
-    color: color-mix(in srgb, var(--app-primary, #0d6efd) 76%, var(--bs-body-color, #0f172a)) !important;
-    border-color: color-mix(in srgb, var(--app-primary, #0d6efd) 76%, var(--bs-body-color, #0f172a)) !important;
+    color: var(--app-accent-fg, var(--app-primary, #0d6efd)) !important;
+    border-color: var(--app-accent-fg, var(--app-primary, #0d6efd)) !important;
 }
 [data-bs-theme="dark"] .btn-outline-primary {
     color: color-mix(in srgb, var(--app-primary, #0d6efd) 82%, #ffffff) !important;
