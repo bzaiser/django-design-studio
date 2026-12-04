@@ -28,6 +28,15 @@
         --ds-control-passive-border: {% if theme_palette and theme_palette.ui_tokens %}{{ theme_palette.ui_tokens.control_passive_border }}{% else %}#94a3b8{% endif %};
         --ds-input-focus: {% if theme_palette and theme_palette.ui_tokens %}{{ theme_palette.ui_tokens.input_focus_color }}{% else %}{{ theme_palette.primary_color|default:"#0d6efd" }}{% endif %};
         --ds-input-disabled-bg: {% if theme_palette and theme_palette.ui_tokens %}{{ theme_palette.ui_tokens.input_disabled_bg }}{% else %}#e9ecef{% endif %};
+        --ds-tab-active-bg: {% if theme_palette and theme_palette.ui_tokens %}{{ theme_palette.ui_tokens.tab_active_bg }}{% else %}{{ theme_palette.background_color|default:"#ffffff" }}{% endif %};
+        --ds-tab-active-text: {% if theme_palette and theme_palette.ui_tokens %}{{ theme_palette.ui_tokens.tab_active_text }}{% else %}{{ theme_palette.accent_fg_color|default:"#0d6efd" }}{% endif %};
+        --ds-tab-active-accent: {% if theme_palette and theme_palette.ui_tokens %}{{ theme_palette.ui_tokens.tab_active_accent }}{% else %}{{ theme_palette.primary_color|default:"#0d6efd" }}{% endif %};
+        --ds-tab-passive-bg: {% if theme_palette and theme_palette.ui_tokens %}{{ theme_palette.ui_tokens.tab_passive_bg }}{% else %}#e8eef5{% endif %};
+        --ds-tab-passive-text: {% if theme_palette and theme_palette.ui_tokens %}{{ theme_palette.ui_tokens.tab_passive_text }}{% else %}#475569{% endif %};
+        --ds-tab-passive-border: {% if theme_palette and theme_palette.ui_tokens %}{{ theme_palette.ui_tokens.tab_passive_border }}{% else %}{{ theme_palette.table_border_color|default:"#dee2e6" }}{% endif %};
+        --ds-tab-hover-bg: {% if theme_palette and theme_palette.ui_tokens %}{{ theme_palette.ui_tokens.tab_hover_bg }}{% else %}#dce6f2{% endif %};
+        --ds-tab-hover-text: {% if theme_palette and theme_palette.ui_tokens %}{{ theme_palette.ui_tokens.tab_hover_text }}{% else %}{{ theme_palette.accent_fg_color|default:"#0d6efd" }}{% endif %};
+        --ds-tab-seamless-active-bg: {% if theme_palette and theme_palette.has_pinned_tab_bg %}{{ theme_palette.ui_tokens.tab_active_bg }}{% else %}transparent{% endif %};
         --bs-link-color: var(--ds-link-color);
         --bs-link-color-rgb: var(--bs-primary-rgb);
         --bs-link-hover-color: var(--ds-link-hover-color);

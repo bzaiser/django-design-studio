@@ -597,15 +597,43 @@
                                     </div>
                                 </div>
 
-                                {# 5. Tabs, Karte & Tabelle #}
+                                {# 5. Tabs & Reiter oben: Aktiv, Hover, Passiv & Deaktiviert #}
+                                <div class="ds-pickable" data-ds-pick="tabs" data-ds-default-token="tab_active_bg">
+                                    <div class="ds-pickable-label">
+                                        <span><i class="bi bi-folder2-open me-1"></i>{% trans "Tabs & Reiter (Aktiv · Hover · Passiv)" %}</span>
+                                        <span class="d-inline-flex align-items-center gap-2">
+                                            <span id="dsContrastTab" class="ds-contrast-badge pass">Tab AA ✓</span>
+                                            <span class="ds-pickable-hint"><i class="bi bi-eyedropper me-1"></i>{% trans "Anpassen" %}</span>
+                                        </span>
+                                    </div>
+                                    <ul class="nav nav-tabs border-bottom-0 px-0" role="tablist">
+                                        <li class="nav-item">
+                                            <span class="nav-link active py-1 px-3 small" data-ds-token="tab_active_bg">{% trans "Aktiver Reiter" %}</span>
+                                        </li>
+                                        <li class="nav-item">
+                                            <span class="nav-link ds-sim-tab-hover py-1 px-3 small" data-ds-token="tab_hover_bg">{% trans "Hover" %}</span>
+                                        </li>
+                                        <li class="nav-item">
+                                            <span class="nav-link py-1 px-3 small" data-ds-token="tab_passive_bg">{% trans "Passiver Reiter" %}</span>
+                                        </li>
+                                        <li class="nav-item">
+                                            <span class="nav-link disabled py-1 px-2 small" aria-disabled="true" data-ds-token="tab_passive_text">{% trans "Gesperrt" %}</span>
+                                        </li>
+                                    </ul>
+                                    <div class="ds-preview-tab-panel d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2" data-ds-token="tab_active_accent">
+                                        <span class="text-muted">{% trans "Tab-Inhaltsbereich unterhalb der Reiter-Leiste" %}</span>
+                                        <div class="nav nav-pills gap-1">
+                                            <span class="nav-link active py-0 px-2 small" data-ds-token="tab_active_accent">{% trans "Pill Aktiv" %}</span>
+                                            <span class="nav-link py-0 px-2 small" data-ds-token="tab_passive_bg">{% trans "Pill Passiv" %}</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {# 6. Kartenfläche & Tabelle #}
                                 <div class="ds-pickable" data-ds-pick="surfaces" data-ds-default-token="table_header_bg">
                                     <div class="ds-pickable-label">
-                                        <span><i class="bi bi-table me-1"></i>{% trans "Tabs, Kartenfläche & Tabelle" %}</span>
+                                        <span><i class="bi bi-table me-1"></i>{% trans "Kartenfläche & Tabelle" %}</span>
                                         <span class="ds-pickable-hint"><i class="bi bi-eyedropper me-1"></i>{% trans "Anpassen" %}</span>
-                                    </div>
-                                    <div class="d-flex flex-wrap gap-1 mb-2 nav nav-pills">
-                                        <span class="nav-link active py-1 px-3 small" style="pointer-events:none;">{% trans "Aktiver Tab" %}</span>
-                                        <span class="nav-link py-1 px-3 small" style="pointer-events:none;">{% trans "Passiver Tab" %}</span>
                                     </div>
                                     <div class="card overflow-hidden shadow-sm mb-0" data-ds-token="card_bg">
                                         <div class="table-responsive">

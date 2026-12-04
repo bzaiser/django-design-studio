@@ -396,26 +396,31 @@ small,
 .nav,
 .nav-tabs,
 .nav-pills {
-    --bs-nav-link-color: var(--app-card-color, #1e293b);
-    --bs-nav-link-hover-color: var(--app-primary, #0d6efd);
+    --bs-nav-link-color: var(--ds-tab-passive-text, var(--app-card-color, #1e293b));
+    --bs-nav-link-hover-color: var(--ds-tab-hover-text, var(--app-primary, #0d6efd));
 }
 .nav-pills .nav-link {
-    color: var(--app-card-color, #1e293b);
-    background: color-mix(in srgb, var(--app-primary, #0d6efd) 6%, transparent);
-    border: 1px solid var(--app-table-border-color, rgba(128,128,128,0.18));
+    color: var(--ds-tab-passive-text, var(--app-card-color, #1e293b));
+    background: var(--ds-tab-passive-bg, color-mix(in srgb, var(--app-primary, #0d6efd) 6%, transparent));
+    border: 1px solid var(--ds-tab-passive-border, var(--app-table-border-color, rgba(128,128,128,0.18)));
 }
-.nav-pills .nav-link:hover {
-    color: var(--app-primary, #0d6efd);
-    background: color-mix(in srgb, var(--app-primary, #0d6efd) 12%, transparent);
+.nav-pills .nav-link:hover,
+.nav-pills .nav-link.ds-sim-tab-hover {
+    color: var(--ds-tab-hover-text, var(--app-primary, #0d6efd));
+    background: var(--ds-tab-hover-bg, color-mix(in srgb, var(--app-primary, #0d6efd) 12%, transparent));
 }
 .nav-pills .nav-link.active {
-    background: var(--app-gradient) !important;
-    border-color: transparent !important;
-    color: #ffffff !important;
+    background: var(--ds-tab-active-accent, var(--app-gradient)) !important;
+    border-color: var(--ds-tab-active-accent, transparent) !important;
+    color: var(--ds-btn-primary-text, #ffffff) !important;
+}
+.nav-pills .nav-link.disabled {
+    opacity: 0.55;
+    color: var(--ds-btn-disabled-text, #64748b) !important;
 }
 .nav-tabs,
 .nav-tabs.ds-tabs {
-    border-bottom: 1px solid var(--app-table-border-color, rgba(128,128,128,0.22)) !important;
+    border-bottom: 1px solid var(--ds-tab-passive-border, var(--app-table-border-color, rgba(128,128,128,0.22))) !important;
     gap: 0.35rem;
     padding: 0 0.5rem;
     margin-bottom: 0 !important;
@@ -462,57 +467,64 @@ body[data-card-surface="brutal"] .nav-tabs.ds-tabs.ds-system-hub-tabs {
     border-radius: 10px !important;
     border: 1px solid transparent !important;
     background: transparent !important;
-    color: var(--app-card-color, #1e293b) !important;
-    opacity: 0.9;
+    color: var(--ds-tab-passive-text, var(--app-card-color, #1e293b)) !important;
+    opacity: 0.92;
     padding: 0.45rem 0.9rem;
     margin-bottom: 0;
 }
 .nav-tabs.ds-tabs.ds-system-hub-tabs .nav-link:hover {
     opacity: 1;
-    color: var(--app-primary, #0d6efd) !important;
-    background: color-mix(in srgb, var(--app-primary, #0d6efd) 12%, transparent) !important;
+    color: var(--ds-tab-hover-text, var(--app-primary, #0d6efd)) !important;
+    background: var(--ds-tab-hover-bg, color-mix(in srgb, var(--app-primary, #0d6efd) 12%, transparent)) !important;
 }
 .nav-tabs.ds-tabs.ds-system-hub-tabs .nav-link.active,
 body[data-card-surface] .nav-tabs.ds-tabs.ds-system-hub-tabs .nav-link.active {
     opacity: 1;
-    color: #ffffff !important;
-    background: var(--app-primary, #0d6efd) !important;
+    color: var(--ds-btn-primary-text, #ffffff) !important;
+    background: var(--ds-tab-active-accent, var(--app-primary, #0d6efd)) !important;
     border-color: transparent !important;
     border-top: 1px solid transparent !important;
     border-bottom: 1px solid transparent !important;
     margin-bottom: 0;
-    box-shadow: 0 2px 8px color-mix(in srgb, var(--app-primary, #0d6efd) 32%, transparent);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--ds-tab-active-accent, var(--app-primary, #0d6efd)) 32%, transparent);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
 }
 .nav-tabs .nav-link,
 .nav-tabs.ds-tabs .nav-link {
-    color: var(--app-card-color, #1e293b) !important;
-    background: color-mix(in srgb, var(--app-primary, #0d6efd) 6%, var(--app-card-bg, #ffffff)) !important;
-    border: 1px solid var(--app-table-border-color, rgba(128,128,128,0.22)) !important;
+    color: var(--ds-tab-passive-text, var(--app-card-color, #1e293b)) !important;
+    background: var(--ds-tab-passive-bg, color-mix(in srgb, var(--app-primary, #0d6efd) 6%, var(--app-card-bg, #ffffff))) !important;
+    border: 1px solid var(--ds-tab-passive-border, var(--app-table-border-color, rgba(128,128,128,0.22))) !important;
     border-bottom: none !important;
     border-radius: 12px 12px 0 0 !important;
     padding: 0.55rem 1.05rem;
     font-weight: 600;
-    opacity: 0.82;
+    opacity: 0.9;
     transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
 .nav-tabs .nav-link:hover,
-.nav-tabs.ds-tabs .nav-link:hover {
+.nav-tabs .nav-link.ds-sim-tab-hover,
+.nav-tabs.ds-tabs .nav-link:hover,
+.nav-tabs.ds-tabs .nav-link.ds-sim-tab-hover {
     opacity: 1;
-    color: var(--app-primary, #0d6efd) !important;
-    background: color-mix(in srgb, var(--app-primary, #0d6efd) 11%, var(--app-card-bg, #ffffff)) !important;
+    color: var(--ds-tab-hover-text, var(--app-primary, #0d6efd)) !important;
+    background: var(--ds-tab-hover-bg, color-mix(in srgb, var(--app-primary, #0d6efd) 11%, var(--app-card-bg, #ffffff))) !important;
 }
 .nav-tabs .nav-link.active,
 .nav-tabs.ds-tabs .nav-link.active {
     opacity: 1;
-    color: var(--app-primary, #0d6efd) !important;
-    background: var(--app-card-bg, #ffffff) !important;
-    border-color: var(--app-table-border-color, rgba(128,128,128,0.22)) !important;
-    border-top: 3px solid var(--app-primary, #0d6efd) !important;
-    border-bottom: 1px solid var(--app-card-bg, #ffffff) !important;
+    color: var(--ds-tab-active-text, var(--app-primary, #0d6efd)) !important;
+    background: var(--ds-tab-active-bg, var(--app-card-bg, #ffffff)) !important;
+    border-color: var(--ds-tab-passive-border, var(--app-table-border-color, rgba(128,128,128,0.22))) !important;
+    border-top: 3px solid var(--ds-tab-active-accent, var(--app-primary, #0d6efd)) !important;
+    border-bottom: 1px solid var(--ds-tab-active-bg, var(--app-card-bg, #ffffff)) !important;
     margin-bottom: -1px;
     font-weight: 700;
+}
+.nav-tabs .nav-link.disabled,
+.nav-tabs.ds-tabs .nav-link.disabled {
+    opacity: 0.5;
+    color: var(--ds-btn-disabled-text, #64748b) !important;
 }
 .ds-tab-panel {
     background: color-mix(in srgb, var(--app-primary, #0d6efd) 3%, var(--app-card-bg, #ffffff));
@@ -547,7 +559,7 @@ body[data-card-surface="glass"] .nav-tabs .nav-link.active,
 body[data-card-surface="glass"] .nav-tabs.ds-tabs .nav-link.active,
 body[data-card-surface="tinted"] .nav-tabs .nav-link.active,
 body[data-card-surface="tinted"] .nav-tabs.ds-tabs .nav-link.active {
-    background: color-mix(in srgb, var(--app-card-bg, #ffffff) 84%, transparent) !important;
+    background: color-mix(in srgb, var(--ds-tab-active-bg, var(--app-card-bg, #ffffff)) 90%, transparent) !important;
     backdrop-filter: blur(14px) saturate(135%);
     -webkit-backdrop-filter: blur(14px) saturate(135%);
     border-bottom-color: transparent !important;
@@ -610,17 +622,26 @@ body[data-card-surface="liquid"] .ds-tab-panel > :not(.ds-tab-outline-svg) {
 body[data-card-surface="liquid"] .nav-tabs .nav-link,
 body[data-card-surface="liquid"] .nav-tabs.ds-tabs .nav-link,
 body[data-card-surface="liquid"] .folder-tabs-bar .nav-link {
-    background: color-mix(in srgb, var(--app-card-bg, #ffffff) calc(var(--glass-alpha, 0.32) * 75%), transparent) !important;
+    background: color-mix(in srgb, var(--ds-tab-passive-bg, var(--app-card-bg, #ffffff)) max(calc(var(--glass-alpha, 0.32) * 100%), 72%), transparent) !important;
     backdrop-filter: blur(var(--glass-blur, 14px)) saturate(160%);
     -webkit-backdrop-filter: blur(var(--glass-blur, 14px)) saturate(160%);
-    border-color: rgba(255, 255, 255, 0.22) !important;
+    border-color: var(--ds-tab-passive-border, rgba(255, 255, 255, 0.22)) !important;
+}
+body[data-card-surface="liquid"] .nav-tabs .nav-link:hover,
+body[data-card-surface="liquid"] .nav-tabs .nav-link.ds-sim-tab-hover,
+body[data-card-surface="liquid"] .nav-tabs.ds-tabs .nav-link:hover,
+body[data-card-surface="liquid"] .nav-tabs.ds-tabs .nav-link.ds-sim-tab-hover,
+body[data-card-surface="liquid"] .folder-tabs-bar .nav-link:hover {
+    background: var(--ds-tab-hover-bg, color-mix(in srgb, var(--app-primary, #0d6efd) 14%, var(--app-card-bg, #ffffff))) !important;
+    color: var(--ds-tab-hover-text, var(--app-primary, #0d6efd)) !important;
 }
 body[data-card-surface="liquid"] .nav-tabs .nav-link.active,
 body[data-card-surface="liquid"] .nav-tabs.ds-tabs .nav-link.active,
 body[data-card-surface="liquid"] .folder-tabs-bar .nav-link.active {
-    background: color-mix(in srgb, var(--app-card-bg, #ffffff) calc(var(--glass-alpha, 0.32) * 115%), transparent) !important;
-    border-color: rgba(255, 255, 255, 0.35) !important;
-    border-top: 3px solid var(--app-primary, #0d6efd) !important;
+    background: var(--ds-tab-active-bg, color-mix(in srgb, var(--app-card-bg, #ffffff) calc(var(--glass-alpha, 0.32) * 115%), transparent)) !important;
+    color: var(--ds-tab-active-text, var(--app-primary, #0d6efd)) !important;
+    border-color: var(--ds-tab-passive-border, rgba(255, 255, 255, 0.35)) !important;
+    border-top: 3px solid var(--ds-tab-active-accent, var(--app-primary, #0d6efd)) !important;
     border-bottom-color: transparent !important;
 }
 /* Nahtlose Glasplatte mit Auswölbung aus einem Guss */
@@ -652,12 +673,12 @@ body:not([data-card-surface="brutal"]) .ds-tabs-seamless .nav-link:not(.active) 
 }
 body:not([data-card-surface="brutal"]) .nav-tabs.ds-tabs-seamless .nav-link.active,
 body:not([data-card-surface="brutal"]) .folder-tabs-bar.ds-tabs-seamless .nav-link.active {
-    background: transparent !important;
+    background: var(--ds-tab-seamless-active-bg, transparent) !important;
     border-color: transparent !important;
     border-top: none !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
-    color: var(--app-card-color, #1e293b) !important;
+    color: var(--ds-tab-active-text, var(--app-card-color, #1e293b)) !important;
     opacity: 1;
 }
 body:not([data-card-surface="brutal"]) .ds-tabs-seamless .nav-link.active::before {
@@ -665,8 +686,8 @@ body:not([data-card-surface="brutal"]) .ds-tabs-seamless .nav-link.active::befor
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: var(--app-primary, #0d6efd);
-    box-shadow: 0 0 8px var(--app-primary, #0d6efd);
+    background: var(--ds-tab-active-accent, var(--app-primary, #0d6efd));
+    box-shadow: 0 0 8px var(--ds-tab-active-accent, var(--app-primary, #0d6efd));
     flex-shrink: 0;
 }
 body:not([data-card-surface="brutal"]) .ds-tab-panel.ds-plate-ready {
@@ -707,9 +728,9 @@ body[data-card-surface="liquid"] .ds-tab-panel.ds-plate-ready::after {
     flex-shrink: 0;
 }
 .folder-tabs-bar .nav-link {
-    color: var(--app-card-color, var(--bs-body-color));
-    background-color: rgba(125,125,125,0.06);
-    border: 1px solid var(--app-table-border-color, rgba(0,0,0,0.08));
+    color: var(--ds-tab-passive-text, var(--app-card-color, var(--bs-body-color)));
+    background-color: var(--ds-tab-passive-bg, rgba(125,125,125,0.06));
+    border: 1px solid var(--ds-tab-passive-border, var(--app-table-border-color, rgba(0,0,0,0.08)));
     border-bottom: none;
     border-top-left-radius: 0.75rem !important;
     border-top-right-radius: 0.75rem !important;
@@ -718,22 +739,23 @@ body[data-card-surface="liquid"] .ds-tab-panel.ds-plate-ready::after {
     margin-bottom: -2px;
     padding: 0.65rem 1.2rem;
     position: relative;
-    opacity: 0.82;
+    opacity: 0.9;
     white-space: nowrap;
     flex-shrink: 0;
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
-.folder-tabs-bar .nav-link:hover {
+.folder-tabs-bar .nav-link:hover,
+.folder-tabs-bar .nav-link.ds-sim-tab-hover {
     opacity: 1;
     transform: translateY(-2px);
-    background-color: var(--app-card-bg);
-    color: var(--app-card-color);
+    background-color: var(--ds-tab-hover-bg, var(--app-card-bg));
+    color: var(--ds-tab-hover-text, var(--app-card-color));
 }
 .folder-tabs-bar .nav-link.active {
-    background: var(--app-card-bg) !important;
-    color: var(--app-primary, #0d6efd) !important;
-    border-color: var(--app-table-border-color, rgba(0,0,0,0.1)) var(--app-table-border-color, rgba(0,0,0,0.1)) transparent !important;
-    border-top: 3px solid var(--app-primary, #0d6efd) !important;
+    background: var(--ds-tab-active-bg, var(--app-card-bg)) !important;
+    color: var(--ds-tab-active-text, var(--app-primary, #0d6efd)) !important;
+    border-color: var(--ds-tab-passive-border, var(--app-table-border-color, rgba(0,0,0,0.1))) var(--ds-tab-passive-border, var(--app-table-border-color, rgba(0,0,0,0.1))) transparent !important;
+    border-top: 3px solid var(--ds-tab-active-accent, var(--app-primary, #0d6efd)) !important;
     box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
     opacity: 1;
     font-weight: 700 !important;
@@ -3173,7 +3195,7 @@ body:not([data-menu-layout="sidebar"])[data-sticky-mode="always"] .app-navbar.ds
 .ds-workbench-tab-btn {
     border: 0;
     background: transparent;
-    color: var(--bs-body-color, #1e293b);
+    color: var(--ds-tab-passive-text, var(--bs-body-color, #1e293b));
     font-size: var(--app-fs-xs);
     font-weight: 600;
     padding: 0.48rem 0.55rem;
@@ -3185,11 +3207,24 @@ body:not([data-menu-layout="sidebar"])[data-sticky-mode="always"] .app-navbar.ds
     cursor: pointer;
     transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
+.ds-workbench-tab-btn:hover:not(.active) {
+    background: var(--ds-tab-hover-bg, color-mix(in srgb, var(--app-primary, #0d6efd) 10%, transparent));
+    color: var(--ds-tab-hover-text, var(--app-accent-fg, var(--app-primary, #0d6efd)));
+}
 .ds-workbench-tab-btn.active {
-    background: var(--app-card-bg, #ffffff);
-    color: var(--app-accent-fg, var(--app-primary, #0d6efd));
+    background: var(--ds-tab-active-bg, var(--app-card-bg, #ffffff));
+    color: var(--ds-tab-active-text, var(--app-accent-fg, var(--app-primary, #0d6efd)));
+    border-top: 2px solid var(--ds-tab-active-accent, transparent);
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
     font-weight: 700;
+}
+.ds-preview-tab-panel {
+    background: var(--ds-tab-active-bg, var(--app-card-bg, #ffffff));
+    border: 1px solid var(--ds-tab-passive-border, var(--app-table-border-color, rgba(128,128,128,0.22)));
+    border-top: none;
+    border-radius: 0 0 0.75rem 0.75rem;
+    padding: 0.5rem 0.75rem;
+    font-size: var(--app-fs-xs);
 }
 .ds-preview-footer {
     border-top: 1px solid var(--app-table-border-color, rgba(128, 128, 128, 0.2));

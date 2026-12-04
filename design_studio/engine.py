@@ -99,6 +99,21 @@ UI_TOKEN_GROUPS = [
         ],
     },
     {
+        "key": "tabs",
+        "label": _("Tabs & Reiter"),
+        "icon": "bi-folder2-open",
+        "tokens": [
+            {"key": "tab_active_bg", "label": _("Aktiver Reiter Hintergrund"), "type": "color"},
+            {"key": "tab_active_text", "label": _("Aktiver Reiter Text"), "type": "color"},
+            {"key": "tab_active_accent", "label": _("Aktiver Reiter Akzentlinie"), "type": "color"},
+            {"key": "tab_passive_bg", "label": _("Passiver Reiter Hintergrund"), "type": "color"},
+            {"key": "tab_passive_text", "label": _("Passiver Reiter Text"), "type": "color"},
+            {"key": "tab_passive_border", "label": _("Reiter-Rahmen"), "type": "color"},
+            {"key": "tab_hover_bg", "label": _("Reiter Hover Hintergrund"), "type": "color"},
+            {"key": "tab_hover_text", "label": _("Reiter Hover Text"), "type": "color"},
+        ],
+    },
+    {
         "key": "surfaces",
         "label": _("Flächen & Tabellen"),
         "icon": "bi-layers",
@@ -730,6 +745,19 @@ def compute_theme_palette(
     resolved_btn_dis_bg = mode_pins.get("btn_disabled_bg") or ("#1E293B" if is_dark else "#E2E8F0")
     resolved_btn_dis_text = mode_pins.get("btn_disabled_text") or ("#94A3B8" if is_dark else "#64748B")
 
+    resolved_tab_active_bg = mode_pins.get("tab_active_bg") or resolved_card_bg
+    resolved_tab_active_accent = mode_pins.get("tab_active_accent") or primary_hex
+    resolved_tab_active_text = mode_pins.get("tab_active_text") or (
+        get_contrast_text(resolved_tab_active_bg)
+        if "tab_active_bg" in mode_pins and contrast_ratio(accent_fg_hex, resolved_tab_active_bg) < 4.5
+        else ensure_min_contrast(accent_fg_hex, resolved_tab_active_bg, is_dark=is_dark, min_ratio=4.5)
+    )
+    resolved_tab_passive_bg = mode_pins.get("tab_passive_bg") or ("#1E293B" if is_dark else "#E8EEF5")
+    resolved_tab_passive_text = mode_pins.get("tab_passive_text") or resolved_muted_color
+    resolved_tab_passive_border = mode_pins.get("tab_passive_border") or resolved_card_border
+    resolved_tab_hover_bg = mode_pins.get("tab_hover_bg") or ("#293548" if is_dark else "#DCE6F2")
+    resolved_tab_hover_text = mode_pins.get("tab_hover_text") or resolved_link_color
+
     resolved_ui_tokens = {
         "btn_primary_style": resolved_btn_style,
         "btn_primary_bg": resolved_btn_bg,
@@ -752,6 +780,14 @@ def compute_theme_palette(
         "input_border": resolved_input_border,
         "input_focus_color": resolved_input_focus,
         "input_disabled_bg": resolved_input_disabled_bg,
+        "tab_active_bg": resolved_tab_active_bg,
+        "tab_active_text": resolved_tab_active_text,
+        "tab_active_accent": resolved_tab_active_accent,
+        "tab_passive_bg": resolved_tab_passive_bg,
+        "tab_passive_text": resolved_tab_passive_text,
+        "tab_passive_border": resolved_tab_passive_border,
+        "tab_hover_bg": resolved_tab_hover_bg,
+        "tab_hover_text": resolved_tab_hover_text,
         "page_bg": page_bg,
         "card_bg": resolved_card_bg,
         "card_border": resolved_card_border,
@@ -805,6 +841,7 @@ def compute_theme_palette(
         "ui_tokens": resolved_ui_tokens,
         "pinned_ui_tokens": sorted(mode_pins.keys()),
         "has_pinned_page_bg": "page_bg" in mode_pins,
+        "has_pinned_tab_bg": "tab_active_bg" in mode_pins,
     }
 
 

@@ -277,6 +277,19 @@
             var resolvedBtnDisBg = modePins.btn_disabled_bg || (isDark ? '#1E293B' : '#E2E8F0');
             var resolvedBtnDisText = modePins.btn_disabled_text || (isDark ? '#94A3B8' : '#64748B');
 
+            var resolvedTabActiveBg = modePins.tab_active_bg || resolvedCardBg;
+            var resolvedTabActiveAccent = modePins.tab_active_accent || primary;
+            var resolvedTabActiveText = modePins.tab_active_text || (
+                (modePins.tab_active_bg && contrastRatio(accentFg, resolvedTabActiveBg) < 4.5)
+                    ? contrastTxt(resolvedTabActiveBg)
+                    : ensureMinContrast(accentFg, resolvedTabActiveBg, isDark, 4.5)
+            );
+            var resolvedTabPassiveBg = modePins.tab_passive_bg || (isDark ? '#1E293B' : '#E8EEF5');
+            var resolvedTabPassiveText = modePins.tab_passive_text || resolvedMuted;
+            var resolvedTabPassiveBorder = modePins.tab_passive_border || resolvedCardBorder;
+            var resolvedTabHoverBg = modePins.tab_hover_bg || (isDark ? '#293548' : '#DCE6F2');
+            var resolvedTabHoverText = modePins.tab_hover_text || resolvedLink;
+
             var resolved = {
                 btn_primary_style: resolvedBtnStyle,
                 btn_primary_bg: resolvedBtnBg,
@@ -299,6 +312,14 @@
                 input_border: resolvedInputBorder,
                 input_focus_color: resolvedInputFocus,
                 input_disabled_bg: resolvedInputDisBg,
+                tab_active_bg: resolvedTabActiveBg,
+                tab_active_text: resolvedTabActiveText,
+                tab_active_accent: resolvedTabActiveAccent,
+                tab_passive_bg: resolvedTabPassiveBg,
+                tab_passive_text: resolvedTabPassiveText,
+                tab_passive_border: resolvedTabPassiveBorder,
+                tab_hover_bg: resolvedTabHoverBg,
+                tab_hover_text: resolvedTabHoverText,
                 page_bg: pageBg,
                 card_bg: resolvedCardBg,
                 card_border: resolvedCardBorder,
@@ -351,6 +372,15 @@
             root.style.setProperty('--ds-control-passive-border', resolvedCtrlPassBorder);
             root.style.setProperty('--ds-input-focus', resolvedInputFocus);
             root.style.setProperty('--ds-input-disabled-bg', resolvedInputDisBg);
+            root.style.setProperty('--ds-tab-active-bg', resolvedTabActiveBg);
+            root.style.setProperty('--ds-tab-active-text', resolvedTabActiveText);
+            root.style.setProperty('--ds-tab-active-accent', resolvedTabActiveAccent);
+            root.style.setProperty('--ds-tab-passive-bg', resolvedTabPassiveBg);
+            root.style.setProperty('--ds-tab-passive-text', resolvedTabPassiveText);
+            root.style.setProperty('--ds-tab-passive-border', resolvedTabPassiveBorder);
+            root.style.setProperty('--ds-tab-hover-bg', resolvedTabHoverBg);
+            root.style.setProperty('--ds-tab-hover-text', resolvedTabHoverText);
+            root.style.setProperty('--ds-tab-seamless-active-bg', modePins.tab_active_bg ? resolvedTabActiveBg : 'transparent');
 
             // Genre background guard when page_bg is pinned
             if (modePins.page_bg) {
@@ -570,6 +600,7 @@
             setContrastBadge('dsContrastLink', resolvedLink, pageBg, 'Link');
             setContrastBadge('dsContrastText', resolvedText, resolvedCardBg, 'Text');
             setContrastBadge('dsContrastBtn', resolvedBtnText, resolvedBtnBg, 'Button');
+            setContrastBadge('dsContrastTab', resolvedTabActiveText, resolvedTabActiveBg, 'Tab');
 
             persistUiTokens();
         }

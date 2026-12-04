@@ -814,11 +814,18 @@ class DesignStudioPackageTests(TestCase):
                 "link_color": "#1d4ed8",
                 "btn_primary_bg": "#059669",
                 "control_active_bg": "#d97706",
+                "tab_active_bg": "#eff6ff",
+                "tab_active_text": "#1e3a8a",
+                "tab_active_accent": "#2563eb",
+                "tab_passive_bg": "#e2e8f0",
+                "tab_hover_bg": "#dbeafe",
                 "page_bg": "#f8fafc",
             },
             "dark": {
                 "link_color": "#93c5fd",
                 "btn_primary_style": "gradient",
+                "tab_active_bg": "#1e293b",
+                "tab_active_text": "#f8fafc",
             },
         }
         r = self.client.post("/design-studio/save/", {
@@ -834,6 +841,12 @@ class DesignStudioPackageTests(TestCase):
         self.assertIn("--ds-link-color: #1D4ED8;", html)
         self.assertIn("--ds-btn-primary-fill: #059669;", html)
         self.assertIn("--ds-control-active-bg: #D97706;", html)
+        self.assertIn("--ds-tab-active-bg: #EFF6FF;", html)
+        self.assertIn("--ds-tab-active-text: #1E3A8A;", html)
+        self.assertIn("--ds-tab-active-accent: #2563EB;", html)
+        self.assertIn("--ds-tab-passive-bg: #E2E8F0;", html)
+        self.assertIn("--ds-tab-hover-bg: #DBEAFE;", html)
+        self.assertIn("--ds-tab-seamless-active-bg: #EFF6FF;", html)
         self.assertIn("--bs-body-bg: #F8FAFC;", html)
 
         # Changing base colors & mood must NOT overwrite pinned tokens
@@ -847,11 +860,14 @@ class DesignStudioPackageTests(TestCase):
         html_after_base = self.client.get("/design-studio/").content.decode("utf-8")
         self.assertIn("--ds-link-color: #1D4ED8;", html_after_base)
         self.assertIn("--ds-btn-primary-fill: #059669;", html_after_base)
+        self.assertIn("--ds-tab-active-bg: #EFF6FF;", html_after_base)
 
         # Applying an app preset WITHOUT reset_pinned_tokens preserves both light & dark pins
         self.client.post("/design-studio/save/", {"app_preset": "neon_dark"})
         html_dark = self.client.get("/design-studio/").content.decode("utf-8")
         self.assertIn("--ds-link-color: #93C5FD;", html_dark)
+        self.assertIn("--ds-tab-active-bg: #1E293B;", html_dark)
+        self.assertIn("--ds-tab-active-text: #F8FAFC;", html_dark)
         self.assertIn("--ds-btn-primary-fill: linear-gradient(", html_dark)
 
         # Export v2 carries ui_tokens for both modes; re-import restores them
@@ -909,6 +925,10 @@ class DesignStudioPackageTests(TestCase):
             'id="dsDemoRangeActive"',
             'ds-sim-focus',
             'ds-sim-hover',
+            'ds-sim-tab-hover',
+            'data-ds-pick="tabs"',
+            'id="dsContrastTab"',
+            'id="dsTokCol-tabs"',
             'ds-preview-footer',
             'id="dsCollapseSemanticStates"',
             'id="studioSwatchGrid"',
