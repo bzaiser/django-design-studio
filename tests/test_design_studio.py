@@ -808,6 +808,114 @@ class DesignStudioPackageTests(TestCase):
                 self.assertEqual(r_up.status_code, 200)
                 self.assertIn("/design-studio/genre-bg/standard/", r_up.json()["url"])
 
+    def test_ui_tokens_pinning_light_dark_separation_and_overwrite_protection(self):
+        pinned = {
+            "light": {
+                "link_color": "#1d4ed8",
+                "btn_primary_bg": "#059669",
+                "control_active_bg": "#d97706",
+                "page_bg": "#f8fafc",
+            },
+            "dark": {
+                "link_color": "#93c5fd",
+                "btn_primary_style": "gradient",
+            },
+        }
+        r = self.client.post("/design-studio/save/", {
+            "kpi_ext_present": "1",
+            "gradient_start": "#6610f2",
+            "gradient_end": "#0d6efd",
+            "theme_mood": "modern",
+            "theme_bg_mode": "light",
+            "theme_ui_tokens": json.dumps(pinned),
+        })
+        self.assertEqual(r.status_code, 302)
+        html = self.client.get("/design-studio/").content.decode("utf-8")
+        self.assertIn("--ds-link-color: #1D4ED8;", html)
+        self.assertIn("--ds-btn-primary-fill: #059669;", html)
+        self.assertIn("--ds-control-active-bg: #D97706;", html)
+        self.assertIn("--bs-body-bg: #F8FAFC;", html)
+
+        # Changing base colors & mood must NOT overwrite pinned tokens
+        self.client.post("/design-studio/save/", {
+            "kpi_ext_present": "1",
+            "gradient_start": "#ef4444",
+            "gradient_end": "#f59e0b",
+            "theme_mood": "serioes",
+            "theme_bg_mode": "light",
+        })
+        html_after_base = self.client.get("/design-studio/").content.decode("utf-8")
+        self.assertIn("--ds-link-color: #1D4ED8;", html_after_base)
+        self.assertIn("--ds-btn-primary-fill: #059669;", html_after_base)
+
+        # Applying an app preset WITHOUT reset_pinned_tokens preserves both light & dark pins
+        self.client.post("/design-studio/save/", {"app_preset": "neon_dark"})
+        html_dark = self.client.get("/design-studio/").content.decode("utf-8")
+        self.assertIn("--ds-link-color: #93C5FD;", html_dark)
+        self.assertIn("--ds-btn-primary-fill: linear-gradient(", html_dark)
+
+        # Export v2 carries ui_tokens for both modes; re-import restores them
+        exp = json.loads(self.client.get("/design-studio/export/").content.decode("utf-8"))
+        self.assertEqual(exp["version"], 2)
+        self.assertEqual(exp["ui_tokens"]["light"]["link_color"], "#1D4ED8")
+        self.assertEqual(exp["ui_tokens"]["dark"]["link_color"], "#93C5FD")
+
+        # Applying preset WITH reset_pinned_tokens=1 clears pinned tokens
+        self.client.post("/design-studio/save/", {"app_preset": "finanz_serioes", "reset_pinned_tokens": "1"})
+        exp_reset = json.loads(self.client.get("/design-studio/export/").content.decode("utf-8"))
+        self.assertEqual(exp_reset["ui_tokens"], {"light": {}, "dark": {}})
+
+        # Re-importing saved v2 payload brings pinned tokens back
+        imp = self.client.post(
+            "/design-studio/import/",
+            {"theme_json": json.dumps(exp)},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(imp.status_code, 200)
+        self.assertEqual(imp.json()["theme_studio"]["ui_tokens"]["light"]["link_color"], "#1D4ED8")
+
+    def test_default_link_contrast_protection_and_genre_page_bg_guard(self):
+        from django.template.loader import render_to_string
+        from design_studio.engine import compute_theme_palette, contrast_ratio
+        from design_studio.genres import GENRE_DEFINITIONS
+
+        # Very pale light-blue primary on light background still gets contrast-safe link_color (>= 4.5:1)
+        pal = compute_theme_palette(c1="#93C5FD", c2="#BAE6FD", mood_key="modern", bg_mode="light")
+        ratio = contrast_ratio(pal["ui_tokens"]["link_color"], pal["ui_tokens"]["page_bg"])
+        self.assertGreaterEqual(ratio, 4.5)
+
+        # Genre bg_light must not override a pinned page_bg
+        genre = {**GENRE_DEFINITIONS["poesie"], "key": "poesie"}
+        pal_pinned = compute_theme_palette(
+            c1="#3B82F6", c2="#10B981", mood_key="modern", bg_mode="light",
+            ui_tokens={"light": {"page_bg": "#FFFFFF"}, "dark": {}},
+        )
+        head_pinned = render_to_string("design_studio/includes/head.html", {
+            "active_genre": genre,
+            "theme_studio": {"font_family": "sans"},
+            "theme_palette": pal_pinned,
+        })
+        self.assertNotIn(f"background-color: {genre['bg_light']} !important;", head_pinned)
+        self.assertIn("--bs-body-bg: #FFFFFF;", head_pinned)
+
+    def test_workbench_preview_renders_active_passive_controls(self):
+        html = self.client.get("/design-studio/").content.decode("utf-8")
+        for expected in (
+            'id="dsLiveStage"',
+            'id="dsUiTokensInput"',
+            'id="dsTokenAccordion"',
+            'id="dsDemoSwOn"',
+            'id="dsDemoSwOff"',
+            'id="dsDemoRangeActive"',
+            'ds-sim-focus',
+            'ds-sim-hover',
+            'ds-preview-footer',
+            'id="dsCollapseSemanticStates"',
+            'id="studioSwatchGrid"',
+            'studio-workbench.js',
+        ):
+            self.assertIn(expected, html)
+
 
 class MediaHandlingTests(TestCase):
     def setUp(self):

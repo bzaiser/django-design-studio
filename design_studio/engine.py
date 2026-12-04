@@ -41,6 +41,83 @@ MENU_STYLES = ("auto", "glass", "gradient")
 FONT_FAMILIES = ("auto", "sans", "rounded", "serif", "tech", "mono")
 FONT_SCALES = ("auto", "compact", "normal", "comfortable")
 
+UI_TOKEN_GROUPS = [
+    {
+        "key": "buttons",
+        "label": _("Buttons"),
+        "icon": "bi-hand-index-thumb",
+        "tokens": [
+            {"key": "btn_primary_style", "label": _("Primär-Button Stil"), "type": "enum", "choices": [("gradient", _("Verlauf (Gradient)")), ("solid", _("Einfarbig (Fixiert)"))]},
+            {"key": "btn_primary_bg", "label": _("Primär-Button Hintergrund"), "type": "color"},
+            {"key": "btn_primary_text", "label": _("Primär-Button Text"), "type": "color"},
+            {"key": "btn_primary_hover_bg", "label": _("Primär-Button Hover"), "type": "color"},
+            {"key": "btn_secondary_text", "label": _("Sekundär-Button Text"), "type": "color"},
+            {"key": "btn_secondary_border", "label": _("Sekundär-Button Rahmen"), "type": "color"},
+            {"key": "btn_disabled_bg", "label": _("Deaktiviert (Passiv) Hintergrund"), "type": "color"},
+            {"key": "btn_disabled_text", "label": _("Deaktiviert (Passiv) Text"), "type": "color"},
+        ],
+    },
+    {
+        "key": "links",
+        "label": _("Links & Footer"),
+        "icon": "bi-link-45deg",
+        "tokens": [
+            {"key": "link_color", "label": _("Link-Farbe (Normal)"), "type": "color"},
+            {"key": "link_hover_color", "label": _("Link-Farbe (Hover / Aktiv)"), "type": "color"},
+            {"key": "link_underline", "label": _("Unterstreichung"), "type": "enum", "choices": [("hover", _("Bei Hover")), ("always", _("Immer unterstrichen")), ("none", _("Nie"))]},
+        ],
+    },
+    {
+        "key": "typography",
+        "label": _("Schrift & Text"),
+        "icon": "bi-fonts",
+        "tokens": [
+            {"key": "heading_color", "label": _("Überschriften"), "type": "color"},
+            {"key": "text_color", "label": _("Fließtext"), "type": "color"},
+            {"key": "muted_text_color", "label": _("Sekundär- / Hilfetext"), "type": "color"},
+        ],
+    },
+    {
+        "key": "controls",
+        "label": _("Schalter & Slider"),
+        "icon": "bi-toggles",
+        "tokens": [
+            {"key": "control_active_bg", "label": _("Aktiv (An / Regler)"), "type": "color"},
+            {"key": "control_passive_bg", "label": _("Passiv (Aus / Spur)"), "type": "color"},
+            {"key": "control_passive_border", "label": _("Passiv-Rahmen"), "type": "color"},
+        ],
+    },
+    {
+        "key": "inputs",
+        "label": _("Eingabefelder"),
+        "icon": "bi-input-cursor-text",
+        "tokens": [
+            {"key": "input_bg", "label": _("Feld-Hintergrund (Normal)"), "type": "color"},
+            {"key": "input_border", "label": _("Feld-Rahmen (Passiv)"), "type": "color"},
+            {"key": "input_focus_color", "label": _("Fokus-Akzent (Aktiv)"), "type": "color"},
+            {"key": "input_disabled_bg", "label": _("Deaktiviert (Passiv) Fläche"), "type": "color"},
+        ],
+    },
+    {
+        "key": "surfaces",
+        "label": _("Flächen & Tabellen"),
+        "icon": "bi-layers",
+        "tokens": [
+            {"key": "page_bg", "label": _("Seiten-Hintergrund"), "type": "color"},
+            {"key": "card_bg", "label": _("Karten-Hintergrund"), "type": "color"},
+            {"key": "card_border", "label": _("Karten- & Tabellen-Rahmen"), "type": "color"},
+            {"key": "table_header_bg", "label": _("Tabellenkopf Hintergrund"), "type": "color"},
+            {"key": "table_header_text", "label": _("Tabellenkopf Text"), "type": "color"},
+        ],
+    },
+]
+
+UI_TOKEN_SPECS = {
+    tok["key"]: tok
+    for grp in UI_TOKEN_GROUPS
+    for tok in grp["tokens"]
+}
+
 APP_PRESETS = {
     "finanz_serioes": {
         "label": _("Finanz-Seriös"),
@@ -203,9 +280,90 @@ DEFAULT_SETTINGS = {
     "default_genre": "",
     "genre_photos_enabled": False,
     "table_header_color": "",
+    "ui_tokens": {"light": {}, "dark": {}},
     "allow_user_design": False,
     "user_custom_design": False,
 }
+
+
+def _clean_hex(val):
+    if not isinstance(val, str):
+        return ""
+    s = val.strip()
+    if not s.startswith("#"):
+        return ""
+    body = s[1:]
+    if len(body) == 3 and all(c in "0123456789abcdefABCDEF" for c in body):
+        body = "".join(c * 2 for c in body)
+    if len(body) == 6 and all(c in "0123456789abcdefABCDEF" for c in body):
+        return f"#{body.upper()}"
+    return ""
+
+
+def normalize_ui_tokens(raw):
+    clean = {"light": {}, "dark": {}}
+    if not isinstance(raw, dict):
+        return clean
+    has_mode_keys = any(k in raw for k in ("light", "dark"))
+    sources = (
+        (("light", raw.get("light")), ("dark", raw.get("dark")))
+        if has_mode_keys
+        else (("light", raw), ("dark", raw))
+    )
+    for mode, bucket in sources:
+        if not isinstance(bucket, dict):
+            continue
+        for key, val in bucket.items():
+            spec = UI_TOKEN_SPECS.get(key)
+            if not spec or val is None:
+                continue
+            if spec["type"] == "color":
+                hx = _clean_hex(str(val))
+                if hx:
+                    clean[mode][key] = hx
+            elif spec["type"] == "enum":
+                allowed = {c[0] for c in spec["choices"]}
+                sval = str(val).strip()
+                if sval in allowed:
+                    clean[mode][key] = sval
+    return clean
+
+
+def _relative_luminance(hex_str):
+    hx = _clean_hex(hex_str) or "#000000"
+    r = int(hx[1:3], 16) / 255.0
+    g = int(hx[3:5], 16) / 255.0
+    b = int(hx[5:7], 16) / 255.0
+
+    def _lin(c):
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+
+    return 0.2126 * _lin(r) + 0.7152 * _lin(g) + 0.0722 * _lin(b)
+
+
+def contrast_ratio(hex1, hex2):
+    l1 = _relative_luminance(hex1)
+    l2 = _relative_luminance(hex2)
+    hi, lo = (l1, l2) if l1 >= l2 else (l2, l1)
+    return round((hi + 0.05) / (lo + 0.05), 2)
+
+
+def ensure_min_contrast(fg_hex, bg_hex, is_dark=False, min_ratio=4.5):
+    fg = _clean_hex(fg_hex) or ("#60A5FA" if is_dark else "#1D4ED8")
+    bg = _clean_hex(bg_hex) or ("#0F172A" if is_dark else "#F4F6F9")
+    if contrast_ratio(fg, bg) >= min_ratio:
+        return fg
+    hsl = hex_to_hsl(fg)
+    l = hsl["l"]
+    step = 4 if is_dark else -4
+    for _ in range(20):
+        l = max(12, min(92, l + step))
+        cand = hsl_to_hex(hsl["h"], hsl["s"], l)
+        if contrast_ratio(cand, bg) >= min_ratio:
+            return cand
+        if l in (12, 92):
+            break
+    return hsl_to_hex(hsl["h"], hsl["s"], l)
 
 
 def hex_to_hsl(hex_str):
@@ -338,6 +496,7 @@ def normalize_settings(raw):
     else:
         data["brand_icon"] = ""
     data["table_header_color"] = str(data.get("table_header_color") or "").strip()[:16]
+    data["ui_tokens"] = normalize_ui_tokens(data.get("ui_tokens"))
     data["allow_user_design"] = bool(data.get("allow_user_design", False))
     data["user_custom_design"] = bool(data.get("user_custom_design", False))
     if not isinstance(data["state_overrides"], dict):
@@ -420,11 +579,21 @@ def _hex_to_rgb_csv(hex_color, fallback="13, 110, 253"):
         return fallback
 
 
-def compute_theme_palette(c1="#6610f2", c2="#0d6efd", mood_key="modern", bg_mode="auto", bg_custom="#e2e8f0", state_overrides=None, table_header_color=""):
+def compute_theme_palette(
+    c1="#6610f2",
+    c2="#0d6efd",
+    mood_key="modern",
+    bg_mode="auto",
+    bg_custom="#e2e8f0",
+    state_overrides=None,
+    table_header_color="",
+    ui_tokens=None,
+):
     if mood_key not in MOODS:
         mood_key = "modern"
     m = MOODS[mood_key]
     overrides = state_overrides if isinstance(state_overrides, dict) else {}
+    norm_ui_tokens = normalize_ui_tokens(ui_tokens)
 
     page_bg = m["bg"]
     is_dark = bool(m["dark"])
@@ -437,6 +606,11 @@ def compute_theme_palette(c1="#6610f2", c2="#0d6efd", mood_key="modern", bg_mode
     elif bg_mode == "custom" and bg_custom:
         page_bg = bg_custom
         is_dark = hex_to_hsl(page_bg)["l"] < 50
+
+    active_mode = "dark" if is_dark else "light"
+    mode_pins = dict(norm_ui_tokens.get(active_mode) or {})
+    if mode_pins.get("page_bg"):
+        page_bg = mode_pins["page_bg"]
 
     base1 = hex_to_hsl(c1)
     base2 = hex_to_hsl(c2)
@@ -486,17 +660,18 @@ def compute_theme_palette(c1="#6610f2", c2="#0d6efd", mood_key="modern", bg_mode
     grad_end = "#888888" if mood_key == "grayscale" else c2
     primary_hsl = hex_to_hsl(primary_hex)
     if is_dark:
-        accent_fg_hex = hsl_to_hex(
+        raw_accent_fg = hsl_to_hex(
             primary_hsl["h"],
             0 if mood_key == "grayscale" else max(35, primary_hsl["s"]),
             max(66, primary_hsl["l"]),
         )
     else:
-        accent_fg_hex = hsl_to_hex(
+        raw_accent_fg = hsl_to_hex(
             primary_hsl["h"],
             primary_hsl["s"],
             min(44, primary_hsl["l"]),
         )
+    accent_fg_hex = ensure_min_contrast(raw_accent_fg, page_bg, is_dark=is_dark, min_ratio=4.5)
     btn_primary_text = get_contrast_text(primary_hex)
 
     text_color = "#f8fafc" if is_dark else "#1e293b"
@@ -510,6 +685,85 @@ def compute_theme_palette(c1="#6610f2", c2="#0d6efd", mood_key="modern", bg_mode
     table_body_bg = hsl_to_hex(base1["h"], min(18, m["s"]), 11 if is_dark else 99) if bg_mode != "custom" else page_bg
     table_body_text = text_color
     table_border = "#334155" if is_dark else "#dee2e6"
+
+    # Resolve Layer 2 (pinned ui_tokens) over Layer 1 (auto defaults)
+    auto_btn_hover_hsl = hex_to_hsl(mode_pins.get("btn_primary_bg") or primary_hex)
+    auto_btn_hover_bg = hsl_to_hex(
+        auto_btn_hover_hsl["h"],
+        auto_btn_hover_hsl["s"],
+        min(82, auto_btn_hover_hsl["l"] + 8) if is_dark else max(18, auto_btn_hover_hsl["l"] - 8),
+    )
+    resolved_btn_bg = mode_pins.get("btn_primary_bg") or primary_hex
+    if "btn_primary_style" in mode_pins:
+        resolved_btn_style = mode_pins["btn_primary_style"]
+    elif "btn_primary_bg" in mode_pins:
+        resolved_btn_style = "solid"
+    else:
+        resolved_btn_style = "gradient"
+    resolved_btn_text = mode_pins.get("btn_primary_text") or get_contrast_text(resolved_btn_bg)
+    resolved_btn_hover_bg = mode_pins.get("btn_primary_hover_bg") or auto_btn_hover_bg
+    resolved_text_color = mode_pins.get("text_color") or text_color
+    resolved_heading_color = mode_pins.get("heading_color") or resolved_text_color
+    resolved_muted_color = mode_pins.get("muted_text_color") or ("#94A3B8" if is_dark else "#475569")
+    resolved_link_color = mode_pins.get("link_color") or accent_fg_hex
+    link_hsl = hex_to_hsl(resolved_link_color)
+    auto_link_hover = hsl_to_hex(
+        link_hsl["h"],
+        link_hsl["s"],
+        min(90, link_hsl["l"] + 10) if is_dark else max(14, link_hsl["l"] - 10),
+    )
+    resolved_link_hover = mode_pins.get("link_hover_color") or auto_link_hover
+    resolved_link_underline = mode_pins.get("link_underline") or "hover"
+    resolved_card_bg = mode_pins.get("card_bg") or page_bg
+    resolved_card_border = mode_pins.get("card_border") or table_border
+    resolved_th_bg = mode_pins.get("table_header_bg") or table_header_bg
+    resolved_th_text = mode_pins.get("table_header_text") or get_contrast_text(resolved_th_bg)
+    resolved_input_bg = mode_pins.get("input_bg") or table_body_bg
+    resolved_input_border = mode_pins.get("input_border") or resolved_card_border
+    resolved_input_focus = mode_pins.get("input_focus_color") or primary_hex
+    resolved_input_disabled_bg = mode_pins.get("input_disabled_bg") or ("#0F172A" if is_dark else "#E9ECEF")
+    resolved_ctrl_active = mode_pins.get("control_active_bg") or primary_hex
+    resolved_ctrl_passive_bg = mode_pins.get("control_passive_bg") or ("#334155" if is_dark else "#CBD5E1")
+    resolved_ctrl_passive_border = mode_pins.get("control_passive_border") or ("#475569" if is_dark else "#94A3B8")
+    resolved_btn_sec_text = mode_pins.get("btn_secondary_text") or resolved_text_color
+    resolved_btn_sec_border = mode_pins.get("btn_secondary_border") or ("#64748B" if is_dark else "#94A3B8")
+    resolved_btn_dis_bg = mode_pins.get("btn_disabled_bg") or ("#1E293B" if is_dark else "#E2E8F0")
+    resolved_btn_dis_text = mode_pins.get("btn_disabled_text") or ("#94A3B8" if is_dark else "#64748B")
+
+    resolved_ui_tokens = {
+        "btn_primary_style": resolved_btn_style,
+        "btn_primary_bg": resolved_btn_bg,
+        "btn_primary_text": resolved_btn_text,
+        "btn_primary_hover_bg": resolved_btn_hover_bg,
+        "btn_secondary_text": resolved_btn_sec_text,
+        "btn_secondary_border": resolved_btn_sec_border,
+        "btn_disabled_bg": resolved_btn_dis_bg,
+        "btn_disabled_text": resolved_btn_dis_text,
+        "link_color": resolved_link_color,
+        "link_hover_color": resolved_link_hover,
+        "link_underline": resolved_link_underline,
+        "heading_color": resolved_heading_color,
+        "text_color": resolved_text_color,
+        "muted_text_color": resolved_muted_color,
+        "control_active_bg": resolved_ctrl_active,
+        "control_passive_bg": resolved_ctrl_passive_bg,
+        "control_passive_border": resolved_ctrl_passive_border,
+        "input_bg": resolved_input_bg,
+        "input_border": resolved_input_border,
+        "input_focus_color": resolved_input_focus,
+        "input_disabled_bg": resolved_input_disabled_bg,
+        "page_bg": page_bg,
+        "card_bg": resolved_card_bg,
+        "card_border": resolved_card_border,
+        "table_header_bg": resolved_th_bg,
+        "table_header_text": resolved_th_text,
+    }
+    text_color = resolved_text_color
+    table_body_text = resolved_text_color
+    table_header_bg = resolved_th_bg
+    table_header_text = resolved_th_text
+    table_border = resolved_card_border
+    btn_primary_text = resolved_btn_text
 
     bootstrap_roles = [
         ("primary", primary_hex, get_contrast_text(primary_hex)),
@@ -547,13 +801,17 @@ def compute_theme_palette(c1="#6610f2", c2="#0d6efd", mood_key="modern", bg_mode
         "states": computed_states,
         "states_by_index": states_by_index,
         "bootstrap_vars": bootstrap_vars,
+        "active_mode": active_mode,
+        "ui_tokens": resolved_ui_tokens,
+        "pinned_ui_tokens": sorted(mode_pins.keys()),
+        "has_pinned_page_bg": "page_bg" in mode_pins,
     }
 
 
 def serialize_export_payload(settings_dict):
     norm = normalize_settings(settings_dict)
     return {
-        "version": 1,
+        "version": 2,
         "c1": norm["c1"],
         "c2": norm["c2"],
         "mood": norm["mood"],
@@ -562,6 +820,8 @@ def serialize_export_payload(settings_dict):
         "bg_custom": norm["bg_custom"],
         "sync_cards_and_charts": norm["sync_cards_and_charts"],
         "state_overrides": norm["state_overrides"],
+        "ui_tokens": norm["ui_tokens"],
+        "table_header_color": norm["table_header_color"],
         "card_surface": norm["card_surface"],
         "bg_svg_mode": norm["bg_svg_mode"],
         "kpi_sparklines": norm["kpi_sparklines"],
@@ -569,6 +829,7 @@ def serialize_export_payload(settings_dict):
         "kpi_watermarks": norm["kpi_watermarks"],
         "kpi_spotlight": norm["kpi_spotlight"],
         "kpi_click_navigation": norm["kpi_click_navigation"],
+        "font_family": norm["font_family"],
         "font_scale": norm["font_scale"],
         "ui_zoom": norm["ui_zoom"],
         "glass_alpha": norm["glass_alpha"],

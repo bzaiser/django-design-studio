@@ -8,7 +8,7 @@ from django.conf import settings as django_settings
 def _compute_asset_version() -> str:
     base = Path(__file__).resolve().parent / "static" / "design_studio"
     h = hashlib.sha256()
-    for rel in ("css/design-studio.css", "js/design-studio.js"):
+    for rel in ("css/design-studio.css", "js/design-studio.js", "js/studio-workbench.js"):
         fp = base / rel
         if fp.is_file():
             h.update(fp.read_bytes())
@@ -18,7 +18,7 @@ def _compute_asset_version() -> str:
 _DS_ASSET_VERSION = _compute_asset_version()
 
 from .bg_media import get_user_genre_bg_map
-from .engine import APP_PRESETS, DEFAULT_SETTINGS, compute_theme_palette, normalize_settings
+from .engine import APP_PRESETS, DEFAULT_SETTINGS, UI_TOKEN_GROUPS, compute_theme_palette, normalize_settings
 from .genres import GENRE_CHOICES, GENRE_DEFINITIONS, resolve_request_genre
 from .menu import compute_system_hub_state, resolve_user_menu
 from .storage import get_storage_adapter
@@ -122,6 +122,7 @@ def theme_context(request):
         bg_custom=ts["bg_custom"],
         state_overrides=ts.get("state_overrides"),
         table_header_color=ts.get("table_header_color", ""),
+        ui_tokens=ts.get("ui_tokens"),
     )
     user_menu = resolve_user_menu(user, saved_menu_config=ts.get("menu_config"))
     system_items, system_active, system_entry_url = compute_system_hub_state(request, user_menu["system_items"])
@@ -161,6 +162,8 @@ def theme_context(request):
         "ds_is_npo_profile": is_npo_profile(),
         "theme_palette": palette,
         "theme_state_overrides_json": json.dumps(ts.get("state_overrides", {})),
+        "theme_ui_tokens_json": json.dumps(ts.get("ui_tokens", {"light": {}, "dark": {}})),
+        "ds_ui_token_groups": UI_TOKEN_GROUPS,
         "theme_palette_json": json.dumps({
             "mood": palette["mood"],
             "is_dark": palette["is_dark"],

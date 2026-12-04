@@ -15,9 +15,11 @@ from .engine import (
     APP_PRESETS,
     DEFAULT_SETTINGS,
     MOODS,
+    UI_TOKEN_GROUPS,
     compute_theme_palette,
     hex_to_hsl,
     normalize_settings,
+    normalize_ui_tokens,
     parse_import_payload,
     serialize_export_payload,
 )
@@ -48,6 +50,7 @@ def studio_view(request):
         bg_custom=ts["bg_custom"],
         state_overrides=ts.get("state_overrides"),
         table_header_color=ts.get("table_header_color", ""),
+        ui_tokens=ts.get("ui_tokens"),
     )
     from django.utils.http import url_has_allowed_host_and_scheme
 
@@ -75,6 +78,8 @@ def studio_view(request):
         "theme_studio": ts,
         "theme_palette": palette,
         "theme_state_overrides_json": json.dumps(ts.get("state_overrides", {})),
+        "theme_ui_tokens_json": json.dumps(ts.get("ui_tokens", {"light": {}, "dark": {}})),
+        "ds_ui_token_groups": UI_TOKEN_GROUPS,
         "design_studio_presets": [{"key": k, **v} for k, v in APP_PRESETS.items()],
         "back_url": back_url,
     })
@@ -120,6 +125,7 @@ def save_studio_view(request):
             }
     elif preset_key in APP_PRESETS:
         p = APP_PRESETS[preset_key]
+        reset_pins = request.POST.get("reset_pinned_tokens") in ("1", "on", "true")
         merged = {
             **prev,
             "c1": p["c1"],
@@ -135,6 +141,8 @@ def save_studio_view(request):
             "glass_blur": p.get("glass_blur", prev.get("glass_blur", 14)),
             "bg_strength": p.get("bg_strength", prev.get("bg_strength", 65)),
             "sync_cards_and_charts": True,
+            "ui_tokens": {"light": {}, "dark": {}} if reset_pins else prev.get("ui_tokens", {"light": {}, "dark": {}}),
+            "state_overrides": {} if reset_pins else prev.get("state_overrides", {}),
         }
     else:
         bg_mode = request.POST.get("theme_bg_mode", prev.get("bg_mode", "auto"))
@@ -145,6 +153,15 @@ def save_studio_view(request):
                 parsed = json.loads(raw_ov)
                 if isinstance(parsed, dict):
                     state_overrides = parsed
+            except Exception:
+                pass
+        raw_ui_tokens = request.POST.get("theme_ui_tokens", "").strip()
+        ui_tokens = prev.get("ui_tokens", {"light": {}, "dark": {}})
+        if raw_ui_tokens:
+            try:
+                parsed_ut = json.loads(raw_ui_tokens)
+                if isinstance(parsed_ut, dict):
+                    ui_tokens = normalize_ui_tokens(parsed_ut)
             except Exception:
                 pass
         has_kpi = "kpi_ext_present" in request.POST
@@ -158,6 +175,7 @@ def save_studio_view(request):
             "bg_custom": request.POST.get("theme_bg_custom") or prev.get("bg_custom", "#ffffff"),
             "sync_cards_and_charts": request.POST.get("theme_sync_cards") == "on" if "theme_sync_cards" in request.POST or has_kpi else prev.get("sync_cards_and_charts", True),
             "state_overrides": state_overrides,
+            "ui_tokens": ui_tokens,
             "card_surface": request.POST.get("theme_card_surface", prev.get("card_surface", "auto")),
             "bg_svg_mode": request.POST.get("theme_bg_svg_mode", prev.get("bg_svg_mode", "auto")),
             "kpi_sparklines": (request.POST.get("kpi_sparklines") == "on") if has_kpi else prev.get("kpi_sparklines", True),
@@ -245,6 +263,7 @@ def save_studio_view(request):
         bg_custom=norm["bg_custom"],
         state_overrides=norm.get("state_overrides"),
         table_header_color=norm.get("table_header_color", ""),
+        ui_tokens=norm.get("ui_tokens"),
     )
     manual_precision = request.POST.get("theme_manual_precision") == "1"
     adapter.save_settings(request.user, norm, palette=palette, manual_precision=manual_precision)
@@ -272,6 +291,7 @@ def toggle_night_mode_view(request):
         bg_custom=ts["bg_custom"],
         state_overrides=ts.get("state_overrides"),
         table_header_color=ts.get("table_header_color", ""),
+        ui_tokens=ts.get("ui_tokens"),
     )
     mood_key = ts.get("mood", "modern")
     if mood_key not in MOODS:
@@ -300,6 +320,7 @@ def toggle_night_mode_view(request):
         bg_custom=ts["bg_custom"],
         state_overrides=ts.get("state_overrides"),
         table_header_color=ts.get("table_header_color", ""),
+        ui_tokens=ts.get("ui_tokens"),
     )
     adapter.save_settings(request.user, ts, palette=new_palette, manual_precision=False)
     next_url = (request.GET.get("next") or request.POST.get("next") or "").strip()
@@ -330,6 +351,7 @@ def toggle_menu_layout_view(request):
         bg_custom=ts["bg_custom"],
         state_overrides=ts.get("state_overrides"),
         table_header_color=ts.get("table_header_color", ""),
+        ui_tokens=ts.get("ui_tokens"),
     )
     adapter.save_settings(request.user, ts, palette=palette, manual_precision=False)
     next_url = (request.GET.get("next") or request.POST.get("next") or "").strip()
@@ -387,6 +409,8 @@ def import_theme_json_view(request):
         bg_mode=imported["bg_mode"],
         bg_custom=imported["bg_custom"],
         state_overrides=imported.get("state_overrides"),
+        table_header_color=imported.get("table_header_color", ""),
+        ui_tokens=imported.get("ui_tokens"),
     )
     adapter.save_settings(request.user, imported, palette=palette, manual_precision=False)
 
@@ -410,6 +434,7 @@ def _pwa_theme_context(request):
         bg_custom=ts["bg_custom"],
         state_overrides=ts.get("state_overrides"),
         table_header_color=ts.get("table_header_color", ""),
+        ui_tokens=ts.get("ui_tokens"),
     )
     app_name = ts.get("brand_title") or getattr(django_settings, "DESIGN_STUDIO_APP_NAME", "App")
     return ts, palette, str(app_name)
