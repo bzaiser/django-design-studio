@@ -114,10 +114,8 @@ def _encode_variant(
 
 
 def _build_filename(category: str, orientation: str, tier: str, width: int, height: int, short_id: str) -> str:
-    safe_cat = re.sub(r"[^a-z0-9_]+", "", category.lower()) or "media"
-    safe_ori = re.sub(r"[^a-z0-9_]+", "", orientation.lower()) or "landscape"
     safe_tier = re.sub(r"[^a-z0-9_]+", "", tier.lower()) or "std"
-    return f"design_studio/media/{safe_cat}/{safe_cat}_{safe_ori}_{safe_tier}_{width}x{height}_{short_id}.webp"
+    return f"design_studio/media/img/img_{short_id}_{safe_tier}_{width}x{height}.webp"
 
 
 def _save_bytes(rel_path: str, data: bytes) -> tuple[str, str]:

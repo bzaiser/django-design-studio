@@ -1092,6 +1092,56 @@ class MediaHandlingTests(TestCase):
                 self.assertEqual(r_del.status_code, 200)
                 self.assertFalse(MediaAsset.objects.filter(pk=asset_id).exists())
 
+    def test_adblock_safe_media_paths_and_keep_aspect(self):
+        import tempfile
+        from django.core.files.base import ContentFile
+        from django.core.files.storage import default_storage
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.test import override_settings
+        from design_studio.media_pipeline import process_and_store_media
+        from design_studio.models import MediaAsset
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with override_settings(MEDIA_ROOT=tmp, MEDIA_URL="/media/"):
+                raw = self._make_pil_bytes(1000, 1500, fmt="JPEG")
+                b_asset = process_and_store_media(
+                    SimpleUploadedFile("aktion.jpg", raw, content_type="image/jpeg"),
+                    category="banner",
+                    orientation="landscape",
+                    keep_aspect=True,
+                )
+                self.assertIn("design_studio/media/img/img_", b_asset.file.name)
+                self.assertNotIn("banner", b_asset.file.name.lower())
+                # keep_aspect=True preserves portrait ratio (2:3) instead of cropping to 16:5
+                self.assertLess(b_asset.width, b_asset.height)
+
+                s_asset = process_and_store_media(
+                    SimpleUploadedFile("og.jpg", raw, content_type="image/jpeg"),
+                    category="social",
+                    orientation="landscape",
+                )
+                self.assertNotIn("social", s_asset.file.name.lower())
+
+                # Legacy /banner/ file gets migrated cleanly by management command
+                legacy_path = default_storage.save(
+                    "design_studio/media/banner/banner_landscape_std_100x50_deadbeef.webp",
+                    ContentFile(raw),
+                )
+                legacy_asset = MediaAsset.objects.create(
+                    title="Legacy",
+                    category="banner",
+                    orientation="landscape",
+                    file=legacy_path,
+                    width=100,
+                    height=50,
+                    variants_json={"std": {"path": legacy_path, "url": default_storage.url(legacy_path), "width": 100, "height": 50}},
+                )
+                call_command("design_studio_migrate_media_paths", verbosity=0)
+                legacy_asset.refresh_from_db()
+                self.assertNotIn("banner", legacy_asset.file.name.lower())
+                self.assertIn("design_studio/media/img/img_", legacy_asset.file.name)
+                self.assertTrue(default_storage.exists(legacy_asset.file.name))
+
 
 if __name__ == "__main__":
     from django.test.runner import DiscoverRunner
