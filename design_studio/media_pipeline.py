@@ -63,20 +63,52 @@ def _prepare_image_mode(img):
     return img.convert("RGB")
 
 
-def _encode_variant(img, target_w: int, target_h: int) -> tuple[bytes, int, int]:
-    """Center-crop & downscale (never upscale) with LANCZOS and encode as WebP 82%."""
+def _resolve_global_media_defaults() -> tuple[int, bool]:
+    """Read global media_webp_quality and media_keep_aspect from site admin theme settings."""
+    try:
+        from .context_processors import _resolve_site_admin_theme
+        from .engine import DEFAULT_SETTINGS, normalize_settings
+        from .storage import get_storage_adapter
+        _, site_ts = _resolve_site_admin_theme(get_storage_adapter(), normalize_settings(DEFAULT_SETTINGS))
+        q = int(site_ts.get("media_webp_quality", WEBP_QUALITY))
+        if q not in (75, 82, 90):
+            q = WEBP_QUALITY
+        return q, bool(site_ts.get("media_keep_aspect", False))
+    except Exception:
+        return WEBP_QUALITY, False
+
+
+def _encode_variant(
+    img,
+    target_w: int,
+    target_h: int,
+    *,
+    keep_aspect: bool = False,
+    quality: int = WEBP_QUALITY,
+) -> tuple[bytes, int, int]:
+    """Scale (and optionally center-crop) without ever upscaling, then encode as WebP."""
     from PIL import Image, ImageOps
 
-    out_w, out_h = _compute_no_upscale_size(img.width, img.height, target_w, target_h)
-    fitted = ImageOps.fit(
-        img,
-        (out_w, out_h),
-        method=Image.Resampling.LANCZOS,
-        centering=(0.5, 0.5),
-    )
+    if keep_aspect:
+        bound_w = min(img.width, int(target_w))
+        bound_h = min(img.height, int(target_h))
+        fitted = ImageOps.contain(
+            img,
+            (max(1, bound_w), max(1, bound_h)),
+            method=Image.Resampling.LANCZOS,
+        )
+        out_w, out_h = fitted.width, fitted.height
+    else:
+        out_w, out_h = _compute_no_upscale_size(img.width, img.height, target_w, target_h)
+        fitted = ImageOps.fit(
+            img,
+            (out_w, out_h),
+            method=Image.Resampling.LANCZOS,
+            centering=(0.5, 0.5),
+        )
     fitted = _prepare_image_mode(fitted)
     buf = BytesIO()
-    fitted.save(buf, format="WEBP", quality=WEBP_QUALITY, method=WEBP_METHOD)
+    fitted.save(buf, format="WEBP", quality=int(quality), method=WEBP_METHOD)
     data = buf.getvalue()
     return data, out_w, out_h
 
@@ -101,6 +133,8 @@ def process_and_store_media(
     orientation: str = "landscape",
     max_tier: str | None = None,
     auto_portrait: bool = True,
+    keep_aspect: bool | None = None,
+    quality: int | None = None,
     title: str = "",
     alt_text: str = "",
     tags: str = "",
@@ -145,6 +179,9 @@ def process_and_store_media(
 
     cat = normalize_category(category)
     ori = normalize_orientation(orientation)
+    def_quality, def_keep_aspect = _resolve_global_media_defaults()
+    eff_quality = int(quality) if quality in (75, 82, 90) else def_quality
+    eff_keep_aspect = def_keep_aspect if keep_aspect is None else bool(keep_aspect)
     asset_uuid = uuid.uuid4()
     short_id = asset_uuid.hex[:8]
     orig_name = os.path.basename(getattr(uploaded_file, "name", "") or "bild")[:180]
@@ -169,7 +206,7 @@ def process_and_store_media(
 
         for tkey in tiers_to_build:
             spec = get_preset_spec("cards", ori, tkey)
-            data, w, h = _encode_variant(img, spec["width"], spec["height"])
+            data, w, h = _encode_variant(img, spec["width"], spec["height"], keep_aspect=eff_keep_aspect, quality=eff_quality)
             rel = _build_filename(cat, ori, tkey, w, h, short_id)
             saved_path, url = _save_bytes(rel, data)
             variants[tkey] = {
@@ -188,7 +225,7 @@ def process_and_store_media(
     elif cat == "gallery":
         # Generate 600x600 square thumbnail + full lightbox view
         thumb_spec = get_preset_spec("gallery", "square", "thumb")
-        t_data, tw, th = _encode_variant(img, thumb_spec["width"], thumb_spec["height"])
+        t_data, tw, th = _encode_variant(img, thumb_spec["width"], thumb_spec["height"], keep_aspect=False, quality=eff_quality)
         t_rel = _build_filename(cat, "square", "thumb", tw, th, short_id)
         t_path, t_url = _save_bytes(t_rel, t_data)
         variants["thumb"] = {
@@ -200,7 +237,7 @@ def process_and_store_media(
         }
 
         full_spec = get_preset_spec("gallery", ori)
-        f_data, fw, fh = _encode_variant(img, full_spec["width"], full_spec["height"])
+        f_data, fw, fh = _encode_variant(img, full_spec["width"], full_spec["height"], keep_aspect=eff_keep_aspect, quality=eff_quality)
         f_rel = _build_filename(cat, ori, "full", fw, fh, short_id)
         f_path, f_url = _save_bytes(f_rel, f_data)
         variants["full"] = {
@@ -214,7 +251,7 @@ def process_and_store_media(
 
     else:
         spec = get_preset_spec(cat, ori)
-        data, w, h = _encode_variant(img, spec["width"], spec["height"])
+        data, w, h = _encode_variant(img, spec["width"], spec["height"], keep_aspect=eff_keep_aspect, quality=eff_quality)
         rel = _build_filename(cat, ori, "std", w, h, short_id)
         saved_path, url = _save_bytes(rel, data)
         variants["std"] = {
@@ -229,7 +266,7 @@ def process_and_store_media(
         # Optional automatic portrait derivative for < 768px Art Direction
         if auto_portrait and MEDIA_PRESETS[cat].get("art_direction") and ori == "landscape":
             p_spec = get_preset_spec(cat, "portrait")
-            p_data, pw, ph = _encode_variant(img, p_spec["width"], p_spec["height"])
+            p_data, pw, ph = _encode_variant(img, p_spec["width"], p_spec["height"], keep_aspect=eff_keep_aspect, quality=eff_quality)
             p_rel = _build_filename(cat, "portrait", "mobile", pw, ph, short_id)
             p_path, p_url = _save_bytes(p_rel, p_data)
             variants["portrait"] = {

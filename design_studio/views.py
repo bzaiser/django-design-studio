@@ -74,6 +74,7 @@ def studio_view(request):
     ):
         sess_ret = ""
     back_url = next_param or sess_ret or "/"
+    from .models import MediaAsset
     return render(request, "design_studio/studio_page.html", {
         "theme_studio": ts,
         "theme_palette": palette,
@@ -81,6 +82,7 @@ def studio_view(request):
         "theme_ui_tokens_json": json.dumps(ts.get("ui_tokens", {"light": {}, "dark": {}})),
         "ds_ui_token_groups": UI_TOKEN_GROUPS,
         "design_studio_presets": [{"key": k, **v} for k, v in APP_PRESETS.items()],
+        "media_total_count": MediaAsset.objects.count(),
         "back_url": back_url,
     })
 
@@ -176,6 +178,8 @@ def save_studio_view(request):
             "sync_cards_and_charts": request.POST.get("theme_sync_cards") == "on" if "theme_sync_cards" in request.POST or has_kpi else prev.get("sync_cards_and_charts", True),
             "state_overrides": state_overrides,
             "ui_tokens": ui_tokens,
+            "media_webp_quality": request.POST.get("media_webp_quality", prev.get("media_webp_quality", 82)),
+            "media_keep_aspect": (request.POST.get("media_keep_aspect") == "on") if "media_settings_present" in request.POST else prev.get("media_keep_aspect", False),
             "card_surface": request.POST.get("theme_card_surface", prev.get("card_surface", "auto")),
             "bg_svg_mode": request.POST.get("theme_bg_svg_mode", prev.get("bg_svg_mode", "auto")),
             "kpi_sparklines": (request.POST.get("kpi_sparklines") == "on") if has_kpi else prev.get("kpi_sparklines", True),
@@ -972,6 +976,9 @@ def media_api_upload(request):
     orientation = (request.POST.get("orientation") or "landscape").strip().lower()
     max_tier = (request.POST.get("max_tier") or "").strip().lower() or None
     auto_portrait = (request.POST.get("auto_portrait", "1")).strip().lower() not in ("0", "false", "no")
+    keep_aspect = None
+    if request.POST.get("keep_aspect_present") == "1" or "keep_aspect" in request.POST:
+        keep_aspect = request.POST.get("keep_aspect") in ("1", "on", "true", "yes")
     title = (request.POST.get("title") or "").strip()
     alt_text = (request.POST.get("alt_text") or "").strip()
     tags = (request.POST.get("tags") or "").strip()
@@ -983,6 +990,7 @@ def media_api_upload(request):
             orientation=orientation,
             max_tier=max_tier,
             auto_portrait=auto_portrait,
+            keep_aspect=keep_aspect,
             title=title,
             alt_text=alt_text,
             tags=tags,

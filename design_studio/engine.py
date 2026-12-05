@@ -296,6 +296,8 @@ DEFAULT_SETTINGS = {
     "genre_photos_enabled": False,
     "table_header_color": "",
     "ui_tokens": {"light": {}, "dark": {}},
+    "media_webp_quality": 82,
+    "media_keep_aspect": False,
     "allow_user_design": False,
     "user_custom_design": False,
 }
@@ -512,6 +514,12 @@ def normalize_settings(raw):
         data["brand_icon"] = ""
     data["table_header_color"] = str(data.get("table_header_color") or "").strip()[:16]
     data["ui_tokens"] = normalize_ui_tokens(data.get("ui_tokens"))
+    try:
+        mq = int(data.get("media_webp_quality", 82))
+    except (TypeError, ValueError):
+        mq = 82
+    data["media_webp_quality"] = mq if mq in (75, 82, 90) else 82
+    data["media_keep_aspect"] = bool(data.get("media_keep_aspect", False))
     data["allow_user_design"] = bool(data.get("allow_user_design", False))
     data["user_custom_design"] = bool(data.get("user_custom_design", False))
     if not isinstance(data["state_overrides"], dict):

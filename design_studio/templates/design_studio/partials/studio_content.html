@@ -1445,6 +1445,41 @@
             </div>
         </div>
                 {% endif %}
+                {% if request.user.is_staff or request.user.is_superuser %}
+                {# Kompakte, wirksame Bild-Optimierungs-Steuerung & Mediathek-Zugang #}
+                <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-3" id="dsCardMedia">
+                    <div class="card-body py-3 px-3 px-md-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                        <input type="hidden" name="media_settings_present" value="1">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-images fs-5 text-primary"></i>
+                            <div>
+                                <div class="fw-bold small">{% trans "Mediathek & automatische WebP-Optimierung" %}</div>
+                                <div class="text-muted" style="font-size: 0.74rem;">
+                                    {{ media_total_count|default:0 }} {% trans "optimierte Bilder · EXIF-Drehung & passende Größenstufen beim Upload" %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <label class="small text-muted mb-0" for="dsMediaWebpQuality">{% trans "WebP-Qualität" %}</label>
+                                <select name="media_webp_quality" id="dsMediaWebpQuality" class="form-select form-select-sm w-auto">
+                                    <option value="75" {% if theme_studio.media_webp_quality == 75 %}selected{% endif %}>75 % (Kompakt)</option>
+                                    <option value="82" {% if not theme_studio.media_webp_quality or theme_studio.media_webp_quality == 82 %}selected{% endif %}>82 % (Standard)</option>
+                                    <option value="90" {% if theme_studio.media_webp_quality == 90 %}selected{% endif %}>90 % (Hoch)</option>
+                                </select>
+                            </div>
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" name="media_keep_aspect" id="dsMediaKeepAspect" {% if theme_studio.media_keep_aspect %}checked{% endif %}>
+                                <label class="form-check-label small" for="dsMediaKeepAspect">{% trans "Original-Format behalten (nicht beschneiden)" %}</label>
+                            </div>
+                            <a href="{% url 'design_studio:media_library' %}" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
+                                <i class="bi bi-grid me-1"></i>{% trans "Mediathek öffnen" %}
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
                 <div class="mb-3 d-flex justify-content-end gap-2">
                     <a href="{{ back_url|default:'/' }}" class="btn btn-outline-secondary rounded-pill px-4">
                         {% trans "Abbrechen" %}
@@ -1456,26 +1491,6 @@
             </form>
 
             {% if request.user.is_staff or request.user.is_superuser %}
-            {# Card 4: Bildformate & Medien-Standards (Separate Collapsible Card) #}
-            <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-3" id="dsCardMedia">
-                <div class="card-header border-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <span class="fw-bold"><i class="bi bi-images me-2 opacity-75"></i>{% trans "Bildformate & Medien-Standards (WebP, Presets & Responsive)" %}</span>
-                    <div class="d-flex align-items-center gap-2">
-                        <a href="{% url 'design_studio:media_library' %}" class="btn btn-sm ds-glass-btn rounded-pill px-3 fw-semibold">
-                            <i class="bi bi-grid me-1"></i>{% trans "Mediathek" %}
-                        </a>
-                        <button type="button" class="btn btn-sm ds-glass-btn rounded-pill px-3 fw-semibold" data-bs-toggle="collapse" data-bs-target="#dsCollapseMediaStandards" aria-expanded="false" aria-controls="dsCollapseMediaStandards">
-                            <i class="bi bi-chevron-down ds-collapse-chevron"></i>
-                        </button>
-                    </div>
-                </div>
-                <div id="dsCollapseMediaStandards" class="collapse">
-                    <div class="card-body">
-                        {% include "design_studio/partials/media_standards_section.html" with show_library_link=True %}
-                    </div>
-                </div>
-            </div>
-
             {# Theme JSON Import Modal #}
             <div class="modal fade" id="dsThemeImportModal" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered">
