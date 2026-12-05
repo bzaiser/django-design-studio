@@ -936,6 +936,29 @@ class DesignStudioPackageTests(TestCase):
         ):
             self.assertIn(expected, html)
 
+    def test_app_theme_palette_omitted_on_public_website(self):
+        from django.test import RequestFactory
+        from design_studio.context_processors import theme_context
+        from django.template.loader import render_to_string
+
+        rf = RequestFactory()
+        req_app = rf.get("/design-studio/")
+        req_app.user = self.user
+        ctx_app = theme_context(req_app)
+        self.assertTrue(ctx_app["theme_palette_json"])
+        self.assertFalse(ctx_app["ds_is_public_website"])
+        head_app = render_to_string("design_studio/includes/head.html", ctx_app, request=req_app)
+        self.assertIn("window.APP_THEME_PALETTE", head_app)
+
+        req_pub = rf.get("/")
+        req_pub.user = self.user
+        req_pub._ds_is_public_website = True
+        ctx_pub = theme_context(req_pub)
+        self.assertEqual(ctx_pub["theme_palette_json"], "")
+        self.assertTrue(ctx_pub["ds_is_public_website"])
+        head_pub = render_to_string("design_studio/includes/head.html", ctx_pub, request=req_pub)
+        self.assertNotIn("window.APP_THEME_PALETTE", head_pub)
+
 
 class MediaHandlingTests(TestCase):
     def setUp(self):

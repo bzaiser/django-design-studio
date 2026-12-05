@@ -154,17 +154,20 @@ def theme_context(request):
     from .branding import get_branding_context
     from .permissions import get_business_profile, is_npo_profile
 
+    is_public_website = bool(getattr(request, "_ds_is_public_website", False))
+
     return {
         **web_menu_ctx,
         "theme_studio": ts,
         "ds_branding": get_branding_context("print"),
         "ds_business_profile": get_business_profile(),
         "ds_is_npo_profile": is_npo_profile(),
+        "ds_is_public_website": is_public_website,
         "theme_palette": palette,
         "theme_state_overrides_json": json.dumps(ts.get("state_overrides", {})),
         "theme_ui_tokens_json": json.dumps(ts.get("ui_tokens", {"light": {}, "dark": {}})),
         "ds_ui_token_groups": UI_TOKEN_GROUPS,
-        "theme_palette_json": json.dumps({
+        "theme_palette_json": "" if is_public_website else json.dumps({
             "mood": palette["mood"],
             "is_dark": palette["is_dark"],
             "brutal": palette["brutal"],

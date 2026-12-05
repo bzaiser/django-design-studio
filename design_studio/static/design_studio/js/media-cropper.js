@@ -303,8 +303,161 @@
         if (oriSelect) oriSelect.addEventListener('change', function () { if (state.natW) updateViewportLayout(true); });
         if (keepAspectInput) keepAspectInput.addEventListener('change', function () { if (state.natW) updateViewportLayout(true); });
 
-        return { clear: clear, refresh: function () { if (state.natW) updateViewportLayout(true); } };
+        return {
+            clear: clear,
+            refresh: function () { if (state.natW) updateViewportLayout(true); },
+            getState: function () { return { imgEl: imgEl, natW: state.natW, natH: state.natH, cat: currentCat(), ori: currentOri(), keepAspect: isKeepAspect() }; }
+        };
     }
 
-    window.DSMediaCropper = { attach: attach };
+    function dataUrlToBlob(dataUrl) {
+        var parts = dataUrl.split(',');
+        var mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/webp';
+        var bin = atob(parts[1]);
+        var arr = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        return new Blob([arr], { type: mime });
+    }
+
+    function buildCroppedFile(cropperInst, cropBoxStr, origFile) {
+        if (!cropperInst || !origFile) return null;
+        var st = cropperInst.getState();
+        if (!st || !st.natW || !st.natH || st.keepAspect) return null;
+        var box = null;
+        try { box = cropBoxStr ? JSON.parse(cropBoxStr) : null; } catch (e) { box = null; }
+        if (!box || !box.w || !box.h) return null;
+
+        var sx = Math.max(0, Math.min(st.natW - 1, Math.round(box.x * st.natW)));
+        var sy = Math.max(0, Math.min(st.natH - 1, Math.round(box.y * st.natH)));
+        var sw = Math.max(1, Math.min(st.natW - sx, Math.round(box.w * st.natW)));
+        var sh = Math.max(1, Math.min(st.natH - sy, Math.round(box.h * st.natH)));
+
+        var maxDim = (st.cat === 'profile' && st.ori === 'square') ? 512 : 1600;
+        var scale = Math.min(1, maxDim / Math.max(sw, sh));
+        var dw = Math.max(1, Math.round(sw * scale));
+        var dh = Math.max(1, Math.round(sh * scale));
+
+        var canvas = document.createElement('canvas');
+        canvas.width = dw;
+        canvas.height = dh;
+        var ctx = canvas.getContext('2d');
+        if (!ctx) return null;
+        ctx.drawImage(st.imgEl, sx, sy, sw, sh, 0, 0, dw, dh);
+
+        var dataUrl = canvas.toDataURL('image/webp', 0.86);
+        var ext = 'webp';
+        if (dataUrl.indexOf('data:image/webp') !== 0) {
+            dataUrl = canvas.toDataURL('image/png');
+            ext = 'png';
+        }
+        var blob = dataUrlToBlob(dataUrl);
+        var baseName = (origFile.name || 'bild').replace(/\.[^.]+$/, '');
+        return new File([blob], baseName + '.' + ext, { type: blob.type, lastModified: Date.now() });
+    }
+
+    function attachInline(fileInput) {
+        if (!fileInput || fileInput.dataset.dsCropAttached === '1') return null;
+        fileInput.dataset.dsCropAttached = '1';
+
+        var spec = (fileInput.dataset.dsCrop || 'cards:landscape').trim();
+        var initKeep = (spec === 'keep');
+        var parts = initKeep ? ['cards', 'landscape'] : spec.split(':');
+        var initCat = parts[0] || 'cards';
+        var initOri = parts[1] || 'landscape';
+
+        var wrap = document.createElement('div');
+        wrap.className = 'mt-2 d-none';
+        var uid = 'dsc-' + Math.random().toString(36).slice(2, 7);
+        wrap.innerHTML =
+            '<div class="d-flex flex-wrap align-items-center gap-2 mb-2">' +
+            '  <select class="form-select form-select-sm w-auto" data-dsc-fmt>' +
+            '    <option value="profile:square">Profil / Avatar (1:1 rund)</option>' +
+            '    <option value="cards:square">Quadrat (1:1)</option>' +
+            '    <option value="cards:landscape">Karte / Quer (3:2)</option>' +
+            '    <option value="hero:landscape">Breit / Hero (16:9)</option>' +
+            '    <option value="cards:portrait">Hochformat (4:5)</option>' +
+            '  </select>' +
+            '  <div class="form-check form-switch mb-0">' +
+            '    <input class="form-check-input" type="checkbox" id="' + uid + '-keep" data-dsc-keep>' +
+            '    <label class="form-check-label small" for="' + uid + '-keep">Original behalten</label>' +
+            '  </div>' +
+            '</div>' +
+            '<input type="hidden" data-dsc-box>' +
+            '<div data-dsc-host class="d-none"></div>';
+        fileInput.insertAdjacentElement('afterend', wrap);
+
+        var fmtSel = wrap.querySelector('[data-dsc-fmt]');
+        var keepChk = wrap.querySelector('[data-dsc-keep]');
+        var boxInp = wrap.querySelector('[data-dsc-box]');
+        var hostEl = wrap.querySelector('[data-dsc-host]');
+        var catProxy = { value: initCat, addEventListener: function () {} };
+        var oriProxy = { value: initOri, addEventListener: function () {} };
+
+        var initFmtVal = initCat + ':' + initOri;
+        if (Array.prototype.some.call(fmtSel.options, function (o) { return o.value === initFmtVal; })) {
+            fmtSel.value = initFmtVal;
+        } else {
+            fmtSel.value = 'cards:landscape';
+        }
+        keepChk.checked = initKeep;
+
+        var inst = attach({
+            fileInput: fileInput,
+            catSelect: catProxy,
+            oriSelect: oriProxy,
+            keepAspectInput: keepChk,
+            hostEl: hostEl,
+            cropInput: boxInp
+        });
+
+        fmtSel.addEventListener('change', function () {
+            var p = (fmtSel.value || 'cards:landscape').split(':');
+            catProxy.value = p[0] || 'cards';
+            oriProxy.value = p[1] || 'landscape';
+            if (inst) inst.refresh();
+        });
+        keepChk.addEventListener('change', function () {
+            if (inst) inst.refresh();
+        });
+
+        fileInput.addEventListener('change', function () {
+            if (fileInput.dataset.dsCropUpdating === '1') return;
+            var hasFile = !!(fileInput.files && fileInput.files[0]);
+            wrap.classList.toggle('d-none', !hasFile);
+        });
+
+        var form = fileInput.closest('form');
+        if (form) {
+            form.addEventListener('submit', function () {
+                if (!fileInput.files || !fileInput.files[0] || !window.DataTransfer) return;
+                var cropped = buildCroppedFile(inst, boxInp.value, fileInput.files[0]);
+                if (!cropped) return;
+                try {
+                    var dt = new DataTransfer();
+                    dt.items.add(cropped);
+                    fileInput.dataset.dsCropUpdating = '1';
+                    fileInput.files = dt.files;
+                    setTimeout(function () { delete fileInput.dataset.dsCropUpdating; }, 0);
+                } catch (err) {}
+            });
+        }
+        return inst;
+    }
+
+    function autoAttachInputs(root) {
+        var scope = root || document;
+        var inputs = scope.querySelectorAll('input[type="file"][accept*="image"]');
+        inputs.forEach(function (inp) {
+            if (inp.multiple) return;
+            if (inp.id === 'dsMpUpFile' || inp.id === 'dsLibFile') return;
+            if (inp.dataset.noCrop === '1' || inp.dataset.dsCropAttached === '1') return;
+            attachInline(inp);
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        autoAttachInputs(document);
+    });
+
+    window.DSMediaCropper = { attach: attach, attachInline: attachInline, autoAttachInputs: autoAttachInputs };
 })();

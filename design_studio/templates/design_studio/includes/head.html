@@ -220,6 +220,6 @@
 <link rel="manifest" href="{% url 'design_studio:pwa_manifest' %}">
 <link rel="icon" type="image/svg+xml" href="{% url 'design_studio:pwa_icon_svg' %}">
 {% endif %}
-{% if theme_palette_json %}
+{% if theme_palette_json and not ds_is_public_website %}
 <script>window.APP_THEME_PALETTE = {{ theme_palette_json|safe }};</script>
 {% endif %}
