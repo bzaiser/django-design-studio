@@ -420,17 +420,31 @@ def resolve_user_menu(user, saved_menu_config=None):
                     cal_label = get_cal_profile_labels().get("menu_label") or cal_label
                 except Exception:
                     pass
-                optional_kit_items.append({
-                    "id": "calendar",
-                    "url_name": "cal_kit:calendar",
-                    "match_urls": ["calendar", "offering_list", "billing_overview", "event_billing"],
-                    "default_label": cal_label,
-                    "icon": "bi-calendar3",
-                    "zone": "main",
-                    "display": "icon_text",
-                    "visible": True,
-                    "order": 25,
-                })
+                optional_kit_items.extend([
+                    {
+                        "id": "calendar",
+                        "url_name": "cal_kit:calendar",
+                        "match_urls": ["calendar"],
+                        "default_label": cal_label,
+                        "icon": "bi-calendar3",
+                        "zone": "main",
+                        "display": "icon_text",
+                        "visible": True,
+                        "order": 25,
+                    },
+                    {
+                        "id": "programs",
+                        "url_name": "cal_kit:offering_list",
+                        "match_urls": ["offering_list", "offering_editor_new", "offering_editor_edit", "billing_overview", "event_billing"],
+                        "default_label": _("Kurse & Programm"),
+                        "icon": "bi-journal-richtext",
+                        "zone": "main",
+                        "display": "icon_text",
+                        "visible": True,
+                        "order": 26,
+                        "cal_program_access": True,
+                    },
+                ])
         except Exception:
             pass
         try:
@@ -541,6 +555,16 @@ def resolve_user_menu(user, saved_menu_config=None):
             continue
         if item.get("editorial_or_staff") and not is_editorial:
             continue
+        if item.get("cal_program_access"):
+            if not (user and getattr(user, "is_authenticated", False)):
+                continue
+            try:
+                from .permissions import user_has_role
+                if not (is_staff or user_has_role(user, "calendar_offerings", allow_when_no_groups=True) or user_has_role(user, "calendar_billing", allow_when_no_groups=True)):
+                    continue
+            except Exception:
+                if not is_staff:
+                    continue
         allowed_groups = item.get("allowed_groups")
         if allowed_groups and not is_superuser and not (user_group_names & set(allowed_groups)):
             continue
