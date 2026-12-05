@@ -959,6 +959,42 @@ class DesignStudioPackageTests(TestCase):
         head_pub = render_to_string("design_studio/includes/head.html", ctx_pub, request=req_pub)
         self.assertNotIn("window.APP_THEME_PALETTE", head_pub)
 
+    def test_kpi_url_overrides_and_kpi_card_attributes(self):
+        from django.template.loader import render_to_string
+        from django.test import RequestFactory
+        from design_studio.context_processors import theme_context
+
+        self.client.force_login(self.user)
+        resp = self.client.post(
+            "/design-studio/save/",
+            {
+                "kpi_ext_present": "1",
+                "kpi_click_navigation": "on",
+                "kpi_url_overrides_text": "cockpit.pages = /custom/pages/\nNews-Beiträge = tab:#news-section",
+            },
+        )
+        self.assertEqual(resp.status_code, 302)
+
+        rf = RequestFactory()
+        req = rf.get("/design-studio/")
+        req.user = self.user
+        ctx = theme_context(req)
+        self.assertEqual(
+            ctx["theme_studio"]["kpi_url_overrides"],
+            {"cockpit.pages": "/custom/pages/", "News-Beiträge": "tab:#news-section"},
+        )
+        attrs = render_to_string("design_studio/includes/body_attrs.html", ctx, request=req)
+        self.assertIn("data-kpi-overrides=", attrs)
+        self.assertIn("cockpit.pages", attrs)
+
+        card_html = render_to_string(
+            "design_studio/components/kpi_card.html",
+            {"kpi_id": "cockpit.pages", "title": "Seiten", "value": 9, "target_url": "/site/manage/"},
+        )
+        self.assertIn('data-kpi-id="cockpit.pages"', card_html)
+        self.assertIn('data-target-url="/site/manage/"', card_html)
+        self.assertIn("kpi-clickable", card_html)
+
 
 class MediaHandlingTests(TestCase):
     def setUp(self):

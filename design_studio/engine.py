@@ -1,3 +1,5 @@
+import json
+
 from django.utils.translation import gettext_lazy as _
 
 STATES = [
@@ -278,6 +280,7 @@ DEFAULT_SETTINGS = {
     "kpi_watermarks": True,
     "kpi_spotlight": True,
     "kpi_click_navigation": True,
+    "kpi_url_overrides": {},
     "menu_layout": "top",
     "menu_style": "auto",
     "menu_overflow_mode": "auto_more",
@@ -524,6 +527,17 @@ def normalize_settings(raw):
     data["user_custom_design"] = bool(data.get("user_custom_design", False))
     if not isinstance(data["state_overrides"], dict):
         data["state_overrides"] = {}
+    raw_kpi_ov = data.get("kpi_url_overrides")
+    clean_kpi_ov = {}
+    if isinstance(raw_kpi_ov, dict):
+        for k, v in raw_kpi_ov.items():
+            ks = str(k or "").strip()[:120]
+            vs = str(v or "").strip()[:300]
+            if ks and vs:
+                clean_kpi_ov[ks] = vs
+    data["kpi_url_overrides"] = clean_kpi_ov
+    data["kpi_url_overrides_json"] = json.dumps(clean_kpi_ov, ensure_ascii=False) if clean_kpi_ov else ""
+    data["kpi_url_overrides_text"] = "\n".join(f"{k} = {v}" for k, v in clean_kpi_ov.items())
 
     m = MOODS[data["mood"]]
     data["resolved_card_surface"] = m.get("surface", "tinted") if data["card_surface"] == "auto" else data["card_surface"]
@@ -874,6 +888,7 @@ def serialize_export_payload(settings_dict):
         "kpi_watermarks": norm["kpi_watermarks"],
         "kpi_spotlight": norm["kpi_spotlight"],
         "kpi_click_navigation": norm["kpi_click_navigation"],
+        "kpi_url_overrides": norm["kpi_url_overrides"],
         "font_family": norm["font_family"],
         "font_scale": norm["font_scale"],
         "ui_zoom": norm["ui_zoom"],

@@ -1,5 +1,6 @@
 <div class="kpi-size-{{ size|default:'sm' }}">
     <div class="card metric-card {% if hover_rows %}widget-expand-card {% endif %}{% if target_url or target_tab %}kpi-clickable {% endif %}h-100 p-3"
+         {% if kpi_id %}data-kpi-id="{{ kpi_id }}"{% endif %}
          {% if target_url %}data-target-url="{{ target_url }}"{% endif %}
          {% if target_tab %}data-target-tab="{{ target_tab }}"{% endif %}
          {% if target_url %}onclick="navigateDesignStudioKpiCard(event, '{{ target_url|escapejs }}');"{% endif %}

@@ -167,6 +167,17 @@ def save_studio_view(request):
             except Exception:
                 pass
         has_kpi = "kpi_ext_present" in request.POST
+        kpi_url_overrides = prev.get("kpi_url_overrides", {})
+        if "kpi_url_overrides_text" in request.POST:
+            kpi_url_overrides = {}
+            for line in request.POST.get("kpi_url_overrides_text", "").splitlines():
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                k, v = k.strip()[:120], v.strip()[:300]
+                if k and v:
+                    kpi_url_overrides[k] = v
         merged = {
             **prev,
             "c1": request.POST.get("gradient_start") or prev.get("c1", "#6610f2"),
@@ -187,6 +198,7 @@ def save_studio_view(request):
             "kpi_watermarks": (request.POST.get("kpi_watermarks") == "on") if has_kpi else prev.get("kpi_watermarks", True),
             "kpi_spotlight": (request.POST.get("kpi_spotlight") == "on") if has_kpi else prev.get("kpi_spotlight", True),
             "kpi_click_navigation": (request.POST.get("kpi_click_navigation") == "on") if has_kpi else prev.get("kpi_click_navigation", True),
+            "kpi_url_overrides": kpi_url_overrides,
             "menu_layout": request.POST.get("theme_menu_layout", prev.get("menu_layout", "top")),
             "menu_style": request.POST.get("theme_menu_style", prev.get("menu_style", "auto")),
             "font_family": request.POST.get("theme_font_family", prev.get("font_family", "auto")),

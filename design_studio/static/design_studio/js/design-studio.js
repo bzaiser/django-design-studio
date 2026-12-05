@@ -21,13 +21,33 @@
     function activateKpiTarget(card, targetUrl, targetTab) {
         if (!document.body || document.body.dataset.kpiClick === 'false') return;
         if (targetTab) {
+            var handledTab = false;
             var alpineRoot = card ? card.closest('[x-data]') : null;
             if (alpineRoot && alpineRoot._x_dataStack && alpineRoot._x_dataStack[0]) {
                 var data = alpineRoot._x_dataStack[0];
                 if (typeof data.setTab === 'function') {
                     data.setTab(targetTab);
+                    handledTab = true;
                 } else if ('activeTab' in data) {
                     data.activeTab = targetTab;
+                    handledTab = true;
+                }
+            }
+            if (!handledTab && targetTab.charAt(0) === '#') {
+                var bsTrigger = document.querySelector('[data-bs-toggle="tab"][data-bs-target="' + targetTab + '"], [data-bs-toggle="pill"][data-bs-target="' + targetTab + '"], a[data-bs-toggle="tab"][href="' + targetTab + '"], a[data-bs-toggle="pill"][href="' + targetTab + '"]');
+                if (bsTrigger) {
+                    if (window.bootstrap && window.bootstrap.Tab) {
+                        window.bootstrap.Tab.getOrCreateInstance(bsTrigger).show();
+                    } else {
+                        bsTrigger.click();
+                    }
+                    handledTab = true;
+                } else {
+                    var anchorEl = document.querySelector(targetTab);
+                    if (anchorEl && typeof anchorEl.scrollIntoView === 'function') {
+                        anchorEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        return;
+                    }
                 }
             }
             var scrollAnchor = document.querySelector('.folder-tabs-bar') ||
@@ -57,8 +77,18 @@
         window.location.href = targetUrl;
     };
 
+    function getKpiOverrides() {
+        if (!document.body || !document.body.dataset.kpiOverrides) return null;
+        try {
+            return JSON.parse(document.body.dataset.kpiOverrides);
+        } catch (e) {
+            return null;
+        }
+    }
+
     function enhanceKpiCards(root) {
         var scope = root || document;
+        var kpiOverrides = getKpiOverrides();
         scope.querySelectorAll('.metric-card').forEach(function (card) {
             if (!card.style.getPropertyValue('--card-accent')) {
                 var inlineStyle = card.getAttribute('style') || '';
@@ -86,6 +116,28 @@
             }
             var targetUrl = card.getAttribute('data-target-url');
             var targetTab = card.getAttribute('data-target-tab');
+            if (kpiOverrides) {
+                var kpiId = card.getAttribute('data-kpi-id') || '';
+                var titleEl = card.querySelector('.kpi-title');
+                var kpiTitle = titleEl ? titleEl.textContent.trim() : '';
+                var ov = (kpiId && kpiOverrides[kpiId]) || (kpiTitle && kpiOverrides[kpiTitle]) || '';
+                if (ov) {
+                    if (ov.indexOf('tab:') === 0) {
+                        targetTab = ov.slice(4).trim();
+                        targetUrl = '';
+                        card.setAttribute('data-target-tab', targetTab);
+                        card.removeAttribute('data-target-url');
+                        card.removeAttribute('onclick');
+                    } else {
+                        targetUrl = ov;
+                        targetTab = '';
+                        card.setAttribute('data-target-url', targetUrl);
+                        card.removeAttribute('data-target-tab');
+                        card.setAttribute('onclick', 'navigateDesignStudioKpiCard(event, ' + JSON.stringify(targetUrl) + ')');
+                    }
+                    card.classList.add('kpi-clickable');
+                }
+            }
             if (!targetTab) {
                 var alpineClick = card.getAttribute('@click') || card.getAttribute('x-on:click') || '';
                 var mTab = alpineClick.match(/setTab\(\s*['"]([^'"]+)['"]\s*\)/);
