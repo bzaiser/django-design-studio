@@ -60,9 +60,16 @@
                                 <div id="dsLibDropzone" class="border border-2 border-dashed rounded-3 p-3 text-center bg-body-tertiary" style="cursor: pointer;">
                                     <i class="bi bi-cloud-upload fs-3 text-primary d-block mb-1"></i>
                                     <div class="small fw-semibold">{% trans "Bild hierher ziehen oder klicken" %}</div>
-                                    <div class="text-muted" style="font-size: 0.75rem;">JPG, PNG oder WebP (max. 20 MB) → WebP {{ webp_quality }} %</div>
+                                    <div class="text-muted" style="font-size: 0.75rem;">JPG, PNG oder WebP (max. 20 MB) → Ausschnitt direkt wählbar</div>
                                     <input type="file" name="file" id="dsLibFile" accept="image/jpeg,image/png,image/webp" class="d-none" required>
                                     <div id="dsLibFileName" class="small text-primary fw-semibold mt-1 d-none"></div>
+                                </div>
+                                <input type="hidden" name="crop_box" id="dsLibCropBox">
+                                <div id="dsLibCropHost" class="d-none"></div>
+                                <input type="hidden" name="keep_aspect_present" value="1">
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input" type="checkbox" name="keep_aspect" value="1" id="dsLibKeepAspect" {% if theme_studio.media_keep_aspect %}checked{% endif %}>
+                                    <label class="form-check-label small" for="dsLibKeepAspect">{% trans "Original-Proportion behalten (nicht beschneiden)" %}</label>
                                 </div>
                                 <div class="row g-2">
                                     <div class="col-6">
@@ -205,6 +212,18 @@ document.addEventListener('DOMContentLoaded', function () {
                 fileLabel.textContent = fileInput.files[0].name;
                 fileLabel.classList.remove('d-none');
             }
+        });
+    }
+
+    if (window.DSMediaCropper && fileInput && document.getElementById('dsLibCropHost')) {
+        window.DSMediaCropper.attach({
+            fileInput: fileInput,
+            catSelect: document.getElementById('dsLibCat'),
+            oriSelect: document.getElementById('dsLibOri'),
+            keepAspectInput: document.getElementById('dsLibKeepAspect'),
+            dropzoneEl: dz,
+            hostEl: document.getElementById('dsLibCropHost'),
+            cropInput: document.getElementById('dsLibCropBox')
         });
     }
 

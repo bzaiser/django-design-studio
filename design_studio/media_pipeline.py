@@ -124,6 +124,32 @@ def _save_bytes(rel_path: str, data: bytes) -> tuple[str, str]:
     return saved_path, url
 
 
+def _apply_normalized_crop(img, crop_box: dict | None):
+    """Apply a validated normalized crop rectangle {x, y, w, h} in [0..1] to an EXIF-oriented Pillow image."""
+    if not isinstance(crop_box, dict):
+        return img
+    try:
+        x = float(crop_box.get("x", 0.0))
+        y = float(crop_box.get("y", 0.0))
+        w = float(crop_box.get("w", 1.0))
+        h = float(crop_box.get("h", 1.0))
+    except (TypeError, ValueError):
+        return img
+    if w <= 0.01 or h <= 0.01:
+        return img
+    x = max(0.0, min(0.99, x))
+    y = max(0.0, min(0.99, y))
+    w = max(0.01, min(1.0 - x, w))
+    h = max(0.01, min(1.0 - y, h))
+    x0 = max(0, min(img.width - 1, int(round(x * img.width))))
+    y0 = max(0, min(img.height - 1, int(round(y * img.height))))
+    x1 = max(x0 + 1, min(img.width, int(round((x + w) * img.width))))
+    y1 = max(y0 + 1, min(img.height, int(round((y + h) * img.height))))
+    if x0 == 0 and y0 == 0 and x1 == img.width and y1 == img.height:
+        return img
+    return img.crop((x0, y0, x1, y1))
+
+
 def process_and_store_media(
     uploaded_file,
     *,
@@ -133,6 +159,7 @@ def process_and_store_media(
     auto_portrait: bool = True,
     keep_aspect: bool | None = None,
     quality: int | None = None,
+    crop_box: dict | None = None,
     title: str = "",
     alt_text: str = "",
     tags: str = "",
@@ -180,6 +207,8 @@ def process_and_store_media(
     def_quality, def_keep_aspect = _resolve_global_media_defaults()
     eff_quality = int(quality) if quality in (75, 82, 90) else def_quality
     eff_keep_aspect = def_keep_aspect if keep_aspect is None else bool(keep_aspect)
+    if crop_box and not eff_keep_aspect:
+        img = _apply_normalized_crop(img, crop_box)
     asset_uuid = uuid.uuid4()
     short_id = asset_uuid.hex[:8]
     orig_name = os.path.basename(getattr(uploaded_file, "name", "") or "bild")[:180]

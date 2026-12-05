@@ -1142,6 +1142,42 @@ class MediaHandlingTests(TestCase):
                 self.assertIn("design_studio/media/img/img_", legacy_asset.file.name)
                 self.assertTrue(default_storage.exists(legacy_asset.file.name))
 
+    def test_upload_api_applies_normalized_crop_box(self):
+        import io
+        import json as _json
+        import tempfile
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.test import override_settings
+        from design_studio.models import MediaAsset
+
+        # Create 400x200 image: left half pure red, right half pure blue
+        img = Image.new("RGB", (400, 200), (220, 20, 20))
+        img.paste(Image.new("RGB", (200, 200), (20, 40, 230)), (200, 0))
+        buf = io.BytesIO()
+        img.save(buf, format="PNG")
+        raw = buf.getvalue()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with override_settings(MEDIA_ROOT=tmp, MEDIA_URL="/media/"):
+                resp = self.client.post(
+                    "/design-studio/api/media/upload/",
+                    {
+                        "file": SimpleUploadedFile("split.png", raw, content_type="image/png"),
+                        "category": "profile",
+                        "orientation": "square",
+                        "crop_box": _json.dumps({"x": 0.5, "y": 0.0, "w": 0.5, "h": 1.0}),
+                    },
+                )
+                self.assertEqual(resp.status_code, 201)
+                asset = MediaAsset.objects.get(pk=resp.json()["asset"]["id"])
+                self.assertEqual(asset.width, 200)
+                self.assertEqual(asset.height, 200)
+                with Image.open(asset.file.path) as out:
+                    r, g, b = out.convert("RGB").getpixel((100, 100))
+                self.assertGreater(b, 180)
+                self.assertLess(r, 80)
+
 
 if __name__ == "__main__":
     from django.test.runner import DiscoverRunner

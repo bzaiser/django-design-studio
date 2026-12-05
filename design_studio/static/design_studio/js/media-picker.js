@@ -228,6 +228,7 @@
             upAlt.value = '';
             upTags.value = '';
             showUpAlert('', false);
+            if (mpCropper) mpCropper.clear();
             updateSlotBadge();
 
             if (typeof bootstrap !== 'undefined') {
@@ -274,6 +275,19 @@
                     upFileName.textContent = upFile.files[0].name;
                     upFileName.classList.remove('d-none');
                 }
+            });
+        }
+
+        var mpCropper = null;
+        if (window.DSMediaCropper && upFile && document.getElementById('dsMpCropHost')) {
+            mpCropper = window.DSMediaCropper.attach({
+                fileInput: upFile,
+                catSelect: upCat,
+                oriSelect: upOri,
+                keepAspectInput: document.getElementById('dsMpUpKeepAspect'),
+                dropzoneEl: dropzone,
+                hostEl: document.getElementById('dsMpCropHost'),
+                cropInput: document.getElementById('dsMpCropBox')
             });
         }
 

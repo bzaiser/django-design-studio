@@ -979,6 +979,15 @@ def media_api_upload(request):
     keep_aspect = None
     if request.POST.get("keep_aspect_present") == "1" or "keep_aspect" in request.POST:
         keep_aspect = request.POST.get("keep_aspect") in ("1", "on", "true", "yes")
+    crop_box = None
+    raw_crop = (request.POST.get("crop_box") or "").strip()
+    if raw_crop:
+        try:
+            parsed_crop = json.loads(raw_crop)
+            if isinstance(parsed_crop, dict):
+                crop_box = parsed_crop
+        except (ValueError, TypeError):
+            crop_box = None
     title = (request.POST.get("title") or "").strip()
     alt_text = (request.POST.get("alt_text") or "").strip()
     tags = (request.POST.get("tags") or "").strip()
@@ -991,6 +1000,7 @@ def media_api_upload(request):
             max_tier=max_tier,
             auto_portrait=auto_portrait,
             keep_aspect=keep_aspect,
+            crop_box=crop_box,
             title=title,
             alt_text=alt_text,
             tags=tags,
