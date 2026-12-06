@@ -538,12 +538,24 @@
             }
             var moreMenu = moreLi.querySelector('.dropdown-menu');
 
+            Array.from(moreMenu.querySelectorAll(':scope > li[data-ds-moved-sub="1"]')).forEach(function (subLi) {
+                subLi.remove();
+            });
             Array.from(moreMenu.querySelectorAll(':scope > li[data-ds-moved="1"]')).forEach(function (moved) {
                 var a = moved.querySelector(':scope > a');
                 if (a) {
                     a.classList.remove('dropdown-item');
                     a.classList.add('nav-link');
+                    if (moved.dataset.dsHadBsToggle === '1') {
+                        a.classList.add('dropdown-toggle');
+                        a.setAttribute('data-bs-toggle', 'dropdown');
+                        a.setAttribute('role', 'button');
+                        a.setAttribute('aria-expanded', 'false');
+                        delete moved.dataset.dsHadBsToggle;
+                    }
                 }
+                var nestedUl = moved.querySelector(':scope > ul.dropdown-menu');
+                if (nestedUl) nestedUl.classList.remove('d-none');
                 moved.className = moved.dataset.dsOrigClass || 'nav-item';
                 delete moved.dataset.dsMoved;
                 nav.insertBefore(moved, moreLi);
@@ -585,11 +597,32 @@
                 li.dataset.dsMoved = '1';
                 li.className = '';
                 var link = li.querySelector(':scope > a');
+                var parentHref = link ? (link.getAttribute('href') || '') : '';
                 if (link) {
+                    if (link.getAttribute('data-bs-toggle') === 'dropdown') {
+                        li.dataset.dsHadBsToggle = '1';
+                        link.removeAttribute('data-bs-toggle');
+                        link.removeAttribute('role');
+                        link.removeAttribute('aria-expanded');
+                    }
                     link.classList.remove('nav-link', 'dropdown-toggle');
                     link.classList.add('dropdown-item');
                 }
+                var nestedUl = li.querySelector(':scope > ul.dropdown-menu');
+                if (nestedUl) nestedUl.classList.add('d-none');
                 moreMenu.appendChild(li);
+                if (nestedUl) {
+                    Array.from(nestedUl.querySelectorAll('a.dropdown-item')).forEach(function (subA) {
+                        var subHref = subA.getAttribute('href') || '';
+                        if (subHref && subHref === parentHref) return;
+                        var subLi = document.createElement('li');
+                        subLi.dataset.dsMovedSub = '1';
+                        var clonedA = subA.cloneNode(true);
+                        clonedA.classList.add('ps-4', 'small');
+                        subLi.appendChild(clonedA);
+                        moreMenu.appendChild(subLi);
+                    });
+                }
             }
         });
     }
