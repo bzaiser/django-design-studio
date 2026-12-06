@@ -267,6 +267,14 @@ APP_PRESETS = {
 DEFAULT_SETTINGS = {
     "c1": "#6610f2",
     "c2": "#0d6efd",
+    "c3": "#ec4899",
+    "gradient_use_c3": False,
+    "gradient_type": "linear",
+    "gradient_space": "oklch",
+    "gradient_hue_mode": "shorter",
+    "gradient_angle": 135,
+    "gradient_radial_shape": "circle at center",
+    "gradient_mid_pos": 50,
     "mood": "modern",
     "bg_mode": "auto",
     "day_bg_mode": "light",
@@ -452,6 +460,63 @@ def get_contrast_text(hex_str):
     return "#1e293b" if yiq >= 175 else "#ffffff"
 
 
+VALID_GRADIENT_TYPES = ("linear", "radial", "conic")
+VALID_GRADIENT_SPACES = ("oklch", "oklab", "srgb")
+VALID_GRADIENT_HUE_MODES = ("shorter", "longer")
+VALID_GRADIENT_RADIAL_SHAPES = (
+    "circle at center",
+    "ellipse at center",
+    "circle at top left",
+    "circle at top right",
+    "circle at bottom left",
+    "circle at bottom right",
+)
+
+
+def _clamp_grad_int(val, lo, hi, default):
+    try:
+        return max(lo, min(hi, int(val)))
+    except (TypeError, ValueError):
+        return default
+
+
+def build_gradient_css(data: dict) -> str:
+    c1 = (_clean_hex(data.get("c1")) or "#6610f2").lower()
+    c2 = (_clean_hex(data.get("c2")) or "#0d6efd").lower()
+    use_c3 = bool(data.get("gradient_use_c3", False))
+    c3 = (_clean_hex(data.get("c3")) or "#ec4899").lower()
+    gtype = data.get("gradient_type") if data.get("gradient_type") in VALID_GRADIENT_TYPES else "linear"
+    space = data.get("gradient_space") if data.get("gradient_space") in VALID_GRADIENT_SPACES else "oklch"
+    hue_mode = data.get("gradient_hue_mode") if data.get("gradient_hue_mode") in VALID_GRADIENT_HUE_MODES else "shorter"
+    angle = _clamp_grad_int(data.get("gradient_angle"), 0, 360, 135)
+    shape = (
+        data.get("gradient_radial_shape")
+        if data.get("gradient_radial_shape") in VALID_GRADIENT_RADIAL_SHAPES
+        else "circle at center"
+    )
+    mid_pos = _clamp_grad_int(data.get("gradient_mid_pos"), 10, 90, 50)
+
+    if gtype == "radial":
+        direction = shape
+    elif gtype == "conic":
+        direction = f"from {angle}deg"
+    else:
+        direction = f"{angle}deg"
+
+    if space == "srgb":
+        space_part = ""
+    elif space == "oklch" and hue_mode == "longer":
+        space_part = " in oklch longer hue"
+    else:
+        space_part = f" in {space}"
+
+    if use_c3:
+        stops = f"{c1} 0%, {c3} {mid_pos}%, {c2} 100%"
+    else:
+        stops = f"{c1} 0%, {c2} 100%"
+    return f"{gtype}-gradient({direction}{space_part}, {stops})"
+
+
 def normalize_settings(raw):
     data = dict(DEFAULT_SETTINGS)
     if isinstance(raw, dict):
@@ -549,8 +614,20 @@ def normalize_settings(raw):
     )
     data["resolved_font_family"] = m.get("font", "sans") if data["font_family"] == "auto" else data["font_family"]
     data["resolved_font_scale"] = m.get("scale", "normal") if data["font_scale"] == "auto" else data["font_scale"]
-    for bkey in ("sync_cards_and_charts", "kpi_sparklines", "kpi_progress_bars", "kpi_watermarks", "kpi_spotlight", "kpi_click_navigation"):
+    for bkey in ("sync_cards_and_charts", "kpi_sparklines", "kpi_progress_bars", "kpi_watermarks", "kpi_spotlight", "kpi_click_navigation", "gradient_use_c3"):
         data[bkey] = bool(data[bkey])
+    data["c3"] = _clean_hex(data.get("c3")) or "#ec4899"
+    if data.get("gradient_type") not in VALID_GRADIENT_TYPES:
+        data["gradient_type"] = "linear"
+    if data.get("gradient_space") not in VALID_GRADIENT_SPACES:
+        data["gradient_space"] = "oklch"
+    if data.get("gradient_hue_mode") not in VALID_GRADIENT_HUE_MODES:
+        data["gradient_hue_mode"] = "shorter"
+    data["gradient_angle"] = _clamp_int(data.get("gradient_angle"), 0, 360, 135)
+    if data.get("gradient_radial_shape") not in VALID_GRADIENT_RADIAL_SHAPES:
+        data["gradient_radial_shape"] = "circle at center"
+    data["gradient_mid_pos"] = _clamp_int(data.get("gradient_mid_pos"), 10, 90, 50)
+    data["gradient_css"] = build_gradient_css(data)
     return data
 
 
@@ -873,6 +950,14 @@ def serialize_export_payload(settings_dict):
         "version": 2,
         "c1": norm["c1"],
         "c2": norm["c2"],
+        "c3": norm["c3"],
+        "gradient_use_c3": norm["gradient_use_c3"],
+        "gradient_type": norm["gradient_type"],
+        "gradient_space": norm["gradient_space"],
+        "gradient_hue_mode": norm["gradient_hue_mode"],
+        "gradient_angle": norm["gradient_angle"],
+        "gradient_radial_shape": norm["gradient_radial_shape"],
+        "gradient_mid_pos": norm["gradient_mid_pos"],
         "mood": norm["mood"],
         "bg_mode": norm["bg_mode"],
         "day_bg_mode": norm["day_bg_mode"],

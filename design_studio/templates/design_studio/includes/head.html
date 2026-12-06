@@ -10,7 +10,7 @@
         {% endfor %}
         {% endif %}
         --ds-btn-primary-bg: {% if theme_palette and theme_palette.ui_tokens %}{{ theme_palette.ui_tokens.btn_primary_bg }}{% else %}{{ theme_palette.primary_color|default:"#0d6efd" }}{% endif %};
-        --ds-btn-primary-fill: {% if theme_palette and theme_palette.ui_tokens and theme_palette.ui_tokens.btn_primary_style == 'solid' %}{{ theme_palette.ui_tokens.btn_primary_bg }}{% else %}linear-gradient(135deg, {{ theme_palette.c1|default:"#6610f2" }} 0%, {{ theme_palette.c2|default:"#0d6efd" }} 100%){% endif %};
+        --ds-btn-primary-fill: {% if theme_palette and theme_palette.ui_tokens and theme_palette.ui_tokens.btn_primary_style == 'solid' %}{{ theme_palette.ui_tokens.btn_primary_bg }}{% else %}{{ theme_studio.gradient_css|default:"linear-gradient(135deg in oklch, #6610f2 0%, #0d6efd 100%)" }}{% endif %};
         --ds-btn-primary-text: {% if theme_palette and theme_palette.ui_tokens %}{{ theme_palette.ui_tokens.btn_primary_text }}{% else %}{{ theme_palette.btn_primary_text_color|default:"#ffffff" }}{% endif %};
         --ds-btn-primary-hover-bg: {% if theme_palette and theme_palette.ui_tokens %}{{ theme_palette.ui_tokens.btn_primary_hover_bg }}{% else %}{{ theme_palette.primary_color|default:"#0b5ed7" }}{% endif %};
         --ds-btn-secondary-text: {% if theme_palette and theme_palette.ui_tokens %}{{ theme_palette.ui_tokens.btn_secondary_text }}{% else %}{{ theme_palette.text_color|default:"#212529" }}{% endif %};
@@ -51,7 +51,7 @@
         --app-card-bg: {% if theme_palette and theme_palette.ui_tokens %}{{ theme_palette.ui_tokens.card_bg }}{% else %}{{ theme_palette.background_color|default:"#ffffff" }}{% endif %};
         --app-card-color: var(--bs-body-color);
         --app-sidebar-bg: {{ theme_palette.sidebar_bg_color|default:"#f8f9fa" }};
-        --app-gradient: linear-gradient(135deg, {{ theme_palette.c1|default:"#6610f2" }} 0%, {{ theme_palette.c2|default:"#0d6efd" }} 100%);
+        --app-gradient: {{ theme_studio.gradient_css|default:"linear-gradient(135deg in oklch, #6610f2 0%, #0d6efd 100%)" }};
         --app-preview-gradient: var(--app-gradient);
         --app-table-header-bg: {% if theme_palette and theme_palette.ui_tokens %}{{ theme_palette.ui_tokens.table_header_bg }}{% else %}{{ theme_palette.table_header_bg_color|default:"#0d6efd" }}{% endif %};
         --app-table-header-text: {% if theme_palette and theme_palette.ui_tokens %}{{ theme_palette.ui_tokens.table_header_text }}{% else %}{{ theme_palette.table_header_text_color|default:"#ffffff" }}{% endif %};

@@ -182,6 +182,14 @@ def save_studio_view(request):
             **prev,
             "c1": request.POST.get("gradient_start") or prev.get("c1", "#6610f2"),
             "c2": request.POST.get("gradient_end") or prev.get("c2", "#0d6efd"),
+            "c3": request.POST.get("gradient_mid") or prev.get("c3", "#ec4899"),
+            "gradient_use_c3": (request.POST.get("gradient_use_c3") == "on") if "gradient_cfg_present" in request.POST else prev.get("gradient_use_c3", False),
+            "gradient_type": request.POST.get("gradient_type", prev.get("gradient_type", "linear")),
+            "gradient_space": request.POST.get("gradient_space", prev.get("gradient_space", "oklch")),
+            "gradient_hue_mode": request.POST.get("gradient_hue_mode", prev.get("gradient_hue_mode", "shorter")),
+            "gradient_angle": request.POST.get("gradient_angle", prev.get("gradient_angle", 135)),
+            "gradient_radial_shape": request.POST.get("gradient_radial_shape", prev.get("gradient_radial_shape", "circle at center")),
+            "gradient_mid_pos": request.POST.get("gradient_mid_pos", prev.get("gradient_mid_pos", 50)),
             "mood": request.POST.get("theme_mood", prev.get("mood", "modern")),
             "bg_mode": bg_mode,
             "day_bg_mode": bg_mode if bg_mode != "dark" else prev.get("day_bg_mode", "light"),
@@ -564,13 +572,14 @@ def admin_theme_css_view(request):
     radius = "0px" if brutal else "14px"
     btn_radius = "0px" if brutal else "999px"
     quiet = "#94a3b8" if is_dark else "#64748b"
+    grad_css = ts.get("gradient_css") or f"linear-gradient(135deg in oklch, {c1} 0%, {c2} 100%)"
 
     css = f"""/* Design Studio dynamic CSS variables for Django Admin */
 :root,
 html[data-theme="light"],
 html[data-theme="dark"] {{
     --app-primary: {primary};
-    --app-gradient: linear-gradient(135deg, {c1} 0%, {c2} 100%);
+    --app-gradient: {grad_css};
     --primary: {primary};
     --secondary: {c1};
     --accent: #ffffff;

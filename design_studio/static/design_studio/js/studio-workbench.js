@@ -329,7 +329,51 @@
 
             var root = document.documentElement;
             root.setAttribute('data-bs-theme', isDark ? 'dark' : 'light');
-            var gradCss = 'linear-gradient(135deg, ' + gStart + ' 0%, ' + gEnd + ' 100%)';
+            var gradCss = (function () {
+                var gTypeEl = document.getElementById('dsGradType');
+                var gSpaceEl = document.getElementById('dsGradSpace');
+                var gHueEl = document.getElementById('dsGradHueMode');
+                var gAngleEl = document.getElementById('dsGradAngle');
+                var gShapeEl = document.getElementById('dsGradRadialShape');
+                var gUseC3El = document.getElementById('dsGradUseC3');
+                var gC3El = document.getElementById('dsC3');
+                var gMidPosEl = document.getElementById('dsGradMidPos');
+
+                var gType = gTypeEl ? gTypeEl.value : 'linear';
+                var gSpace = gSpaceEl ? gSpaceEl.value : 'oklch';
+                var gHue = gHueEl ? gHueEl.value : 'shorter';
+                var gAngle = gAngleEl ? parseInt(gAngleEl.value || '135', 10) : 135;
+                var gShape = gShapeEl ? gShapeEl.value : 'circle at center';
+                var useC3 = !!(gUseC3El && gUseC3El.checked);
+                var gMid = (gC3El && gC3El.value) ? gC3El.value : '#ec4899';
+                var midPos = gMidPosEl ? parseInt(gMidPosEl.value || '50', 10) : 50;
+
+                var angVal = document.getElementById('dsGradAngleVal');
+                if (angVal) angVal.textContent = gAngle + '°';
+                var midVal = document.getElementById('dsGradMidPosVal');
+                if (midVal) midVal.textContent = midPos + '%';
+                var angWrap = document.getElementById('dsGradAngleWrap');
+                if (angWrap) angWrap.style.display = (gType === 'radial') ? 'none' : '';
+                var radWrap = document.getElementById('dsGradRadialWrap');
+                if (radWrap) radWrap.style.display = (gType === 'radial') ? '' : 'none';
+                var hueWrap = document.getElementById('dsGradHueWrap');
+                if (hueWrap) hueWrap.style.display = (gSpace === 'oklch') ? '' : 'none';
+                var c3Ctrl = document.getElementById('dsGradC3Controls');
+                if (c3Ctrl) {
+                    c3Ctrl.style.opacity = useC3 ? '1' : '0.4';
+                    c3Ctrl.style.pointerEvents = useC3 ? 'auto' : 'none';
+                }
+
+                var dir = gType === 'radial' ? gShape : (gType === 'conic' ? ('from ' + gAngle + 'deg') : (gAngle + 'deg'));
+                var sp = gSpace === 'srgb' ? '' : (gSpace === 'oklch' && gHue === 'longer' ? ' in oklch longer hue' : (' in ' + gSpace));
+                var stops = useC3 ? (gStart + ' 0%, ' + gMid + ' ' + midPos + '%, ' + gEnd + ' 100%') : (gStart + ' 0%, ' + gEnd + ' 100%');
+                var css = gType + '-gradient(' + dir + sp + ', ' + stops + ')';
+                var barEl = document.getElementById('dsGradPreviewBar');
+                if (barEl) barEl.style.background = css;
+                var outEl = document.getElementById('dsGradCssOut');
+                if (outEl) outEl.textContent = css;
+                return css;
+            })();
 
             root.style.setProperty('--bs-primary', primary);
             root.style.setProperty('--bs-primary-rgb', hexToRgbCsv(primary));
@@ -606,13 +650,46 @@
         }
 
         // Bind Basis & Erweitert controls
-        ['dsC1', 'dsC2', 'dsMood', 'dsBgMode', 'dsBgCustom', 'dsCardSurface', 'dsBgSvg', 'dsFontFamily', 'dsFontScale', 'dsUiZoom', 'dsGlassAlpha', 'dsGlassBlur', 'dsBgStrength', 'dsSpark', 'dsProg', 'dsWater', 'dsSpot', 'dsClick', 'dsMenuLayout', 'dsMenuStyle'].forEach(function (id) {
+        ['dsC1', 'dsC2', 'dsC3', 'dsGradType', 'dsGradSpace', 'dsGradHueMode', 'dsGradAngle', 'dsGradRadialShape', 'dsGradUseC3', 'dsGradMidPos', 'dsMood', 'dsBgMode', 'dsBgCustom', 'dsCardSurface', 'dsBgSvg', 'dsFontFamily', 'dsFontScale', 'dsUiZoom', 'dsGlassAlpha', 'dsGlassBlur', 'dsBgStrength', 'dsSpark', 'dsProg', 'dsWater', 'dsSpot', 'dsClick', 'dsMenuLayout', 'dsMenuStyle'].forEach(function (id) {
             var el = document.getElementById(id);
             if (el) {
                 el.addEventListener('input', applyDsLivePreview);
                 el.addEventListener('change', applyDsLivePreview);
             }
         });
+
+        var swapBtn = document.getElementById('dsGradSwapBtn');
+        if (swapBtn) {
+            swapBtn.addEventListener('click', function () {
+                var c1El = document.getElementById('dsC1');
+                var c2El = document.getElementById('dsC2');
+                if (!c1El || !c2El) return;
+                var tmp = c1El.value;
+                c1El.value = c2El.value;
+                c2El.value = tmp;
+                applyDsLivePreview();
+            });
+        }
+        document.querySelectorAll('.ds-grad-angle-preset').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var angEl = document.getElementById('dsGradAngle');
+                if (!angEl) return;
+                angEl.value = btn.dataset.angle || '135';
+                applyDsLivePreview();
+            });
+        });
+        var copyGradBtn = document.getElementById('dsGradCopyBtn');
+        if (copyGradBtn) {
+            copyGradBtn.addEventListener('click', function () {
+                var outEl = document.getElementById('dsGradCssOut');
+                if (!outEl || !navigator.clipboard) return;
+                navigator.clipboard.writeText('background: ' + outEl.textContent + ';').then(function () {
+                    var orig = copyGradBtn.innerHTML;
+                    copyGradBtn.innerHTML = '<i class="bi bi-check2 text-success"></i>';
+                    setTimeout(function () { copyGradBtn.innerHTML = orig; }, 1400);
+                });
+            });
+        }
 
         // Bind Token Inspector controls (auto-pin on change!)
         document.querySelectorAll('.ds-token-input').forEach(function (inp) {

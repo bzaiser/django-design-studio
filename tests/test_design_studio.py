@@ -995,6 +995,69 @@ class DesignStudioPackageTests(TestCase):
         self.assertIn('data-target-url="/site/manage/"', card_html)
         self.assertIn("kpi-clickable", card_html)
 
+    def test_oklch_gradient_configurator_2_and_3_colors_linear_radial_conic(self):
+        from django.template.loader import render_to_string
+        from django.test import RequestFactory
+        from design_studio.context_processors import theme_context
+        from design_studio.engine import build_gradient_css, parse_import_payload
+
+        # 1. Pure engine unit checks
+        self.assertEqual(
+            build_gradient_css({"c1": "#112233", "c2": "#445566", "gradient_type": "linear", "gradient_space": "oklch", "gradient_angle": 90}),
+            "linear-gradient(90deg in oklch, #112233 0%, #445566 100%)",
+        )
+        self.assertEqual(
+            build_gradient_css({
+                "c1": "#112233", "c2": "#445566", "c3": "#ff00aa", "gradient_use_c3": True,
+                "gradient_mid_pos": 35, "gradient_type": "radial", "gradient_radial_shape": "circle at top left",
+                "gradient_space": "oklch", "gradient_hue_mode": "longer",
+            }),
+            "radial-gradient(circle at top left in oklch longer hue, #112233 0%, #ff00aa 35%, #445566 100%)",
+        )
+        self.assertEqual(
+            build_gradient_css({"c1": "#112233", "c2": "#445566", "gradient_type": "conic", "gradient_angle": 180, "gradient_space": "srgb"}),
+            "conic-gradient(from 180deg, #112233 0%, #445566 100%)",
+        )
+
+        # 2. Save via studio POST and verify head.html + admin-theme.css + export/import
+        self.client.force_login(self.user)
+        resp = self.client.post(
+            "/design-studio/save/",
+            {
+                "gradient_start": "#3b82f6",
+                "gradient_end": "#f59e0b",
+                "gradient_mid": "#ec4899",
+                "gradient_cfg_present": "1",
+                "gradient_use_c3": "on",
+                "gradient_type": "linear",
+                "gradient_space": "oklch",
+                "gradient_hue_mode": "shorter",
+                "gradient_angle": "120",
+                "gradient_mid_pos": "40",
+            },
+        )
+        self.assertEqual(resp.status_code, 302)
+        expected_grad = "linear-gradient(120deg in oklch, #3b82f6 0%, #ec4899 40%, #f59e0b 100%)"
+
+        rf = RequestFactory()
+        req = rf.get("/design-studio/")
+        req.user = self.user
+        ctx = theme_context(req)
+        self.assertEqual(ctx["theme_studio"]["gradient_css"], expected_grad)
+
+        head_html = render_to_string("design_studio/includes/head.html", ctx, request=req)
+        self.assertIn(expected_grad, head_html)
+
+        from django.urls import reverse
+        admin_css = self.client.get(reverse("design_studio:admin_css"))
+        self.assertEqual(admin_css.status_code, 200)
+        self.assertIn(expected_grad, admin_css.content.decode("utf-8"))
+
+        exported = parse_import_payload(ctx["theme_studio"])
+        self.assertEqual(exported["gradient_space"], "oklch")
+        self.assertTrue(exported["gradient_use_c3"])
+        self.assertEqual(exported["gradient_mid_pos"], 40)
+
 
 class MediaHandlingTests(TestCase):
     def setUp(self):
