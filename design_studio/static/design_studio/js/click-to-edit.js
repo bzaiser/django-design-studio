@@ -173,6 +173,18 @@
         });
 
         // Two-way mirror bindings (e.g. inspector <-> canvas)
+        function readBindValue(el) {
+            if (!el) return '';
+            if (el.type === 'checkbox') return el.checked;
+            if (el.tagName === 'SELECT') {
+                if (!el.value) return '';
+                var opt = el.options[el.selectedIndex];
+                if (opt && opt.dataset.cteLabel !== undefined) return opt.dataset.cteLabel;
+                if (el.dataset.cteBindText === '1' && opt) return opt.textContent.trim();
+            }
+            return el.value;
+        }
+
         function syncMirrors(bindKey, val) {
             if (!bindKey) return;
             shell.querySelectorAll('[data-cte-mirror="' + bindKey + '"]').forEach(function (el) {
@@ -180,29 +192,29 @@
                     if (el.value !== val) el.value = val;
                 } else {
                     el.textContent = val || el.dataset.ctePlaceholder || '';
+                    if (el.dataset.cteHideEmpty === '1') {
+                        el.classList.toggle('d-none', !val);
+                    }
                 }
+            });
+            shell.querySelectorAll('[data-cte-mirror-prefix="' + bindKey + '"]').forEach(function (el) {
+                el.classList.toggle('d-none', !val);
             });
         }
 
         // Track inspector changes
         var inspector = shell.querySelector('[data-cte-inspector]');
         if (inspector) {
-            inspector.addEventListener('input', function (e) {
+            function handleInspectorEvent(e) {
                 var t = e.target;
                 if (t && t.name) state.fields[t.name] = t.type === 'checkbox' ? t.checked : t.value;
                 setDirty(true);
                 if (t && t.dataset.cteBind) {
-                    syncMirrors(t.dataset.cteBind, t.type === 'checkbox' ? t.checked : t.value);
+                    syncMirrors(t.dataset.cteBind, readBindValue(t));
                 }
-            });
-            inspector.addEventListener('change', function (e) {
-                var t = e.target;
-                if (t && t.name) state.fields[t.name] = t.type === 'checkbox' ? t.checked : t.value;
-                setDirty(true);
-                if (t && t.dataset.cteBind) {
-                    syncMirrors(t.dataset.cteBind, t.type === 'checkbox' ? t.checked : t.value);
-                }
-            });
+            }
+            inspector.addEventListener('input', handleInspectorEvent);
+            inspector.addEventListener('change', handleInspectorEvent);
         }
 
         // Card size switcher (XS / S / M / L / XL) + WebP tier hint
