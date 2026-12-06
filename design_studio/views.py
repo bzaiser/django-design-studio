@@ -782,10 +782,37 @@ def serve_genre_bg_view(request, genre_key: str):
     return resp
 
 
+def get_branding_editor_context():
+    from .branding import get_branding_context, merge_channels_config
+    from .models import BrandingProfile
+
+    bp = BrandingProfile.get_solo()
+    person_options = []
+    try:
+        from django.apps import apps
+        if apps.is_installed("domain_kit"):
+            Person = apps.get_model("domain_kit", "Person")
+            for p in Person.objects.prefetch_related("roles").order_by("last_name", "first_name"):
+                role_names = ", ".join(r.name for r in p.roles.all())
+                person_options.append({
+                    "ref": f"person:{p.id}",
+                    "label": f"{p.full_name} ({role_names})" if role_names else p.full_name,
+                })
+    except Exception:
+        pass
+    return {
+        "bp": bp,
+        "channels": merge_channels_config(bp.channels_config_json),
+        "person_options": person_options,
+        "branding_preview": get_branding_context("pdf"),
+    }
+
+
 @login_required
 def branding_view(request):
     from django.contrib import messages
-    from .branding import DEFAULT_CHANNELS, get_branding_context, merge_channels_config
+    from django.utils.http import url_has_allowed_host_and_scheme
+    from .branding import DEFAULT_CHANNELS
     from .models import BrandingProfile
 
     if not (getattr(request.user, "is_staff", False) or getattr(request.user, "is_superuser", False)):
@@ -819,29 +846,12 @@ def branding_view(request):
         bp.channels_config_json = ch_cfg
         bp.save()
         messages.success(request, "Branding & Kanal-Einstellungen gespeichert.")
+        next_url = (request.POST.get("next") or "").strip()
+        if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+            return redirect(next_url)
         return redirect("design_studio:branding")
 
-    person_options = []
-    try:
-        from django.apps import apps
-        if apps.is_installed("domain_kit"):
-            Person = apps.get_model("domain_kit", "Person")
-            for p in Person.objects.prefetch_related("roles").order_by("last_name", "first_name"):
-                role_names = ", ".join(r.name for r in p.roles.all())
-                person_options.append({
-                    "ref": f"person:{p.id}",
-                    "label": f"{p.full_name} ({role_names})" if role_names else p.full_name,
-                })
-    except Exception:
-        pass
-
-    channels = merge_channels_config(bp.channels_config_json)
-    return render(request, "design_studio/branding.html", {
-        "bp": bp,
-        "channels": channels,
-        "person_options": person_options,
-        "branding_preview": get_branding_context("pdf"),
-    })
+    return render(request, "design_studio/branding.html", get_branding_editor_context())
 
 
 @login_required

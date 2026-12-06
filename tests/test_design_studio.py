@@ -1058,6 +1058,18 @@ class DesignStudioPackageTests(TestCase):
         self.assertTrue(exported["gradient_use_c3"])
         self.assertEqual(exported["gradient_mid_pos"], 40)
 
+    def test_branding_partial_and_next_redirect(self):
+        self.client.force_login(self.user)
+        r_get = self.client.get("/design-studio/branding/")
+        self.assertEqual(r_get.status_code, 200)
+        self.assertContains(r_get, 'action="/design-studio/branding/"')
+        r_post = self.client.post(
+            "/design-studio/branding/",
+            {"org_name": "Test Verein", "next": "/accounts/profile/?tab=branding"},
+        )
+        self.assertEqual(r_post.status_code, 302)
+        self.assertEqual(r_post["Location"], "/accounts/profile/?tab=branding")
+
 
 class MediaHandlingTests(TestCase):
     def setUp(self):
