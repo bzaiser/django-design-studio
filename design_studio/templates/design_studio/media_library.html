@@ -152,7 +152,16 @@
                             <div class="text-muted text-truncate" style="font-size: 0.7rem;"><i class="bi bi-tags me-1"></i>{{ asset.tags }}</div>
                             {% endif %}
                             <div class="d-flex justify-content-between align-items-center pt-1 mt-auto border-top">
-                                <a href="{{ asset.url }}" target="_blank" class="btn btn-xs btn-outline-secondary py-0 px-2 rounded-pill" style="font-size: 0.72rem;"><i class="bi bi-box-arrow-up-right"></i></a>
+                                <div class="d-flex gap-1">
+                                    <a href="{{ asset.url }}" target="_blank" class="btn btn-xs btn-outline-secondary py-0 px-2 rounded-pill" style="font-size: 0.72rem;" title="Öffnen"><i class="bi bi-box-arrow-up-right"></i></a>
+                                    <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2 rounded-pill ds-lib-edit-btn"
+                                            data-update-url="{% url 'design_studio:media_api_update' asset.id %}"
+                                            data-id="{{ asset.id }}"
+                                            data-title="{{ asset.title }}"
+                                            data-alt="{{ asset.alt_text }}"
+                                            data-tags="{{ asset.tags }}"
+                                            style="font-size: 0.72rem;" title="Titel &amp; Dateiname bearbeiten"><i class="bi bi-pencil"></i></button>
+                                </div>
                                 <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2 rounded-pill ds-lib-delete-btn" data-delete-url="{% url 'design_studio:media_api_delete' asset.id %}" data-id="{{ asset.id }}" style="font-size: 0.72rem;"><i class="bi bi-trash"></i></button>
                             </div>
                         </div>
@@ -173,6 +182,40 @@
         <div class="tab-pane fade" id="tabStandards" role="tabpanel">
             {% include "design_studio/partials/media_standards_section.html" with show_library_link=False %}
         </div>
+    </div>
+</div>
+
+<div class="modal fade" id="dsLibEditModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form id="dsLibEditForm" class="modal-content">
+            <div class="modal-header py-2">
+                <h6 class="modal-title fw-bold"><i class="bi bi-pencil me-1 text-primary"></i>Bild bearbeiten &amp; umbenennen</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body d-flex flex-column gap-2 small">
+                <div>
+                    <label class="form-label fw-semibold mb-1">Titel</label>
+                    <input type="text" name="title" id="dsEditTitle" class="form-control form-control-sm" required>
+                </div>
+                <div>
+                    <label class="form-label fw-semibold mb-1">Neuer Dateiname (Slug, optional)</label>
+                    <input type="text" name="filename_slug" id="dsEditSlug" class="form-control form-control-sm" placeholder="z. B. jahresprogramm-2027">
+                    <div class="form-text">Benennt Datei &amp; WebP-Varianten sauber um (alle Verknüpfungen bleiben erhalten).</div>
+                </div>
+                <div>
+                    <label class="form-label fw-semibold mb-1">Alt-Text / Bildunterschrift</label>
+                    <input type="text" name="alt_text" id="dsEditAlt" class="form-control form-control-sm">
+                </div>
+                <div>
+                    <label class="form-label fw-semibold mb-1">Tags</label>
+                    <input type="text" name="tags" id="dsEditTags" class="form-control form-control-sm">
+                </div>
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Abbrechen</button>
+                <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3">Speichern</button>
+            </div>
+        </form>
     </div>
 </div>
 {% endblock %}
@@ -270,6 +313,33 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         });
     });
+    document.querySelectorAll('.ds-lib-edit-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var ef = document.getElementById('dsLibEditForm');
+            if (!ef) return;
+            ef.setAttribute('data-url', btn.getAttribute('data-update-url') || '');
+            document.getElementById('dsEditTitle').value = btn.getAttribute('data-title') || '';
+            document.getElementById('dsEditSlug').value = '';
+            document.getElementById('dsEditAlt').value = btn.getAttribute('data-alt') || '';
+            document.getElementById('dsEditTags').value = btn.getAttribute('data-tags') || '';
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('dsLibEditModal')).show();
+        });
+    });
+    var editForm = document.getElementById('dsLibEditForm');
+    if (editForm) {
+        editForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var url = editForm.getAttribute('data-url');
+            if (!url) return;
+            var fd = new FormData(editForm);
+            fd.append('csrfmiddlewaretoken', csrf);
+            fetch(url, { method: 'POST', body: fd, credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (res && res.ok) { window.location.reload(); }
+                });
+        });
+    }
 });
 </script>
 {% endblock %}

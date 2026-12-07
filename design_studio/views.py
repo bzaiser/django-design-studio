@@ -1081,6 +1081,13 @@ def media_api_update(request, pk):
     if "tags" in request.POST:
         asset.tags = (request.POST.get("tags") or "").strip()[:240]
     asset.save(update_fields=["title", "alt_text", "tags", "updated_at"])
+    new_slug = (request.POST.get("filename_slug") or "").strip()
+    if new_slug:
+        from .media_pipeline import rename_media_asset
+        try:
+            rename_media_asset(asset, new_slug)
+        except Exception:
+            pass
     return JsonResponse({"ok": True, "asset": asset.to_api_dict()})
 
 

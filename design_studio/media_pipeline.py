@@ -113,9 +113,81 @@ def _encode_variant(
     return data, out_w, out_h
 
 
-def _build_filename(category: str, orientation: str, tier: str, width: int, height: int, short_id: str) -> str:
+_UGLY_NAME_RE = re.compile(
+    r"^(?:gemini[_\-\s]*generated[_\-\s]*image|whatsapp[_\-\s]*image|img|pxl|dsc|dcim|screenshot|bildschirmfoto|photo|image|unnamed)[_\-\s0-9a-z]*$",
+    re.I,
+)
+
+
+def clean_media_slug(raw_name: str, fallback: str = "bild") -> str:
+    from django.utils.text import slugify
+    stem = os.path.splitext(os.path.basename(str(raw_name or "")))[0].strip()
+    if not stem or _UGLY_NAME_RE.match(stem) or re.fullmatch(r"[0-9a-f_\-\s]+", stem, re.I):
+        return slugify(fallback)[:48] or "bild"
+    sl = slugify(stem)[:48].strip("-")
+    return sl or (slugify(fallback)[:48] or "bild")
+
+
+def _build_filename(category: str, orientation: str, tier: str, width: int, height: int, short_id: str, slug: str = "") -> str:
     safe_tier = re.sub(r"[^a-z0-9_]+", "", tier.lower()) or "std"
-    return f"design_studio/media/img/img_{short_id}_{safe_tier}_{width}x{height}.webp"
+    prefix = re.sub(r"[^a-z0-9\-]+", "", (slug or "").lower())[:48].strip("-") or "img"
+    return f"design_studio/media/img/{prefix}-{short_id}-{safe_tier}-{width}x{height}.webp"
+
+
+def rename_media_asset(asset, new_slug: str) -> bool:
+    from django.utils.text import slugify
+    sl = slugify(os.path.splitext(str(new_slug or ""))[0])[:48].strip("-")
+    if not sl:
+        return False
+    short_id = asset.id.hex[:8]
+    variants = dict(asset.variants_json or {})
+    new_primary = ""
+    old_primary = str(asset.file.name) if asset.file else ""
+
+    for tkey, vinfo in list(variants.items()):
+        if not isinstance(vinfo, dict) or not vinfo.get("path"):
+            continue
+        old_path = str(vinfo["path"])
+        w = int(vinfo.get("width") or asset.width or 0)
+        h = int(vinfo.get("height") or asset.height or 0)
+        new_rel = _build_filename(asset.category, asset.orientation, tkey, w, h, short_id, slug=sl)
+        if old_path == new_rel:
+            if old_path == old_primary:
+                new_primary = old_path
+            continue
+        if default_storage.exists(old_path):
+            with default_storage.open(old_path, "rb") as f:
+                data = f.read()
+            saved_path, url = _save_bytes(new_rel, data)
+            try:
+                default_storage.delete(old_path)
+            except Exception:
+                pass
+            vinfo = dict(vinfo)
+            vinfo["path"] = saved_path
+            vinfo["url"] = url
+            variants[tkey] = vinfo
+            if old_path == old_primary:
+                new_primary = saved_path
+
+    if not new_primary and old_primary and default_storage.exists(old_primary):
+        ext = os.path.splitext(old_primary)[1].lower() or ".webp"
+        new_rel = f"design_studio/media/img/{sl}-{short_id}{ext}"
+        if old_primary != new_rel:
+            with default_storage.open(old_primary, "rb") as f:
+                data = f.read()
+            saved_path, _ = _save_bytes(new_rel, data)
+            try:
+                default_storage.delete(old_primary)
+            except Exception:
+                pass
+            new_primary = saved_path
+
+    if new_primary:
+        asset.file.name = new_primary
+    asset.variants_json = variants
+    asset.save(update_fields=["file", "variants_json", "updated_at"])
+    return True
 
 
 def _save_bytes(rel_path: str, data: bytes) -> tuple[str, str]:
@@ -215,6 +287,7 @@ def process_and_store_media(
     clean_title = (title or "").strip()[:160]
     if not clean_title:
         clean_title = os.path.splitext(orig_name)[0].replace("_", " ").replace("-", " ").strip()[:160] or "Bild"
+    file_slug = clean_media_slug(title or orig_name, fallback=cat or "bild")
     clean_alt = (alt_text or "").strip()[:240] or clean_title
     clean_tags = (tags or "").strip()[:240]
 
@@ -234,7 +307,7 @@ def process_and_store_media(
         for tkey in tiers_to_build:
             spec = get_preset_spec("cards", ori, tkey)
             data, w, h = _encode_variant(img, spec["width"], spec["height"], keep_aspect=eff_keep_aspect, quality=eff_quality)
-            rel = _build_filename(cat, ori, tkey, w, h, short_id)
+            rel = _build_filename(cat, ori, tkey, w, h, short_id, slug=file_slug)
             saved_path, url = _save_bytes(rel, data)
             variants[tkey] = {
                 "path": saved_path,
@@ -253,7 +326,7 @@ def process_and_store_media(
         # Generate 600x600 square thumbnail + full lightbox view
         thumb_spec = get_preset_spec("gallery", "square", "thumb")
         t_data, tw, th = _encode_variant(img, thumb_spec["width"], thumb_spec["height"], keep_aspect=False, quality=eff_quality)
-        t_rel = _build_filename(cat, "square", "thumb", tw, th, short_id)
+        t_rel = _build_filename(cat, "square", "thumb", tw, th, short_id, slug=file_slug)
         t_path, t_url = _save_bytes(t_rel, t_data)
         variants["thumb"] = {
             "path": t_path,
@@ -265,7 +338,7 @@ def process_and_store_media(
 
         full_spec = get_preset_spec("gallery", ori)
         f_data, fw, fh = _encode_variant(img, full_spec["width"], full_spec["height"], keep_aspect=eff_keep_aspect, quality=eff_quality)
-        f_rel = _build_filename(cat, ori, "full", fw, fh, short_id)
+        f_rel = _build_filename(cat, ori, "full", fw, fh, short_id, slug=file_slug)
         f_path, f_url = _save_bytes(f_rel, f_data)
         variants["full"] = {
             "path": f_path,
@@ -279,7 +352,7 @@ def process_and_store_media(
     else:
         spec = get_preset_spec(cat, ori)
         data, w, h = _encode_variant(img, spec["width"], spec["height"], keep_aspect=eff_keep_aspect, quality=eff_quality)
-        rel = _build_filename(cat, ori, "std", w, h, short_id)
+        rel = _build_filename(cat, ori, "std", w, h, short_id, slug=file_slug)
         saved_path, url = _save_bytes(rel, data)
         variants["std"] = {
             "path": saved_path,
@@ -294,7 +367,7 @@ def process_and_store_media(
         if auto_portrait and MEDIA_PRESETS[cat].get("art_direction") and ori == "landscape":
             p_spec = get_preset_spec(cat, "portrait")
             p_data, pw, ph = _encode_variant(img, p_spec["width"], p_spec["height"], keep_aspect=eff_keep_aspect, quality=eff_quality)
-            p_rel = _build_filename(cat, "portrait", "mobile", pw, ph, short_id)
+            p_rel = _build_filename(cat, "portrait", "mobile", pw, ph, short_id, slug=file_slug)
             p_path, p_url = _save_bytes(p_rel, p_data)
             variants["portrait"] = {
                 "path": p_path,
