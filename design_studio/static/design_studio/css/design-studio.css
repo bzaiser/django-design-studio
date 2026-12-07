@@ -2915,6 +2915,26 @@ body:not([data-menu-layout="sidebar"])[data-sticky-mode="always"] .app-navbar.ds
     body:not([data-menu-layout="sidebar"])[data-sticky-mode="smart"] .app-navbar.ds-nav-hidden {
         transform: translateY(-105%);
     }
+    /* Mobile Burger Menu: keep scrollable inside viewport on iOS Safari without scroll-blocking */
+    .app-navbar .navbar-collapse.show,
+    .app-navbar .navbar-collapse.collapsing {
+        max-height: calc(100vh - 64px);
+        max-height: calc(100dvh - 64px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+        overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        touch-action: pan-y;
+        padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    }
+    .app-navbar.ds-mobile-menu-open,
+    .app-navbar:has(.navbar-collapse.show) {
+        will-change: auto !important;
+        transform: none !important;
+    }
+    body.ds-mobile-nav-open {
+        overflow: hidden;
+    }
 }
 
 /* === Elegant Theme-Matched Scroll-to-Top Button === */
