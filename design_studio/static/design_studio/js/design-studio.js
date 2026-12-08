@@ -389,12 +389,14 @@
         });
         if (!isSingleRow) {
             tabBar.classList.remove('ds-tabs-seamless');
+            tabBar.classList.add('ds-tabs-wrapped');
             panel.classList.remove('ds-plate-ready');
             panel.style.removeProperty('--ds-plate-clip');
             var oldSvg = panel.querySelector('.ds-tab-outline-svg');
             if (oldSvg) oldSvg.style.display = 'none';
             return;
         }
+        tabBar.classList.remove('ds-tabs-wrapped');
         var tabH = Math.max(Math.ceil(tabBar.offsetHeight), Math.ceil(activeLink.offsetHeight), 44);
         tabBar.style.setProperty('--ds-tab-h', tabH + 'px');
         panel.style.setProperty('--ds-tab-h', tabH + 'px');
@@ -503,7 +505,25 @@
             }
             initTabSlidingHover(bar);
         });
-        document.querySelectorAll('.nav-tabs.ds-tabs').forEach(initTabSlidingHover);
+        document.querySelectorAll('.nav-tabs.ds-tabs').forEach(function (bar) {
+            initTabSlidingHover(bar);
+            var next = bar.nextElementSibling;
+            if (!next || !next.classList.contains('ds-tab-panel')) {
+                var checkWrap = function () {
+                    var links = bar.querySelectorAll('.nav-link');
+                    if (!links.length) return;
+                    var t0 = links[0].getBoundingClientRect().top;
+                    var wrapped = false;
+                    links.forEach(function (l) { if (Math.abs(l.getBoundingClientRect().top - t0) > 10) wrapped = true; });
+                    bar.classList.toggle('ds-tabs-wrapped', wrapped);
+                };
+                checkWrap();
+                if (!bar.dataset.dsWrapObserved && typeof ResizeObserver !== 'undefined') {
+                    bar.dataset.dsWrapObserved = '1';
+                    new ResizeObserver(checkWrap).observe(bar);
+                }
+            }
+        });
         document.querySelectorAll('.ds-tab-panel').forEach(function (panel) {
             var tabBar = panel.previousElementSibling;
             if (!tabBar || (!tabBar.classList.contains('nav-tabs') && !tabBar.classList.contains('folder-tabs-bar'))) return;

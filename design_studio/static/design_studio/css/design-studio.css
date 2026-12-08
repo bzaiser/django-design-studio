@@ -424,8 +424,48 @@ small,
 .nav-tabs.ds-tabs {
     border-bottom: 1px solid var(--ds-tab-passive-border, var(--app-table-border-color, rgba(128,128,128,0.22))) !important;
     gap: 0.35rem;
+    row-gap: 0.35rem;
+    flex-wrap: wrap;
     padding: 0 0.5rem;
     margin-bottom: 0 !important;
+}
+.nav-tabs.ds-tabs-wrapped,
+.folder-tabs-bar.ds-tabs-wrapped {
+    border-bottom: none !important;
+    padding: 0 !important;
+    margin-bottom: 0.55rem !important;
+    gap: 0.35rem !important;
+}
+.nav-tabs.ds-tabs-wrapped .nav-link,
+.folder-tabs-bar.ds-tabs-wrapped .nav-link {
+    border-radius: 12px !important;
+    border: 1px solid var(--ds-tab-passive-border, var(--app-table-border-color, rgba(128, 128, 128, 0.22))) !important;
+    margin-bottom: 0 !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.nav-tabs.ds-tabs-wrapped .nav-link.active,
+.folder-tabs-bar.ds-tabs-wrapped .nav-link.active {
+    border-color: color-mix(in srgb, var(--ds-tab-active-accent, var(--app-primary, #0d6efd)) 45%, transparent) !important;
+    box-shadow: 0 2px 10px color-mix(in srgb, var(--ds-tab-active-accent, var(--app-primary, #0d6efd)) 18%, transparent);
+}
+.nav-tabs.ds-tabs-wrapped .nav-link.active::before,
+.folder-tabs-bar.ds-tabs-wrapped .nav-link.active::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ds-tab-active-accent, var(--app-primary, #0d6efd));
+    box-shadow: 0 0 8px var(--ds-tab-active-accent, var(--app-primary, #0d6efd));
+    flex-shrink: 0;
+}
+.nav-tabs.ds-tabs-wrapped + .ds-tab-panel,
+.folder-tabs-bar.ds-tabs-wrapped + .ds-tab-panel {
+    border-radius: 20px !important;
+}
+.ds-tabs-wrapped .ds-tab-sliding-pill {
+    border-radius: 12px;
 }
 .nav-tabs.ds-tabs.ds-system-hub-tabs {
     margin-bottom: 1.15rem !important;
@@ -2188,28 +2228,22 @@ body[data-has-bg-photo="1"] .ds-tabs .nav-link:not(.active) {
     overflow-wrap: anywhere;
 }
 
-/* === Tablet Landscape & Small Laptops (992px - 1430px) === */
+/* === Tablet Landscape & Small Laptops (768px - 1430px): wrap tabs cleanly to 2 rows instead of clipping === */
 @media (min-width: 768px) and (max-width: 1430px) {
     .nav-tabs,
     .nav-tabs.ds-tabs,
     .folder-tabs-bar {
-        flex-wrap: nowrap !important;
-        overflow-x: auto !important;
-        overflow-y: hidden !important;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-    }
-    .nav-tabs::-webkit-scrollbar,
-    .nav-tabs.ds-tabs::-webkit-scrollbar,
-    .folder-tabs-bar::-webkit-scrollbar {
-        display: none;
+        flex-wrap: wrap !important;
+        overflow-x: visible !important;
+        overflow-y: visible !important;
+        row-gap: 0.35rem;
     }
     .nav-tabs .nav-link,
     .nav-tabs.ds-tabs .nav-link,
     .folder-tabs-bar .nav-link {
         white-space: nowrap;
         flex-shrink: 0;
-        padding: 0.5rem 0.85rem;
+        padding: 0.45rem 0.8rem;
     }
 }
 @media (min-width: 992px) and (max-width: 1430px) {
