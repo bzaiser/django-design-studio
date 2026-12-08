@@ -371,6 +371,27 @@
     window.addEventListener('resize', updateLiquidGlassOptics, { passive: true });
     document.addEventListener('DOMContentLoaded', updateLiquidGlassOptics);
 
+    function isTabBarSingleRow(tabBar) {
+        var allLinks = tabBar.querySelectorAll('.nav-link');
+        if (!allLinks.length) return false;
+        var firstTop = allLinks[0].getBoundingClientRect().top;
+        for (var i = 1; i < allLinks.length; i++) {
+            if (Math.abs(allLinks[i].getBoundingClientRect().top - firstTop) > 10) return false;
+        }
+        return true;
+    }
+
+    function applyWrappedTabFallback(tabBar, panel) {
+        tabBar.classList.remove('ds-tabs-seamless');
+        tabBar.classList.add('ds-tabs-wrapped');
+        tabBar.style.removeProperty('--ds-tab-h');
+        panel.classList.remove('ds-plate-ready');
+        panel.style.removeProperty('--ds-plate-clip');
+        panel.style.removeProperty('--ds-tab-h');
+        var oldSvg = panel.querySelector('.ds-tab-outline-svg');
+        if (oldSvg) oldSvg.style.display = 'none';
+    }
+
     function updateSeamlessPlate(tabBar, panel) {
         if (!tabBar || !panel) return;
         if (document.body && document.body.getAttribute('data-card-surface') === 'brutal') {
@@ -380,29 +401,23 @@
             return;
         }
         var activeLink = tabBar.querySelector('.nav-link.active');
-        var allLinks = tabBar.querySelectorAll('.nav-link');
-        if (!activeLink || !allLinks.length) return;
-        var firstTop = allLinks[0].getBoundingClientRect().top;
-        var isSingleRow = true;
-        allLinks.forEach(function (lnk) {
-            if (Math.abs(lnk.getBoundingClientRect().top - firstTop) > 10) isSingleRow = false;
-        });
-        if (!isSingleRow) {
-            tabBar.classList.remove('ds-tabs-seamless');
-            tabBar.classList.add('ds-tabs-wrapped');
-            panel.classList.remove('ds-plate-ready');
-            panel.style.removeProperty('--ds-plate-clip');
-            var oldSvg = panel.querySelector('.ds-tab-outline-svg');
-            if (oldSvg) oldSvg.style.display = 'none';
+        if (!activeLink) return;
+        if (!isTabBarSingleRow(tabBar)) {
+            applyWrappedTabFallback(tabBar, panel);
             return;
         }
         tabBar.classList.remove('ds-tabs-wrapped');
-        var tabH = Math.max(Math.ceil(tabBar.offsetHeight), Math.ceil(activeLink.offsetHeight), 44);
+        var tabH = Math.max(Math.ceil(activeLink.offsetHeight), 44);
         tabBar.style.setProperty('--ds-tab-h', tabH + 'px');
         panel.style.setProperty('--ds-tab-h', tabH + 'px');
         tabBar.classList.add('ds-tabs-seamless');
         panel.classList.add('ds-plate-ready');
-        tabH = Math.max(tabH, Math.ceil(tabBar.offsetHeight), Math.ceil(activeLink.offsetHeight));
+        // Re-check AFTER adding .ds-tabs-seamless (active dot / gap can push last tab onto row 2)
+        if (!isTabBarSingleRow(tabBar)) {
+            applyWrappedTabFallback(tabBar, panel);
+            return;
+        }
+        tabH = Math.max(Math.ceil(activeLink.offsetHeight), 44);
         tabBar.style.setProperty('--ds-tab-h', tabH + 'px');
         panel.style.setProperty('--ds-tab-h', tabH + 'px');
 
@@ -530,15 +545,20 @@
             updateSeamlessPlate(tabBar, panel);
             if (!panel.dataset.dsPlateObserved && typeof ResizeObserver !== 'undefined') {
                 panel.dataset.dsPlateObserved = '1';
-                new ResizeObserver(function () {
+                var ro = new ResizeObserver(function () {
                     updateSeamlessPlate(tabBar, panel);
-                }).observe(panel);
+                });
+                ro.observe(panel);
+                ro.observe(tabBar);
             }
         });
     }
 
     document.addEventListener('DOMContentLoaded', initSeamlessTabPlates);
     window.addEventListener('load', initSeamlessTabPlates);
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(initSeamlessTabPlates);
+    }
     window.addEventListener('resize', initSeamlessTabPlates, { passive: true });
     document.addEventListener('shown.bs.tab', initSeamlessTabPlates);
     document.body.addEventListener('htmx:afterSettle', initSeamlessTabPlates);
