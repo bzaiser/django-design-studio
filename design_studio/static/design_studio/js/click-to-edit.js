@@ -284,6 +284,12 @@
                         inspectorBtn.classList.remove('btn-primary');
                         inspectorBtn.classList.add('btn-outline-secondary');
                     }
+                } else {
+                    shell.classList.remove('ds-cte-inspector-collapsed');
+                    if (inspectorBtn) {
+                        inspectorBtn.classList.add('btn-primary');
+                        inspectorBtn.classList.remove('btn-outline-secondary');
+                    }
                 }
             });
         }
