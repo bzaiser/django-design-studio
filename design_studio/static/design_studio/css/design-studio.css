@@ -2548,23 +2548,67 @@ html.ds-pwa-standalone .app-navbar {
 
 /* Collapsible Meta-Inspector (Right) */
 .ds-cte-inspector {
-    width: 310px;
-    flex: 0 0 310px;
+    width: 320px;
+    flex: 0 0 320px;
     max-width: 100%;
     position: sticky;
     top: 3.75rem;
     margin-top: 0 !important;
     max-height: calc(100dvh - 4.75rem);
-    overflow-y: auto;
+    display: flex !important;
+    flex-direction: column;
+    overflow: hidden;
     transition: width 0.22s ease, opacity 0.2s ease, transform 0.22s ease;
 }
+.ds-cte-inspector > .card-header {
+    flex: 0 0 auto;
+}
+.ds-cte-inspector > .card-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+}
+.ds-cte-inspector-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--app-card-color, #1e293b) 7%, transparent);
+}
+.ds-cte-inspector-tab {
+    flex: 1 1 0;
+    border: none;
+    background: transparent;
+    color: var(--app-muted-color, #64748b);
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 0.3rem 0.45rem;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+.ds-cte-inspector-tab:hover {
+    color: var(--app-card-color, #0f172a);
+}
+.ds-cte-inspector-tab.active {
+    background: var(--app-card-bg, #ffffff);
+    color: var(--app-primary, #0d6efd);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
 .ds-cte-shell.ds-cte-inspector-collapsed .ds-cte-inspector {
-    display: none;
+    display: none !important;
 }
 @media (min-width: 992px) and (max-width: 1279.98px) {
     .ds-cte-inspector {
-        width: 270px;
-        flex: 0 0 270px;
+        width: 280px;
+        flex: 0 0 280px;
     }
 }
 @media (max-width: 991.98px) {
@@ -2576,6 +2620,9 @@ html.ds-pwa-standalone .app-navbar {
         flex: 0 0 auto;
         position: static;
         max-height: none;
+    }
+    .ds-cte-inspector > .card-body {
+        overflow-y: visible !important;
     }
     .ds-cte-canvas-col {
         width: 100%;
