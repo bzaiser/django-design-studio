@@ -2466,7 +2466,7 @@ html.ds-pwa-standalone .app-navbar {
 .ds-cte-workspace {
     display: flex;
     align-items: flex-start;
-    gap: 1rem;
+    gap: 0.75rem;
     flex: 1 1 auto;
     min-width: 0;
 }
@@ -2478,7 +2478,7 @@ html.ds-pwa-standalone .app-navbar {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 1.25rem 0.75rem 2.5rem;
+    padding: 1rem 0.5rem 2rem;
     border-radius: 1rem;
     background: color-mix(in srgb, var(--bs-body-color, #1e293b) 3%, transparent);
     border: 1px dashed color-mix(in srgb, var(--bs-border-color, #cbd5e1) 70%, transparent);
@@ -2548,8 +2548,8 @@ html.ds-pwa-standalone .app-navbar {
 
 /* Collapsible Meta-Inspector (Right) */
 .ds-cte-inspector {
-    width: 320px;
-    flex: 0 0 320px;
+    width: 390px;
+    flex: 0 0 390px;
     max-width: 100%;
     position: sticky;
     top: 3.75rem;
@@ -2559,6 +2559,10 @@ html.ds-pwa-standalone .app-navbar {
     flex-direction: column;
     overflow: hidden;
     transition: width 0.22s ease, opacity 0.2s ease, transform 0.22s ease;
+}
+.ds-cte-inspector .badge {
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 .ds-cte-inspector > .card-header {
     flex: 0 0 auto;
@@ -2607,8 +2611,8 @@ html.ds-pwa-standalone .app-navbar {
 }
 @media (min-width: 992px) and (max-width: 1279.98px) {
     .ds-cte-inspector {
-        width: 280px;
-        flex: 0 0 280px;
+        width: 350px;
+        flex: 0 0 350px;
     }
 }
 @media (max-width: 991.98px) {
