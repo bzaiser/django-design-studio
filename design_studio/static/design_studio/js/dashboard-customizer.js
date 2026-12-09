@@ -135,6 +135,7 @@
 
         var pageKey = rootEl.dataset.dsDashPage || "dashboard";
         var saveUrl = rootEl.dataset.dsDashSaveUrl || "/design-studio/dashboard-layout/";
+        var previewRoleUrl = rootEl.dataset.dsPreviewRoleUrl || "/design-studio/preview-role/";
         var kpiGrid = document.getElementById("dsDashKpiGrid");
         var chartsRow = document.getElementById("dsDashChartsRow");
         var tablesRow = document.getElementById("dsDashTablesRow");
@@ -177,7 +178,7 @@
             return st;
         }
 
-        var activeTargetRole = "";
+        var activeTargetRole = (rootEl.dataset.dsPreviewRole || "").trim();
         var state = buildStateFromSaved(allLayouts[pageKey]);
 
         applyLayout(state, kpis, widgets);
@@ -373,23 +374,73 @@
         if (colsSel) colsSel.addEventListener("change", function () { state.kpi_columns = colsSel.value; applyLayout(state, kpis, widgets); });
         if (styleSel) styleSel.addEventListener("change", function () { state.kpi_style = styleSel.value; applyLayout(state, kpis, widgets); });
 
+        function switchPreviewRole(roleName) {
+            if (roleSel) roleSel.disabled = true;
+            if (statusEl) {
+                statusEl.className = "small text-muted";
+                statusEl.textContent = roleName
+                    ? ("Wechsle Ansicht auf Rolle „" + roleName + "“…")
+                    : "Wechsle zurück zur Admin-Ansicht…";
+            }
+            try {
+                window.sessionStorage.setItem("ds_reopen_customizer", "1");
+            } catch (e) {}
+            fetch(previewRoleUrl, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": getCsrf(),
+                    "X-Requested-With": "XMLHttpRequest"
+                },
+                body: JSON.stringify({ role: roleName || "" })
+            })
+            .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+            .then(function (res) {
+                if (res.ok && res.data && res.data.ok) {
+                    window.location.reload();
+                    return;
+                }
+                if (roleSel) {
+                    roleSel.disabled = false;
+                    roleSel.value = activeTargetRole;
+                }
+                if (statusEl) {
+                    statusEl.className = "small text-danger";
+                    statusEl.textContent = (res.data && res.data.error) || "Rollenwechsel fehlgeschlagen.";
+                }
+            })
+            .catch(function () {
+                if (roleSel) {
+                    roleSel.disabled = false;
+                    roleSel.value = activeTargetRole;
+                }
+                if (statusEl) {
+                    statusEl.className = "small text-danger";
+                    statusEl.textContent = "Netzwerkfehler beim Rollenwechsel.";
+                }
+            });
+        }
+
         var offcanvasEl = document.getElementById("dsDashCustomizeOffcanvas");
         if (offcanvasEl) {
             offcanvasEl.addEventListener("show.bs.offcanvas", function () {
                 syncFormControls();
                 syncTargetUi();
             });
-            offcanvasEl.addEventListener("hidden.bs.offcanvas", function () {
-                if (activeTargetRole) {
-                    if (roleSel) roleSel.value = "";
-                    loadStateForTarget("");
+            try {
+                if (window.sessionStorage.getItem("ds_reopen_customizer") === "1") {
+                    window.sessionStorage.removeItem("ds_reopen_customizer");
+                    if (window.bootstrap && window.bootstrap.Offcanvas) {
+                        window.bootstrap.Offcanvas.getOrCreateInstance(offcanvasEl).show();
+                    }
                 }
-            });
+            } catch (e) {}
         }
 
         if (roleSel) {
+            roleSel.value = activeTargetRole;
             roleSel.addEventListener("change", function () {
-                loadStateForTarget(roleSel.value);
+                switchPreviewRole(roleSel.value);
             });
         }
 

@@ -2402,6 +2402,14 @@ body[data-has-bg-photo="1"] .ds-tabs .nav-link:not(.active) {
     min-width: 0;
     overflow-wrap: anywhere;
 }
+.card-body.d-flex.flex-wrap {
+    align-items: flex-start;
+    align-content: flex-start;
+}
+.card-body.d-flex.flex-wrap > .btn,
+.card-body .d-flex.flex-wrap > .btn {
+    align-self: flex-start;
+}
 
 /* === Tablet Landscape & Small Laptops (768px - 1430px): wrap tabs cleanly to 2 rows instead of clipping === */
 @media (min-width: 768px) and (max-width: 1430px) {

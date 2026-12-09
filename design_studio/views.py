@@ -532,11 +532,12 @@ def save_dashboard_layout_view(request):
     if not isinstance(body, dict):
         return JsonResponse({"ok": False, "error": "Ungültiges Payload."}, status=400)
 
+    real_user = getattr(request, "_ds_real_user", request.user)
     page_key = str(body.get("page_key") or "dashboard").strip()[:80]
     scope = str(body.get("scope") or "user").strip()
     role_name = str(body.get("role") or "").strip()[:150]
     reset = bool(body.get("reset", False))
-    is_admin = bool(getattr(request.user, "is_staff", False) or getattr(request.user, "is_superuser", False))
+    is_admin = bool(getattr(real_user, "is_staff", False) or getattr(real_user, "is_superuser", False))
     if scope not in ("user", "site", "role"):
         return JsonResponse({"ok": False, "error": "Ungültiger Geltungsbereich."}, status=400)
     if scope in ("site", "role") and not is_admin:
@@ -550,9 +551,9 @@ def save_dashboard_layout_view(request):
     default_norm = normalize_settings(DEFAULT_SETTINGS)
     if scope in ("site", "role"):
         site_user, _site_ts = _resolve_site_admin_theme(adapter, default_norm)
-        target_user = site_user or request.user
+        target_user = site_user or real_user
     else:
-        target_user = request.user
+        target_user = real_user
 
     prev = dict(adapter.get_settings(target_user))
 
@@ -620,6 +621,55 @@ def save_dashboard_layout_view(request):
     if scope == "role":
         resp_payload["role"] = role_name
     return JsonResponse(resp_payload)
+
+
+@login_required
+@require_POST
+def set_preview_role_view(request):
+    """Enable, switch, or exit server-side admin role preview mode stored in session."""
+    from django.contrib.auth.models import Group
+    from .middleware import SESSION_PREVIEW_ROLE_KEY
+
+    real_user = getattr(request, "_ds_real_user", request.user)
+    is_admin = bool(getattr(real_user, "is_staff", False) or getattr(real_user, "is_superuser", False))
+    is_json = (request.content_type or "").startswith("application/json") or request.headers.get("X-Requested-With") == "XMLHttpRequest"
+
+    if not is_admin:
+        if is_json:
+            return JsonResponse({"ok": False, "error": "Nur Administratoren dürfen die Rollen-Vorschau nutzen."}, status=403)
+        return redirect("/")
+
+    if (request.content_type or "").startswith("application/json"):
+        try:
+            body = json.loads(request.body.decode("utf-8") or "{}")
+        except Exception:
+            return JsonResponse({"ok": False, "error": "Ungültiges JSON."}, status=400)
+        role_name = str(body.get("role") or "").strip()[:150]
+        next_url = str(body.get("next") or "/").strip()
+    else:
+        role_name = str(request.POST.get("role") or "").strip()[:150]
+        next_url = str(request.POST.get("next") or request.META.get("HTTP_REFERER") or "/").strip()
+
+    if not url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        next_url = "/"
+
+    if not role_name:
+        request.session.pop(SESSION_PREVIEW_ROLE_KEY, None)
+        if is_json:
+            return JsonResponse({"ok": True, "role": ""})
+        return redirect(next_url)
+
+    group = Group.objects.filter(name=role_name).first()
+    if group is None:
+        if is_json:
+            return JsonResponse({"ok": False, "error": "Unbekannte Rolle."}, status=400)
+        messages.error(request, _("Unbekannte Rolle."))
+        return redirect(next_url)
+
+    request.session[SESSION_PREVIEW_ROLE_KEY] = group.name
+    if is_json:
+        return JsonResponse({"ok": True, "role": group.name})
+    return redirect(next_url)
 
 
 @login_required

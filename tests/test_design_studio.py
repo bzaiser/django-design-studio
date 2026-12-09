@@ -49,10 +49,31 @@ if not settings.configured:
     django.setup()
 
 from django.contrib.auth import get_user_model
+from django.http import JsonResponse
+from django.shortcuts import render
 from django.urls import include, path
+
+
+def _test_role_dash_view(request):
+    from design_studio.models import UserThemePreference
+    from design_studio.permissions import user_has_role
+
+    # Verify ORM FK query works with RolePreviewUserProxy
+    list(UserThemePreference.objects.filter(user=request.user))
+    if request.GET.get("json") == "1":
+        return JsonResponse({
+            "is_staff": bool(request.user.is_staff),
+            "is_superuser": bool(request.user.is_superuser),
+            "groups": list(request.user.groups.values_list("name", flat=True)),
+            "has_offerings": user_has_role(request.user, "calendar_offerings"),
+            "has_finance": user_has_role(request.user, "finance"),
+        })
+    return render(request, "design_studio/layouts/dashboard.html")
+
 
 urlpatterns = [
     path("design-studio/", include("design_studio.urls")),
+    path("test-dash/", _test_role_dash_view, name="test_dash"),
 ]
 
 
@@ -1410,6 +1431,84 @@ class MediaHandlingTests(TestCase):
         self.assertEqual(resp_reset.status_code, 200)
         ctx_a2 = theme_context(req_a)
         self.assertEqual(json.loads(ctx_a2["ds_dashboard_role_layouts_json"]), {})
+
+    def test_server_side_role_preview_middleware_and_css_fix(self):
+        from pathlib import Path
+        from django.contrib.auth.models import Group
+
+        User = get_user_model()
+        Group.objects.get_or_create(name="Dozenten")
+        non_admin = User.objects.create_user(username="plain_u", password="pw", is_staff=False)
+
+        # Non-admin rejected from preview-role endpoint
+        c_plain = Client()
+        c_plain.force_login(non_admin)
+        r_forbid = c_plain.post(
+            "/design-studio/preview-role/",
+            data=json.dumps({"role": "Dozenten"}),
+            content_type="application/json",
+        )
+        self.assertEqual(r_forbid.status_code, 403)
+
+        # Unknown role rejected with 400
+        r_bad = self.client.post(
+            "/design-studio/preview-role/",
+            data=json.dumps({"role": "Unbekannt"}),
+            content_type="application/json",
+        )
+        self.assertEqual(r_bad.status_code, 400)
+
+        # Admin activates role preview for Dozenten
+        r_on = self.client.post(
+            "/design-studio/preview-role/",
+            data=json.dumps({"role": "Dozenten"}),
+            content_type="application/json",
+        )
+        self.assertEqual(r_on.status_code, 200)
+        self.assertEqual(r_on.json()["role"], "Dozenten")
+
+        # App view sees proxied user as non-staff Dozenten (and ORM query succeeds)
+        r_json = self.client.get("/test-dash/?json=1")
+        self.assertEqual(r_json.status_code, 200)
+        data = r_json.json()
+        self.assertFalse(data["is_staff"])
+        self.assertFalse(data["is_superuser"])
+        self.assertEqual(data["groups"], ["Dozenten"])
+        self.assertTrue(data["has_offerings"])
+        self.assertFalse(data["has_finance"])
+
+        # Rendered dashboard shows preview banner & admin role switcher
+        r_html = self.client.get("/test-dash/")
+        self.assertEqual(r_html.status_code, 200)
+        html = r_html.content.decode("utf-8")
+        self.assertIn("Rollen-Vorschau aktiv: Dozenten", html)
+        self.assertIn("dsDashTargetRole", html)
+        self.assertIn('data-ds-preview-role="Dozenten"', html)
+
+        # Admin can still save role layout while preview is active
+        r_save = self.client.post(
+            "/design-studio/dashboard-layout/",
+            data=json.dumps({
+                "page_key": "test_dash",
+                "scope": "role",
+                "role": "Dozenten",
+                "layout": {"kpi_card_size": "pill"},
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(r_save.status_code, 200)
+        self.assertTrue(r_save.json()["ok"])
+
+        # Exit preview mode via form POST -> back to real admin
+        r_off = self.client.post("/design-studio/preview-role/", {"role": "", "next": "/test-dash/"})
+        self.assertEqual(r_off.status_code, 302)
+        r_admin = self.client.get("/test-dash/?json=1").json()
+        self.assertTrue(r_admin["is_staff"])
+
+        # CSS prevents flex-wrap pill buttons inside h-100 card-body from stretching vertically
+        css = (Path(BASE_DIR) / "design_studio" / "static" / "design_studio" / "css" / "design-studio.css").read_text(encoding="utf-8")
+        self.assertIn(".card-body.d-flex.flex-wrap", css)
+        self.assertIn("align-content: flex-start;", css)
 
 
 if __name__ == "__main__":

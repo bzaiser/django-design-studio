@@ -47,11 +47,18 @@ def _resolve_site_admin_theme(adapter, default_norm):
 
 def theme_context(request):
     user = getattr(request, "user", None)
+    real_user = getattr(request, "_ds_real_user", user)
+    preview_role = str(getattr(request, "_ds_preview_role", "") or "").strip()
     is_auth = bool(user and getattr(user, "is_authenticated", False))
+    is_real_admin = bool(
+        real_user
+        and getattr(real_user, "is_authenticated", False)
+        and (getattr(real_user, "is_superuser", False) or getattr(real_user, "is_staff", False))
+    )
     adapter = get_storage_adapter()
     default_norm = normalize_settings(DEFAULT_SETTINGS)
     if is_auth:
-        ts = adapter.get_settings(user)
+        ts = adapter.get_settings(real_user if preview_role else user)
     else:
         ts = dict(default_norm)
     user_own_ts = ts
@@ -181,25 +188,30 @@ def theme_context(request):
     is_public_website = bool(getattr(request, "_ds_is_public_website", False))
 
     presets_grouped = list_all_theme_presets()
-    if is_admin_user and site_user is None:
+    if (is_admin_user or is_real_admin) and site_user is None:
         site_user, site_ts = _resolve_site_admin_theme(adapter, default_norm)
     site_dash_layouts = site_ts.get("dashboard_layouts") if isinstance(site_ts.get("dashboard_layouts"), dict) else {}
     role_dash_layouts = site_ts.get("dashboard_role_layouts") if isinstance(site_ts.get("dashboard_role_layouts"), dict) else {}
     merged_dash_layouts = {}
     if site_dash_layouts:
         merged_dash_layouts.update(site_dash_layouts)
-    if is_auth and role_dash_layouts and not is_admin_user:
-        try:
-            for gname in user.groups.order_by("name").values_list("name", flat=True):
-                rl = role_dash_layouts.get(gname)
-                if isinstance(rl, dict):
-                    merged_dash_layouts.update(rl)
-        except Exception:
-            pass
-    if is_auth and isinstance(user_own_ts.get("dashboard_layouts"), dict):
-        merged_dash_layouts.update(user_own_ts["dashboard_layouts"])
+    if is_auth and preview_role and is_real_admin:
+        rl = role_dash_layouts.get(preview_role)
+        if isinstance(rl, dict):
+            merged_dash_layouts.update(rl)
+    else:
+        if is_auth and role_dash_layouts and not is_admin_user:
+            try:
+                for gname in user.groups.order_by("name").values_list("name", flat=True):
+                    rl = role_dash_layouts.get(gname)
+                    if isinstance(rl, dict):
+                        merged_dash_layouts.update(rl)
+            except Exception:
+                pass
+        if is_auth and isinstance(user_own_ts.get("dashboard_layouts"), dict):
+            merged_dash_layouts.update(user_own_ts["dashboard_layouts"])
     ds_dashboard_roles = []
-    if is_auth and is_admin_user:
+    if is_auth and is_real_admin:
         try:
             from django.contrib.auth.models import Group
             ds_dashboard_roles = list(Group.objects.order_by("name").values_list("name", flat=True))
@@ -208,9 +220,11 @@ def theme_context(request):
     return {
         **web_menu_ctx,
         "theme_studio": ts,
+        "ds_is_real_admin": is_real_admin,
+        "ds_preview_role": preview_role if is_real_admin else "",
         "ds_dashboard_layouts_json": json.dumps(merged_dash_layouts) if is_auth else "{}",
-        "ds_dashboard_site_layouts_json": json.dumps(site_dash_layouts) if (is_auth and is_admin_user) else "{}",
-        "ds_dashboard_role_layouts_json": json.dumps(role_dash_layouts) if (is_auth and is_admin_user) else "{}",
+        "ds_dashboard_site_layouts_json": json.dumps(site_dash_layouts) if (is_auth and is_real_admin) else "{}",
+        "ds_dashboard_role_layouts_json": json.dumps(role_dash_layouts) if (is_auth and is_real_admin) else "{}",
         "ds_dashboard_roles": ds_dashboard_roles,
         "ds_branding": get_branding_context("print"),
         "ds_business_profile": get_business_profile(),

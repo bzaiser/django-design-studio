@@ -4,7 +4,9 @@
 {% block content %}
 <div id="dsDashboardRoot"
      data-ds-dash-page="{% block dashboard_page_key %}{{ request.resolver_match.view_name|default:request.path }}{% endblock %}"
-     data-ds-dash-save-url="{% url 'design_studio:dashboard_layout' %}">
+     data-ds-dash-save-url="{% url 'design_studio:dashboard_layout' %}"
+     data-ds-preview-role-url="{% url 'design_studio:preview_role' %}"
+     data-ds-preview-role="{{ ds_preview_role|default:'' }}">
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3 gap-3">
         <div class="min-w-0">
             <h2 class="fw-bold mb-1">{% block page_title %}{% trans "Dashboard" %}{% endblock %}</h2>
@@ -35,7 +37,7 @@
 
 {% if request.user.is_authenticated %}
 <script type="application/json" id="dsDashboardLayoutsJson">{{ ds_dashboard_layouts_json|default:"{}"|safe }}</script>
-{% if request.user.is_staff or request.user.is_superuser %}
+{% if ds_is_real_admin or request.user.is_staff or request.user.is_superuser %}
 <script type="application/json" id="dsDashboardSiteLayoutsJson">{{ ds_dashboard_site_layouts_json|default:"{}"|safe }}</script>
 <script type="application/json" id="dsDashboardRoleLayoutsJson">{{ ds_dashboard_role_layouts_json|default:"{}"|safe }}</script>
 {% endif %}
@@ -45,17 +47,17 @@
         <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{% trans 'Schließen' %}"></button>
     </div>
     <div class="offcanvas-body d-flex flex-column gap-3 p-3">
-        {% if request.user.is_staff or request.user.is_superuser %}
+        {% if ds_is_real_admin or request.user.is_staff or request.user.is_superuser %}
         <div class="p-2 rounded-3 border bg-body-tertiary">
             <label class="form-label small fw-bold text-uppercase text-muted mb-1 d-flex align-items-center gap-1" for="dsDashTargetRole">
                 <i class="bi bi-person-badge text-primary"></i>{% trans "Ansicht bearbeiten für" %}
             </label>
             <select id="dsDashTargetRole" class="form-select form-select-sm">
-                <option value="">{% trans "Eigene Ansicht / App-Standard" %}</option>
+                <option value=""{% if not ds_preview_role %} selected{% endif %}>{% trans "Eigene Ansicht / App-Standard" %}</option>
                 {% if ds_dashboard_roles %}
                 <optgroup label="{% trans 'Rollen' %}">
                     {% for role_name in ds_dashboard_roles %}
-                    <option value="{{ role_name }}">{{ role_name }}</option>
+                    <option value="{{ role_name }}"{% if ds_preview_role == role_name %} selected{% endif %}>{{ role_name }}</option>
                     {% endfor %}
                 </optgroup>
                 {% else %}
@@ -115,7 +117,7 @@
                 <button type="button" id="dsDashSaveUserBtn" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold flex-grow-1">
                     <i class="bi bi-check2 me-1"></i>{% trans "Für mich speichern" %}
                 </button>
-                {% if request.user.is_staff or request.user.is_superuser %}
+                {% if ds_is_real_admin or request.user.is_staff or request.user.is_superuser %}
                 <button type="button" id="dsDashSaveSiteBtn" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold flex-grow-1">
                     <i class="bi bi-people me-1"></i>{% trans "Als App-Standard" %}
                 </button>

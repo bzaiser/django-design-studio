@@ -17,3 +17,12 @@ class DesignStudioConfig(AppConfig):
                 resolved = [Path(d).resolve() for d in dirs]
                 if pkg_tpl_dir.resolve() not in resolved:
                     dirs.append(pkg_tpl_dir)
+
+        mw = getattr(settings, "MIDDLEWARE", None)
+        preview_mw = "design_studio.middleware.RolePreviewMiddleware"
+        if isinstance(mw, list) and preview_mw not in mw:
+            auth_mw = "django.contrib.auth.middleware.AuthenticationMiddleware"
+            if auth_mw in mw:
+                mw.insert(mw.index(auth_mw) + 1, preview_mw)
+            else:
+                mw.append(preview_mw)

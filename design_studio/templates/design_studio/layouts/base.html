@@ -21,6 +21,22 @@
     </button>
 
     <main class="container-fluid pt-3 pt-md-4 pb-5">
+        {% if ds_is_real_admin and ds_preview_role %}
+        <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3 mb-3 rounded-3 shadow-sm" role="status">
+            <div class="d-flex align-items-center gap-2 small fw-semibold">
+                <i class="bi bi-eye-fill"></i>
+                <span>{% blocktrans with role=ds_preview_role %}Rollen-Vorschau aktiv: {{ role }}{% endblocktrans %}</span>
+            </div>
+            <form method="post" action="{% url 'design_studio:preview_role' %}" class="m-0">
+                {% csrf_token %}
+                <input type="hidden" name="role" value="">
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" class="btn btn-sm btn-warning rounded-pill px-3 fw-semibold">
+                    <i class="bi bi-x-circle me-1"></i>{% trans "Vorschau beenden" %}
+                </button>
+            </form>
+        </div>
+        {% endif %}
         {% if messages %}
         <div class="mb-3">
             {% for message in messages %}
