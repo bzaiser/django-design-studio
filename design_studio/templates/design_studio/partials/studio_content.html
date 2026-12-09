@@ -140,7 +140,7 @@
                     var opt = sel.selectedOptions[0];
                     var c1 = opt.dataset.c1 || '#6610f2';
                     var c2 = opt.dataset.c2 || '#0d6efd';
-                    var grad = 'linear-gradient(135deg, ' + c1 + ', ' + c2 + ')';
+                    var grad = opt.dataset.grad || ('linear-gradient(135deg, ' + c1 + ', ' + c2 + ')');
                     if (sw) sw.style.background = grad;
                     if (btn) btn.style.background = grad;
                     var isDeletable = opt.dataset.deletable === '1';
@@ -728,20 +728,20 @@
                                         {% if design_studio_presets_grouped.custom %}
                                         <optgroup label="{% trans 'Eigene Vorlagen' %}">
                                             {% for preset in design_studio_presets_grouped.custom %}
-                                            <option value="{{ preset.key }}" data-c1="{{ preset.c1 }}" data-c2="{{ preset.c2 }}" data-mood="{{ preset.mood }}" data-surface="{{ preset.card_surface|default:'auto' }}" data-label="{{ preset.label }}" data-deletable="1">★ {{ preset.label }}</option>
+                                            <option value="{{ preset.key }}" data-c1="{{ preset.c1 }}" data-c2="{{ preset.c2 }}" data-grad="{{ preset.gradient_css }}" data-mood="{{ preset.mood }}" data-surface="{{ preset.card_surface|default:'auto' }}" data-label="{{ preset.label }}" data-deletable="1" {% if ds_active_app_preset == preset.key %}selected{% endif %}>★ {{ preset.label }}</option>
                                             {% endfor %}
                                         </optgroup>
                                         {% endif %}
                                         {% if design_studio_presets_grouped.file %}
                                         <optgroup label="{% trans 'Starter-Vorlagen' %}">
                                             {% for preset in design_studio_presets_grouped.file %}
-                                            <option value="{{ preset.key }}" data-c1="{{ preset.c1 }}" data-c2="{{ preset.c2 }}" data-mood="{{ preset.mood }}" data-surface="{{ preset.card_surface|default:'auto' }}" data-label="{{ preset.label }}" data-deletable="{% if preset.deletable %}1{% else %}0{% endif %}">◆ {{ preset.label }}</option>
+                                            <option value="{{ preset.key }}" data-c1="{{ preset.c1 }}" data-c2="{{ preset.c2 }}" data-grad="{{ preset.gradient_css }}" data-mood="{{ preset.mood }}" data-surface="{{ preset.card_surface|default:'auto' }}" data-label="{{ preset.label }}" data-deletable="{% if preset.deletable %}1{% else %}0{% endif %}" {% if ds_active_app_preset == preset.key %}selected{% endif %}>◆ {{ preset.label }}</option>
                                             {% endfor %}
                                         </optgroup>
                                         {% endif %}
                                         <optgroup label="{% trans 'Standard-Vorlagen' %}">
                                             {% for preset in design_studio_presets_grouped.builtin|default:design_studio_presets %}
-                                            <option value="{{ preset.key }}" data-c1="{{ preset.c1 }}" data-c2="{{ preset.c2 }}" data-mood="{{ preset.mood }}" data-surface="{{ preset.card_surface|default:'auto' }}" data-label="{{ preset.label }}" data-deletable="0">{{ preset.label }}</option>
+                                            <option value="{{ preset.key }}" data-c1="{{ preset.c1 }}" data-c2="{{ preset.c2 }}" data-grad="{{ preset.gradient_css }}" data-mood="{{ preset.mood }}" data-surface="{{ preset.card_surface|default:'auto' }}" data-label="{{ preset.label }}" data-deletable="0" {% if ds_active_app_preset == preset.key %}selected{% endif %}>{{ preset.label }}</option>
                                             {% endfor %}
                                         </optgroup>
                                     </select>
@@ -1980,9 +1980,10 @@
     {# Modal: Save current settings as custom 1-Klick preset #}
     <div class="modal fade" id="dsSaveCustomPresetModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <form method="post" action="{% url 'design_studio:preset_save' %}" class="modal-content">
+            <form id="dsSaveCustomPresetForm" method="post" action="{% url 'design_studio:preset_save' %}" class="modal-content">
                 {% csrf_token %}
                 {% if ds_studio_next %}<input type="hidden" name="next" value="{{ ds_studio_next }}">{% endif %}
+                <input type="hidden" id="dsLiveFormJsonInput" name="live_form_json" value="">
                 <div class="modal-header">
                     <h5 class="modal-title"><i class="bi bi-bookmark-plus text-primary me-2"></i>{% trans "Als 1-Klick-Vorlage speichern" %}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% trans 'Schließen' %}"></button>
@@ -2078,4 +2079,29 @@
         </div>
     </div>
     {% endif %}
+    <script>
+    (function () {
+        var saveForm = document.getElementById('dsSaveCustomPresetForm');
+        var liveIn = document.getElementById('dsLiveFormJsonInput');
+        if (saveForm && liveIn) {
+            saveForm.addEventListener('submit', function () {
+                var mainForm = document.getElementById('dsMainStudioForm');
+                if (!mainForm) return;
+                var data = {};
+                var els = mainForm.querySelectorAll('input[name], select[name], textarea[name]');
+                els.forEach(function (el) {
+                    if (!el.name || el.name === 'csrfmiddlewaretoken') return;
+                    if (el.type === 'checkbox') {
+                        data[el.name] = !!el.checked;
+                    } else if (el.type === 'radio') {
+                        if (el.checked) data[el.name] = el.value;
+                    } else {
+                        data[el.name] = el.value;
+                    }
+                });
+                liveIn.value = JSON.stringify(data);
+            });
+        }
+    })();
+    </script>
     <script src="{% static 'design_studio/js/studio-workbench.js' %}?v={{ ds_asset_v|default:'1.7.0' }}"></script>

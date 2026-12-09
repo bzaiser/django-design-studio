@@ -9,7 +9,7 @@ from pathlib import Path
 from django.conf import settings as django_settings
 from django.utils.text import slugify
 
-from .engine import APP_PRESETS, DEFAULT_SETTINGS, normalize_settings
+from .engine import APP_PRESETS, DEFAULT_SETTINGS, build_gradient_css, normalize_settings
 
 # App-specific identity / menu keys that should NOT overwrite another app's navigation/brand
 EXCLUDED_PRESET_KEYS = frozenset({
@@ -97,6 +97,7 @@ def _load_file_presets() -> list[dict]:
                     "file_path": str(fp),
                     "c1": norm.get("c1", "#6610f2"),
                     "c2": norm.get("c2", "#0d6efd"),
+                    "gradient_css": norm.get("gradient_css") or build_gradient_css(norm),
                     "mood": norm.get("mood", "modern"),
                     "bg_mode": norm.get("bg_mode", "auto"),
                     "card_surface": norm.get("card_surface", "auto"),
@@ -125,6 +126,7 @@ def list_all_theme_presets() -> dict:
                 "deletable": True,
                 "c1": norm.get("c1", "#6610f2"),
                 "c2": norm.get("c2", "#0d6efd"),
+                "gradient_css": norm.get("gradient_css") or build_gradient_css(norm),
                 "mood": norm.get("mood", "modern"),
                 "bg_mode": norm.get("bg_mode", "auto"),
                 "card_surface": norm.get("card_surface", "auto"),
@@ -140,6 +142,7 @@ def list_all_theme_presets() -> dict:
             "slug": k,
             "source": "builtin",
             "deletable": False,
+            "gradient_css": build_gradient_css({"c1": v["c1"], "c2": v["c2"], "gradient_use_c3": False}),
             **v,
         }
         for k, v in APP_PRESETS.items()
@@ -195,6 +198,13 @@ def apply_theme_preset(
                 **prev,
                 "c1": p["c1"],
                 "c2": p["c2"],
+                "gradient_use_c3": False,
+                "gradient_type": "linear",
+                "gradient_space": "oklch",
+                "gradient_hue_mode": "shorter",
+                "gradient_angle": 135,
+                "gradient_radial_shape": "circle at center",
+                "gradient_mid_pos": 50,
                 "mood": p["mood"],
                 "bg_mode": p["bg_mode"],
                 "day_bg_mode": p["bg_mode"] if p["bg_mode"] != "dark" else prev.get("day_bg_mode", "light"),
@@ -207,6 +217,13 @@ def apply_theme_preset(
                 **prev,
                 "c1": p["c1"],
                 "c2": p["c2"],
+                "gradient_use_c3": False,
+                "gradient_type": "linear",
+                "gradient_space": "oklch",
+                "gradient_hue_mode": "shorter",
+                "gradient_angle": 135,
+                "gradient_radial_shape": "circle at center",
+                "gradient_mid_pos": 50,
                 "mood": p["mood"],
                 "bg_mode": p["bg_mode"],
                 "day_bg_mode": p["bg_mode"] if p["bg_mode"] != "dark" else prev.get("day_bg_mode", "light"),

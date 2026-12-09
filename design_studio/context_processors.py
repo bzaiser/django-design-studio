@@ -204,6 +204,7 @@ def theme_context(request):
         }),
         "design_studio_presets": presets_grouped["all"],
         "design_studio_presets_grouped": presets_grouped,
+        "ds_active_app_preset": request.session.get("ds_active_app_preset", "") if hasattr(request, "session") else "",
         "ds_starter_presets_available": get_starter_presets_dir("themes") is not None,
         "nav_main_items": user_menu["main_items"] if is_auth else [],
         "nav_utility_items": user_menu["utility_items"] if is_auth else [],

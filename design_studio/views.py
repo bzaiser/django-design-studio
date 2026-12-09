@@ -96,6 +96,7 @@ def studio_view(request):
         "ds_ui_token_groups": UI_TOKEN_GROUPS,
         "design_studio_presets": presets_grouped["all"],
         "design_studio_presets_grouped": presets_grouped,
+        "ds_active_app_preset": request.session.get("ds_active_app_preset", ""),
         "ds_starter_presets_available": get_starter_presets_dir("themes") is not None,
         "media_total_count": MediaAsset.objects.count(),
         "back_url": back_url,
@@ -283,6 +284,7 @@ def save_studio_view(request):
     manual_precision = request.POST.get("theme_manual_precision") == "1"
     adapter.save_settings(request.user, norm, palette=palette, manual_precision=manual_precision)
     if applied_preset_label:
+        request.session["ds_active_app_preset"] = preset_key
         messages.success(request, _("Vorlage „%(name)s“ angewendet.") % {"name": applied_preset_label})
     else:
         messages.success(request, _("Design Studio Einstellungen gespeichert."))
@@ -305,7 +307,62 @@ def save_custom_preset_view(request):
         return redirect(next_url)
 
     adapter = get_storage_adapter()
-    current_ts = adapter.get_settings(request.user)
+    current_ts = dict(adapter.get_settings(request.user))
+    raw_live = (request.POST.get("live_form_json") or "").strip()
+    if raw_live:
+        try:
+            lf = json.loads(raw_live)
+            if isinstance(lf, dict):
+                field_map = {
+                    "gradient_start": "c1",
+                    "gradient_end": "c2",
+                    "gradient_mid": "c3",
+                    "gradient_type": "gradient_type",
+                    "gradient_space": "gradient_space",
+                    "gradient_hue_mode": "gradient_hue_mode",
+                    "gradient_angle": "gradient_angle",
+                    "gradient_radial_shape": "gradient_radial_shape",
+                    "gradient_mid_pos": "gradient_mid_pos",
+                    "theme_mood": "mood",
+                    "theme_bg_mode": "bg_mode",
+                    "theme_bg_custom": "bg_custom",
+                    "theme_card_surface": "card_surface",
+                    "theme_bg_svg_mode": "bg_svg_mode",
+                    "theme_menu_layout": "menu_layout",
+                    "theme_menu_style": "menu_style",
+                    "theme_font_family": "font_family",
+                    "theme_font_scale": "font_scale",
+                    "theme_ui_zoom": "ui_zoom",
+                    "theme_glass_alpha": "glass_alpha",
+                    "theme_glass_blur": "glass_blur",
+                    "theme_bg_strength": "bg_strength",
+                    "theme_menu_overflow_mode": "menu_overflow_mode",
+                    "theme_menu_sticky_mode": "menu_sticky_mode",
+                    "theme_menu_user_style": "menu_user_style",
+                    "theme_default_genre": "default_genre",
+                    "theme_table_header_color": "table_header_color",
+                }
+                for fk, tk in field_map.items():
+                    if fk in lf and lf[fk] not in (None, ""):
+                        current_ts[tk] = lf[fk]
+                if "gradient_use_c3" in lf:
+                    current_ts["gradient_use_c3"] = bool(lf["gradient_use_c3"])
+                if "theme_genre_photos_enabled" in lf:
+                    current_ts["genre_photos_enabled"] = bool(lf["theme_genre_photos_enabled"])
+                if isinstance(lf.get("theme_ui_tokens"), str) and lf["theme_ui_tokens"].strip():
+                    try:
+                        current_ts["ui_tokens"] = normalize_ui_tokens(json.loads(lf["theme_ui_tokens"]))
+                    except Exception:
+                        pass
+                if isinstance(lf.get("theme_state_overrides"), str) and lf["theme_state_overrides"].strip():
+                    try:
+                        ov = json.loads(lf["theme_state_overrides"])
+                        if isinstance(ov, dict):
+                            current_ts["state_overrides"] = ov
+                    except Exception:
+                        pass
+        except Exception:
+            pass
     cfg = extract_preset_config(current_ts)
     slug = _safe_slug(name)
 
@@ -318,6 +375,7 @@ def save_custom_preset_view(request):
             "created_by": request.user,
         },
     )
+    request.session["ds_active_app_preset"] = f"custom:{obj.slug}"
     msg = _("Design-Vorlage „%(name)s“ %(act)s.") % {
         "name": obj.name,
         "act": _("gespeichert") if created else _("aktualisiert"),
