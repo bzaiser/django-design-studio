@@ -1312,6 +1312,105 @@ class MediaHandlingTests(TestCase):
                 self.assertGreater(b, 180)
                 self.assertLess(r, 80)
 
+    def test_dashboard_role_layout_switcher_and_resolution(self):
+        from django.contrib.auth.models import Group
+        from django.template.loader import render_to_string
+        from django.test import RequestFactory
+        from design_studio.context_processors import theme_context
+
+        User = get_user_model()
+        role_group = Group.objects.create(name="Dozenten")
+        member = User.objects.create_user(username="dozent_u", password="pw", is_staff=False)
+        member.groups.add(role_group)
+
+        # Admin saves site default
+        resp_site = self.client.post(
+            "/design-studio/dashboard-layout/",
+            data=json.dumps({
+                "page_key": "home",
+                "scope": "site",
+                "layout": {"kpi_card_size": "compact", "hidden_kpis": ["kpi_a"]},
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(resp_site.status_code, 200)
+        self.assertTrue(resp_site.json()["ok"])
+
+        # Admin saves role layout for Dozenten
+        resp_role = self.client.post(
+            "/design-studio/dashboard-layout/",
+            data=json.dumps({
+                "page_key": "home",
+                "scope": "role",
+                "role": "Dozenten",
+                "layout": {"kpi_card_size": "pill", "hidden_kpis": ["kpi_b"], "widget_spans": {"w1": "12"}},
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(resp_role.status_code, 200)
+        self.assertEqual(resp_role.json()["role"], "Dozenten")
+
+        # Unknown role -> 400
+        resp_bad = self.client.post(
+            "/design-studio/dashboard-layout/",
+            data=json.dumps({"page_key": "home", "scope": "role", "role": "NichtVorhanden", "layout": {}}),
+            content_type="application/json",
+        )
+        self.assertEqual(resp_bad.status_code, 400)
+
+        # Non-admin cannot save role layout -> 403
+        member_client = Client()
+        member_client.force_login(member)
+        resp_forbid = member_client.post(
+            "/design-studio/dashboard-layout/",
+            data=json.dumps({"page_key": "home", "scope": "role", "role": "Dozenten", "layout": {}}),
+            content_type="application/json",
+        )
+        self.assertEqual(resp_forbid.status_code, 403)
+
+        # Member resolves role layout over site default
+        rf = RequestFactory()
+        req_m = rf.get("/")
+        req_m.user = member
+        ctx_m = theme_context(req_m)
+        m_layouts = json.loads(ctx_m["ds_dashboard_layouts_json"])
+        self.assertEqual(m_layouts["home"]["kpi_card_size"], "pill")
+        self.assertEqual(m_layouts["home"]["hidden_kpis"], ["kpi_b"])
+        self.assertEqual(ctx_m["ds_dashboard_roles"], [])
+        html_m = render_to_string("design_studio/layouts/dashboard.html", ctx_m, request=req_m)
+        self.assertNotIn("dsDashTargetRole", html_m)
+
+        # Admin sees role switcher & role layouts in context and template
+        req_a = rf.get("/")
+        req_a.user = self.user
+        ctx_a = theme_context(req_a)
+        self.assertIn("Dozenten", ctx_a["ds_dashboard_roles"])
+        a_role_layouts = json.loads(ctx_a["ds_dashboard_role_layouts_json"])
+        self.assertEqual(a_role_layouts["Dozenten"]["home"]["kpi_card_size"], "pill")
+        html_a = render_to_string("design_studio/layouts/dashboard.html", ctx_a, request=req_a)
+        self.assertIn("dsDashTargetRole", html_a)
+        self.assertIn("Dozenten", html_a)
+
+        # Member personal override takes precedence over role layout
+        resp_personal = member_client.post(
+            "/design-studio/dashboard-layout/",
+            data=json.dumps({"page_key": "home", "scope": "user", "layout": {"kpi_card_size": "large"}}),
+            content_type="application/json",
+        )
+        self.assertEqual(resp_personal.status_code, 200)
+        ctx_m2 = theme_context(req_m)
+        self.assertEqual(json.loads(ctx_m2["ds_dashboard_layouts_json"])["home"]["kpi_card_size"], "large")
+
+        # Admin resets role layout -> removed from dashboard_role_layouts
+        resp_reset = self.client.post(
+            "/design-studio/dashboard-layout/",
+            data=json.dumps({"page_key": "home", "scope": "role", "role": "Dozenten", "reset": True}),
+            content_type="application/json",
+        )
+        self.assertEqual(resp_reset.status_code, 200)
+        ctx_a2 = theme_context(req_a)
+        self.assertEqual(json.loads(ctx_a2["ds_dashboard_role_layouts_json"]), {})
+
 
 if __name__ == "__main__":
     from django.test.runner import DiscoverRunner

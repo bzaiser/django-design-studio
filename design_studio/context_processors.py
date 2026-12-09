@@ -54,6 +54,7 @@ def theme_context(request):
         ts = adapter.get_settings(user)
     else:
         ts = dict(default_norm)
+    user_own_ts = ts
 
     site_user = None
     site_ts = default_norm
@@ -180,15 +181,37 @@ def theme_context(request):
     is_public_website = bool(getattr(request, "_ds_is_public_website", False))
 
     presets_grouped = list_all_theme_presets()
+    if is_admin_user and site_user is None:
+        site_user, site_ts = _resolve_site_admin_theme(adapter, default_norm)
+    site_dash_layouts = site_ts.get("dashboard_layouts") if isinstance(site_ts.get("dashboard_layouts"), dict) else {}
+    role_dash_layouts = site_ts.get("dashboard_role_layouts") if isinstance(site_ts.get("dashboard_role_layouts"), dict) else {}
     merged_dash_layouts = {}
-    if isinstance(site_ts.get("dashboard_layouts"), dict):
-        merged_dash_layouts.update(site_ts["dashboard_layouts"])
-    if is_auth and isinstance(ts.get("dashboard_layouts"), dict):
-        merged_dash_layouts.update(ts["dashboard_layouts"])
+    if site_dash_layouts:
+        merged_dash_layouts.update(site_dash_layouts)
+    if is_auth and role_dash_layouts and not is_admin_user:
+        try:
+            for gname in user.groups.order_by("name").values_list("name", flat=True):
+                rl = role_dash_layouts.get(gname)
+                if isinstance(rl, dict):
+                    merged_dash_layouts.update(rl)
+        except Exception:
+            pass
+    if is_auth and isinstance(user_own_ts.get("dashboard_layouts"), dict):
+        merged_dash_layouts.update(user_own_ts["dashboard_layouts"])
+    ds_dashboard_roles = []
+    if is_auth and is_admin_user:
+        try:
+            from django.contrib.auth.models import Group
+            ds_dashboard_roles = list(Group.objects.order_by("name").values_list("name", flat=True))
+        except Exception:
+            ds_dashboard_roles = []
     return {
         **web_menu_ctx,
         "theme_studio": ts,
         "ds_dashboard_layouts_json": json.dumps(merged_dash_layouts) if is_auth else "{}",
+        "ds_dashboard_site_layouts_json": json.dumps(site_dash_layouts) if (is_auth and is_admin_user) else "{}",
+        "ds_dashboard_role_layouts_json": json.dumps(role_dash_layouts) if (is_auth and is_admin_user) else "{}",
+        "ds_dashboard_roles": ds_dashboard_roles,
         "ds_branding": get_branding_context("print"),
         "ds_business_profile": get_business_profile(),
         "ds_is_npo_profile": is_npo_profile(),

@@ -142,31 +142,43 @@
         var kpis = discoverKpis(kpiGrid);
         var widgets = discoverWidgets([chartsRow, tablesRow]);
 
-        var allLayouts = {};
-        try {
-            var jsonEl = document.getElementById("dsDashboardLayoutsJson");
-            if (jsonEl && jsonEl.textContent) {
-                allLayouts = JSON.parse(jsonEl.textContent) || {};
-            }
-        } catch (e) {
-            allLayouts = {};
+        function readJsonScript(elId) {
+            try {
+                var el = document.getElementById(elId);
+                if (el && el.textContent) return JSON.parse(el.textContent) || {};
+            } catch (e) {}
+            return {};
         }
 
-        var saved = (allLayouts && typeof allLayouts[pageKey] === "object") ? allLayouts[pageKey] : {};
-        var state = {
-            kpi_card_size: saved.kpi_card_size || document.body.getAttribute("data-kpi-size") || "compact",
-            kpi_columns: saved.kpi_columns || document.body.getAttribute("data-kpi-cols") || "auto",
-            kpi_style: saved.kpi_style || document.body.getAttribute("data-kpi-style") || "auto",
-            hidden_kpis: Array.isArray(saved.hidden_kpis) ? saved.hidden_kpis.slice() : [],
-            kpi_order: Array.isArray(saved.kpi_order) && saved.kpi_order.length ? saved.kpi_order.slice() : kpis.map(function (k) { return k.id; }),
-            hidden_widgets: Array.isArray(saved.hidden_widgets) ? saved.hidden_widgets.slice() : [],
-            widget_order: Array.isArray(saved.widget_order) && saved.widget_order.length ? saved.widget_order.slice() : widgets.map(function (w) { return w.id; }),
-            widget_spans: (saved.widget_spans && typeof saved.widget_spans === "object") ? Object.assign({}, saved.widget_spans) : {}
+        var allLayouts = readJsonScript("dsDashboardLayoutsJson");
+        var siteLayouts = readJsonScript("dsDashboardSiteLayoutsJson");
+        var roleLayouts = readJsonScript("dsDashboardRoleLayoutsJson");
+
+        var baseBodyDefaults = {
+            kpi_card_size: document.body.getAttribute("data-kpi-size") || "compact",
+            kpi_columns: document.body.getAttribute("data-kpi-cols") || "auto",
+            kpi_style: document.body.getAttribute("data-kpi-style") || "auto"
         };
 
-        // Ensure newly added KPIs/widgets are included in order lists
-        kpis.forEach(function (k) { if (state.kpi_order.indexOf(k.id) === -1) state.kpi_order.push(k.id); });
-        widgets.forEach(function (w) { if (state.widget_order.indexOf(w.id) === -1) state.widget_order.push(w.id); });
+        function buildStateFromSaved(savedObj) {
+            var s = (savedObj && typeof savedObj === "object") ? savedObj : {};
+            var st = {
+                kpi_card_size: s.kpi_card_size || baseBodyDefaults.kpi_card_size,
+                kpi_columns: s.kpi_columns || baseBodyDefaults.kpi_columns,
+                kpi_style: s.kpi_style || baseBodyDefaults.kpi_style,
+                hidden_kpis: Array.isArray(s.hidden_kpis) ? s.hidden_kpis.slice() : [],
+                kpi_order: Array.isArray(s.kpi_order) && s.kpi_order.length ? s.kpi_order.slice() : kpis.map(function (k) { return k.id; }),
+                hidden_widgets: Array.isArray(s.hidden_widgets) ? s.hidden_widgets.slice() : [],
+                widget_order: Array.isArray(s.widget_order) && s.widget_order.length ? s.widget_order.slice() : widgets.map(function (w) { return w.id; }),
+                widget_spans: (s.widget_spans && typeof s.widget_spans === "object") ? Object.assign({}, s.widget_spans) : {}
+            };
+            kpis.forEach(function (k) { if (st.kpi_order.indexOf(k.id) === -1) st.kpi_order.push(k.id); });
+            widgets.forEach(function (w) { if (st.widget_order.indexOf(w.id) === -1) st.widget_order.push(w.id); });
+            return st;
+        }
+
+        var activeTargetRole = "";
+        var state = buildStateFromSaved(allLayouts[pageKey]);
 
         applyLayout(state, kpis, widgets);
 
@@ -177,6 +189,63 @@
         var kpiListEl = document.getElementById("dsDashKpiList");
         var widgetListEl = document.getElementById("dsDashWidgetList");
         var statusEl = document.getElementById("dsDashSaveStatus");
+        var roleSel = document.getElementById("dsDashTargetRole");
+        var roleHintEl = document.getElementById("dsDashTargetRoleHint");
+        var btnUser = document.getElementById("dsDashSaveUserBtn");
+        var btnSite = document.getElementById("dsDashSaveSiteBtn");
+        var btnReset = document.getElementById("dsDashResetBtn");
+
+        function updateRoleOptionLabels() {
+            if (!roleSel) return;
+            Array.prototype.forEach.call(roleSel.options, function (opt) {
+                if (!opt.value) return;
+                if (!opt.dataset.baseLabel) opt.dataset.baseLabel = opt.textContent;
+                var hasCustom = !!(roleLayouts[opt.value] && roleLayouts[opt.value][pageKey] && Object.keys(roleLayouts[opt.value][pageKey]).length);
+                opt.textContent = hasCustom ? (opt.dataset.baseLabel + " (angepasst)") : opt.dataset.baseLabel;
+            });
+        }
+
+        function syncTargetUi() {
+            updateRoleOptionLabels();
+            if (activeTargetRole) {
+                var hasCustom = !!(roleLayouts[activeTargetRole] && roleLayouts[activeTargetRole][pageKey] && Object.keys(roleLayouts[activeTargetRole][pageKey]).length);
+                if (roleHintEl) {
+                    roleHintEl.classList.remove("d-none");
+                    roleHintEl.textContent = hasCustom
+                        ? ("Vorschau & Bearbeitung für Rolle „" + activeTargetRole + "“ (eigenes Rollen-Layout aktiv).")
+                        : ("Vorschau & Bearbeitung für Rolle „" + activeTargetRole + "“ (erbt aktuell App-Standard).");
+                }
+                if (btnUser) btnUser.innerHTML = '<i class="bi bi-check2 me-1"></i>Für Rolle speichern';
+                if (btnSite) btnSite.classList.add("d-none");
+                if (btnReset) btnReset.innerHTML = '<i class="bi bi-arrow-counterclockwise me-1"></i>Rollen-Layout zurücksetzen';
+            } else {
+                if (roleHintEl) {
+                    roleHintEl.classList.add("d-none");
+                    roleHintEl.textContent = "";
+                }
+                if (btnUser) btnUser.innerHTML = '<i class="bi bi-check2 me-1"></i>Für mich speichern';
+                if (btnSite) btnSite.classList.remove("d-none");
+                if (btnReset) btnReset.innerHTML = '<i class="bi bi-arrow-counterclockwise me-1"></i>Auf Standard zurücksetzen';
+            }
+        }
+
+        function loadStateForTarget(targetRole) {
+            activeTargetRole = targetRole || "";
+            if (activeTargetRole) {
+                var perRole = roleLayouts[activeTargetRole] && typeof roleLayouts[activeTargetRole] === "object"
+                    ? roleLayouts[activeTargetRole]
+                    : {};
+                var roleSaved = perRole[pageKey];
+                var fallback = (roleSaved && Object.keys(roleSaved).length) ? roleSaved : (siteLayouts[pageKey] || {});
+                state = buildStateFromSaved(fallback);
+            } else {
+                state = buildStateFromSaved(allLayouts[pageKey]);
+            }
+            applyLayout(state, kpis, widgets);
+            syncFormControls();
+            syncTargetUi();
+            if (statusEl) statusEl.textContent = "";
+        }
 
         function syncFormControls() {
             if (sizeSel) sizeSel.value = state.kpi_card_size;
@@ -306,13 +375,37 @@
 
         var offcanvasEl = document.getElementById("dsDashCustomizeOffcanvas");
         if (offcanvasEl) {
-            offcanvasEl.addEventListener("show.bs.offcanvas", syncFormControls);
+            offcanvasEl.addEventListener("show.bs.offcanvas", function () {
+                syncFormControls();
+                syncTargetUi();
+            });
+            offcanvasEl.addEventListener("hidden.bs.offcanvas", function () {
+                if (activeTargetRole) {
+                    if (roleSel) roleSel.value = "";
+                    loadStateForTarget("");
+                }
+            });
         }
 
-        function persist(scope, reset) {
+        if (roleSel) {
+            roleSel.addEventListener("change", function () {
+                loadStateForTarget(roleSel.value);
+            });
+        }
+
+        function persist(scope, reset, roleName) {
             if (statusEl) {
                 statusEl.className = "small text-muted";
                 statusEl.textContent = "Speichere…";
+            }
+            var payload = {
+                page_key: pageKey,
+                scope: scope,
+                reset: !!reset,
+                layout: reset ? {} : state
+            };
+            if (scope === "role") {
+                payload.role = roleName || activeTargetRole;
             }
             fetch(saveUrl, {
                 method: "POST",
@@ -321,20 +414,39 @@
                     "X-CSRFToken": getCsrf(),
                     "X-Requested-With": "XMLHttpRequest"
                 },
-                body: JSON.stringify({
-                    page_key: pageKey,
-                    scope: scope,
-                    reset: !!reset,
-                    layout: reset ? {} : state
-                })
+                body: JSON.stringify(payload)
             })
             .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
             .then(function (res) {
                 if (res.ok && res.data && res.data.ok) {
+                    if (scope === "role") {
+                        var rn = payload.role;
+                        if (!roleLayouts[rn] || typeof roleLayouts[rn] !== "object") roleLayouts[rn] = {};
+                        if (reset) {
+                            delete roleLayouts[rn][pageKey];
+                            loadStateForTarget(rn);
+                            if (statusEl) {
+                                statusEl.className = "small text-success fw-semibold";
+                                statusEl.textContent = "Rollen-Layout für „" + rn + "“ zurückgesetzt.";
+                            }
+                            return;
+                        }
+                        roleLayouts[rn][pageKey] = res.data.layout || Object.assign({}, state);
+                        syncTargetUi();
+                        if (statusEl) {
+                            statusEl.className = "small text-success fw-semibold";
+                            statusEl.textContent = "Layout für Rolle „" + rn + "“ gespeichert.";
+                        }
+                        return;
+                    }
                     if (reset) {
                         window.location.reload();
                         return;
                     }
+                    if (scope === "site") {
+                        siteLayouts[pageKey] = res.data.layout || Object.assign({}, state);
+                    }
+                    allLayouts[pageKey] = res.data.layout || Object.assign({}, state);
                     if (statusEl) {
                         statusEl.className = "small text-success fw-semibold";
                         statusEl.textContent = scope === "site" ? "Als App-Standard gespeichert." : "Persönliche Ansicht gespeichert.";
@@ -352,11 +464,24 @@
             });
         }
 
-        var btnUser = document.getElementById("dsDashSaveUserBtn");
-        var btnSite = document.getElementById("dsDashSaveSiteBtn");
-        var btnReset = document.getElementById("dsDashResetBtn");
-        if (btnUser) btnUser.addEventListener("click", function () { persist("user", false); });
+        if (btnUser) {
+            btnUser.addEventListener("click", function () {
+                if (activeTargetRole) {
+                    persist("role", false, activeTargetRole);
+                } else {
+                    persist("user", false);
+                }
+            });
+        }
         if (btnSite) btnSite.addEventListener("click", function () { persist("site", false); });
-        if (btnReset) btnReset.addEventListener("click", function () { persist("user", true); });
+        if (btnReset) {
+            btnReset.addEventListener("click", function () {
+                if (activeTargetRole) {
+                    persist("role", true, activeTargetRole);
+                } else {
+                    persist("user", true);
+                }
+            });
+        }
     });
 })();

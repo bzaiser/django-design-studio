@@ -534,24 +534,29 @@ def save_dashboard_layout_view(request):
 
     page_key = str(body.get("page_key") or "dashboard").strip()[:80]
     scope = str(body.get("scope") or "user").strip()
+    role_name = str(body.get("role") or "").strip()[:150]
     reset = bool(body.get("reset", False))
     is_admin = bool(getattr(request.user, "is_staff", False) or getattr(request.user, "is_superuser", False))
-    if scope == "site" and not is_admin:
-        return JsonResponse({"ok": False, "error": "Nur Administratoren dürfen den App-Standard ändern."}, status=403)
+    if scope not in ("user", "site", "role"):
+        return JsonResponse({"ok": False, "error": "Ungültiger Geltungsbereich."}, status=400)
+    if scope in ("site", "role") and not is_admin:
+        return JsonResponse({"ok": False, "error": "Nur Administratoren dürfen globale oder Rollen-Ansichten ändern."}, status=403)
+    if scope == "role":
+        from django.contrib.auth.models import Group
+        if not role_name or not Group.objects.filter(name=role_name).exists():
+            return JsonResponse({"ok": False, "error": "Unbekannte Rolle."}, status=400)
 
     adapter = get_storage_adapter()
     default_norm = normalize_settings(DEFAULT_SETTINGS)
-    if scope == "site":
+    if scope in ("site", "role"):
         site_user, _site_ts = _resolve_site_admin_theme(adapter, default_norm)
         target_user = site_user or request.user
     else:
         target_user = request.user
 
     prev = dict(adapter.get_settings(target_user))
-    layouts = dict(prev.get("dashboard_layouts") or {}) if isinstance(prev.get("dashboard_layouts"), dict) else {}
 
     if reset:
-        layouts.pop(page_key, None)
         clean_layout = {}
     else:
         raw_l = body.get("layout") if isinstance(body.get("layout"), dict) else {}
@@ -577,9 +582,28 @@ def save_dashboard_layout_view(request):
                 if sv in ("auto", "4", "6", "8", "12"):
                     spans[str(wk)[:80]] = sv
             clean_layout["widget_spans"] = spans
-        layouts[page_key] = clean_layout
 
-    prev["dashboard_layouts"] = layouts
+    if scope == "role":
+        role_layouts = dict(prev.get("dashboard_role_layouts") or {}) if isinstance(prev.get("dashboard_role_layouts"), dict) else {}
+        per_role = dict(role_layouts.get(role_name) or {}) if isinstance(role_layouts.get(role_name), dict) else {}
+        if reset:
+            per_role.pop(page_key, None)
+            if per_role:
+                role_layouts[role_name] = per_role
+            else:
+                role_layouts.pop(role_name, None)
+        else:
+            per_role[page_key] = clean_layout
+            role_layouts[role_name] = per_role
+        prev["dashboard_role_layouts"] = role_layouts
+    else:
+        layouts = dict(prev.get("dashboard_layouts") or {}) if isinstance(prev.get("dashboard_layouts"), dict) else {}
+        if reset:
+            layouts.pop(page_key, None)
+        else:
+            layouts[page_key] = clean_layout
+        prev["dashboard_layouts"] = layouts
+
     norm = normalize_settings(prev)
     palette = compute_theme_palette(
         c1=norm["c1"],
@@ -592,7 +616,10 @@ def save_dashboard_layout_view(request):
         ui_tokens=norm.get("ui_tokens"),
     )
     adapter.save_settings(target_user, norm, palette=palette)
-    return JsonResponse({"ok": True, "page_key": page_key, "scope": scope, "layout": clean_layout})
+    resp_payload = {"ok": True, "page_key": page_key, "scope": scope, "layout": clean_layout}
+    if scope == "role":
+        resp_payload["role"] = role_name
+    return JsonResponse(resp_payload)
 
 
 @login_required

@@ -296,6 +296,7 @@ DEFAULT_SETTINGS = {
     "kpi_style": "auto",
     "kpi_url_overrides": {},
     "dashboard_layouts": {},
+    "dashboard_role_layouts": {},
     "menu_layout": "top",
     "menu_style": "auto",
     "menu_overflow_mode": "auto_more",
@@ -559,6 +560,8 @@ def normalize_settings(raw):
         data["kpi_style"] = "auto"
     if not isinstance(data.get("dashboard_layouts"), dict):
         data["dashboard_layouts"] = {}
+    if not isinstance(data.get("dashboard_role_layouts"), dict):
+        data["dashboard_role_layouts"] = {}
     from .genres import is_valid_genre
     if not is_valid_genre(data.get("default_genre", "")):
         data["default_genre"] = ""
