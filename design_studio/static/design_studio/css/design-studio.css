@@ -1291,6 +1291,29 @@ body[data-card-surface="brutal"] .card:not(.metric-card) {
     border-radius: 10px !important;
     box-shadow: 4px 4px 0 var(--app-primary, #0d6efd) !important;
 }
+body[data-card-surface="flat"] .card,
+body[data-card-surface="flat"] .metric-card,
+body[data-card-surface="flat"] .ds-tab-panel,
+body[data-card-surface="flat"] .list-group,
+body[data-card-surface="flat"] .modal-content {
+    background: var(--app-card-bg, var(--bs-body-bg, #ffffff)) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+    border: 1px solid color-mix(in srgb, currentColor 14%, transparent) !important;
+}
+body[data-card-surface="flat"] .carousel,
+body[data-card-surface="flat"] .carousel-inner,
+body[data-card-surface="flat"] .shadow-sm,
+body[data-card-surface="flat"] .shadow {
+    box-shadow: none !important;
+}
+body[data-card-surface="flat"] .nav-tabs.ds-tabs.ds-system-hub-tabs {
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+}
 .card:not(.metric-card) > .card-header.bg-white,
 .card:not(.metric-card) > .card-header.bg-light {
     background: color-mix(in srgb, var(--app-primary, #0d6efd) 8%, transparent) !important;

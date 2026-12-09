@@ -36,7 +36,7 @@ MOODS = {
     "editorial_air":   {"s": 50, "l": 52, "bg": "#f8fafc", "dark": False, "shift": 0.12, "surface": "tinted", "svg": "aura", "font": "serif", "scale": "comfortable"},
 }
 
-CARD_SURFACES = ("auto", "solid", "glass", "tinted", "liquid", "brutal")
+CARD_SURFACES = ("auto", "solid", "flat", "glass", "tinted", "liquid", "brutal")
 BG_SVG_MODES = ("auto", "topography", "grid", "curves", "aura", "brutal_grid", "none")
 MENU_LAYOUTS = ("top", "sidebar")
 MENU_STYLES = ("auto", "glass", "gradient")
