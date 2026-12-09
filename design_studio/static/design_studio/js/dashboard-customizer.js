@@ -33,20 +33,47 @@
         return list;
     }
 
+    function extractCleanTitle(el, fallback) {
+        var hdr = el.querySelector(".card-header, h2, h3, h4, h5");
+        if (!hdr) return fallback;
+        var clone = hdr.cloneNode(true);
+        clone.querySelectorAll("a, button, .badge, .btn, .small.text-muted").forEach(function (n) { n.remove(); });
+        var txt = clone.textContent.trim().replace(/\s+/g, " ").slice(0, 48);
+        return txt || fallback;
+    }
+
+    function unwrapStackedCardCols(row) {
+        if (!row) return;
+        Array.prototype.slice.call(row.children).forEach(function (col) {
+            if (!col || col.nodeType !== 1) return;
+            if (col.hasAttribute("data-ds-widget-id")) return;
+            var directCards = Array.prototype.filter.call(col.children, function (ch) {
+                return ch.nodeType === 1 && ch.classList.contains("card");
+            });
+            if (directCards.length >= 2 && directCards.length === col.children.length) {
+                directCards.forEach(function (card) {
+                    var wrap = document.createElement("div");
+                    wrap.className = "col-12 col-lg-6";
+                    card.classList.add("h-100");
+                    wrap.appendChild(card);
+                    row.insertBefore(wrap, col);
+                });
+                col.remove();
+            }
+        });
+    }
+
     function discoverWidgets(containers) {
         var list = [];
         var idx = 0;
         containers.forEach(function (row) {
             if (!row) return;
+            unwrapStackedCardCols(row);
             Array.prototype.forEach.call(row.children, function (col) {
                 if (!col || col.nodeType !== 1) return;
                 idx += 1;
                 var wid = col.getAttribute("data-ds-widget-id");
-                var title = col.getAttribute("data-ds-widget-title");
-                if (!title) {
-                    var hdr = col.querySelector(".card-header, h2, h3, h4, h5");
-                    title = hdr ? hdr.textContent.trim().replace(/\s+/g, " ").slice(0, 48) : ("Bereich " + idx);
-                }
+                var title = col.getAttribute("data-ds-widget-title") || extractCleanTitle(col, "Bereich " + idx);
                 if (!wid) wid = slugifyLabel(title, "widget_" + idx);
                 col.dataset.dsWidgetKey = wid;
                 if (!col.dataset.dsOrigClasses) {
@@ -90,6 +117,15 @@
             var pos = widgetOrder.indexOf(w.id);
             w.el.style.order = pos >= 0 ? String(pos) : String(100 + idx);
             applySpan(w.el, widgetSpans[w.id] || "auto");
+        });
+
+        ["dsDashKpiGrid", "dsDashChartsRow", "dsDashTablesRow"].forEach(function (cid) {
+            var c = document.getElementById(cid);
+            if (!c) return;
+            var hasVisible = Array.prototype.some.call(c.children, function (ch) {
+                return ch.nodeType === 1 && !ch.classList.contains("d-none");
+            });
+            c.classList.toggle("d-none", !hasVisible);
         });
     }
 
