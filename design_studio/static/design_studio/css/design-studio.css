@@ -1219,7 +1219,7 @@ body[data-card-surface="liquid"] .metric-card.widget-expand-card {
     --shine-pos: 30%;
     --shine-angle: 125deg;
 }
-body[data-card-surface="liquid"] .metric-card {
+body[data-card-surface="liquid"] .card.metric-card {
     background: linear-gradient(
         135deg,
         color-mix(in srgb, var(--card-accent, var(--app-primary, #0d6efd)) 26%, color-mix(in srgb, var(--app-card-bg, #ffffff) calc(var(--glass-alpha, 0.32) * 100%), transparent)),
@@ -1852,8 +1852,9 @@ body[data-card-surface="brutal"] .metric-card {
     box-shadow: 4px 4px 0px var(--card-accent, var(--app-primary)) !important;
 }
 
-/* KPI Styles (placed AFTER card-surface rules so explicit KPI style always wins with Design-Studio tokens) */
-body[data-kpi-style="accent_left"] .metric-card {
+/* KPI Styles (placed AFTER card-surface rules with (0,4,1) specificity so explicit KPI style always beats liquid/glass/tinted/brutal) */
+body[data-card-surface][data-kpi-style="accent_left"] .card.metric-card,
+body[data-kpi-style="accent_left"] .card.metric-card {
     background: var(--app-card-bg, var(--bs-body-bg, #ffffff)) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
@@ -1862,8 +1863,10 @@ body[data-kpi-style="accent_left"] .metric-card {
     border-left: 4px solid var(--card-accent, var(--app-primary, #0d6efd)) !important;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05) !important;
 }
-body[data-kpi-style="accent_left"] .metric-card::before,
-body[data-kpi-style="accent_left"] .metric-card::after {
+body[data-card-surface][data-kpi-style="accent_left"] .card.metric-card::before,
+body[data-card-surface][data-kpi-style="accent_left"] .card.metric-card::after,
+body[data-kpi-style="accent_left"] .card.metric-card::before,
+body[data-kpi-style="accent_left"] .card.metric-card::after {
     display: none !important;
 }
 body[data-kpi-style="accent_left"] .metric-card .kpi-title {
@@ -1875,7 +1878,8 @@ body[data-kpi-style="accent_left"] .metric-card > .card-body > .d-flex:first-chi
     color: var(--card-accent, var(--app-accent-fg, var(--app-primary, #0d6efd))) !important;
 }
 
-body[data-kpi-style="minimal"] .metric-card {
+body[data-card-surface][data-kpi-style="minimal"] .card.metric-card,
+body[data-kpi-style="minimal"] .card.metric-card {
     background: transparent !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
@@ -1883,8 +1887,10 @@ body[data-kpi-style="minimal"] .metric-card {
     border: 1px solid var(--app-table-border-color, color-mix(in srgb, currentColor 16%, transparent)) !important;
     box-shadow: none !important;
 }
-body[data-kpi-style="minimal"] .metric-card::before,
-body[data-kpi-style="minimal"] .metric-card::after {
+body[data-card-surface][data-kpi-style="minimal"] .card.metric-card::before,
+body[data-card-surface][data-kpi-style="minimal"] .card.metric-card::after,
+body[data-kpi-style="minimal"] .card.metric-card::before,
+body[data-kpi-style="minimal"] .card.metric-card::after {
     display: none !important;
 }
 body[data-kpi-style="minimal"] .metric-card .kpi-title {
@@ -1900,15 +1906,19 @@ body[data-kpi-style="minimal"] .metric-card .kpi-spotlight {
     display: none !important;
 }
 
-body[data-kpi-style="filled"] .metric-card {
-    background: linear-gradient(135deg, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0) 100%), var(--card-accent, var(--app-primary, #0d6efd)) !important;
+body[data-card-surface][data-kpi-style="filled"] .card.metric-card,
+body[data-kpi-style="filled"] .card.metric-card {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--card-accent, var(--app-primary, #0d6efd)) 88%, #000000) 0%, var(--card-accent, var(--app-primary, #0d6efd)) 100%) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     color: var(--card-text, var(--ds-btn-primary-text, #ffffff)) !important;
     border: 1px solid color-mix(in srgb, var(--card-text, #ffffff) 14%, transparent) !important;
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--card-accent, var(--app-primary, #0d6efd)) 28%, rgba(0, 0, 0, 0.12)) !important;
 }
-body[data-kpi-style="filled"] .metric-card::before,
-body[data-kpi-style="filled"] .metric-card::after {
+body[data-card-surface][data-kpi-style="filled"] .card.metric-card::before,
+body[data-card-surface][data-kpi-style="filled"] .card.metric-card::after,
+body[data-kpi-style="filled"] .card.metric-card::before,
+body[data-kpi-style="filled"] .card.metric-card::after {
     display: none !important;
 }
 body[data-kpi-style="filled"] .metric-card .metric-value h3,

@@ -1534,12 +1534,12 @@ class MediaHandlingTests(TestCase):
         self.assertIn("ds-preview-kpi-grid", studio_html)
         self.assertIn("metric-card", studio_html)
 
-        # CSS cascade: data-kpi-style rules appear AFTER data-card-surface .metric-card rules
+        # CSS cascade: data-kpi-style rules appear AFTER data-card-surface .metric-card rules with (0,4,1) specificity
         css = (Path(BASE_DIR) / "design_studio" / "static" / "design_studio" / "css" / "design-studio.css").read_text(encoding="utf-8")
         idx_surface = css.index('body[data-card-surface="brutal"] .metric-card')
-        idx_accent_left = css.index('body[data-kpi-style="accent_left"] .metric-card')
-        idx_minimal = css.index('body[data-kpi-style="minimal"] .metric-card')
-        idx_filled = css.index('body[data-kpi-style="filled"] .metric-card')
+        idx_accent_left = css.index('body[data-card-surface][data-kpi-style="accent_left"] .card.metric-card')
+        idx_minimal = css.index('body[data-card-surface][data-kpi-style="minimal"] .card.metric-card')
+        idx_filled = css.index('body[data-card-surface][data-kpi-style="filled"] .card.metric-card')
         self.assertGreater(idx_accent_left, idx_surface)
         self.assertGreater(idx_minimal, idx_surface)
         self.assertGreater(idx_filled, idx_surface)
