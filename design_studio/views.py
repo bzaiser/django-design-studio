@@ -24,6 +24,18 @@ from .engine import (
     serialize_export_payload,
 )
 from .menu import is_valid_bi_icon
+from .presets import (
+    _safe_slug,
+    apply_theme_preset,
+    delete_theme_preset_file_in_starter,
+    extract_preset_config,
+    get_starter_presets_dir,
+    list_all_theme_presets,
+    parse_theme_preset_json,
+    resolve_theme_preset,
+    save_theme_preset_to_starter,
+    serialize_theme_preset,
+)
 from .storage import get_storage_adapter
 
 
@@ -75,13 +87,16 @@ def studio_view(request):
         sess_ret = ""
     back_url = next_param or sess_ret or "/"
     from .models import MediaAsset
+    presets_grouped = list_all_theme_presets()
     return render(request, "design_studio/studio_page.html", {
         "theme_studio": ts,
         "theme_palette": palette,
         "theme_state_overrides_json": json.dumps(ts.get("state_overrides", {})),
         "theme_ui_tokens_json": json.dumps(ts.get("ui_tokens", {"light": {}, "dark": {}})),
         "ds_ui_token_groups": UI_TOKEN_GROUPS,
-        "design_studio_presets": [{"key": k, **v} for k, v in APP_PRESETS.items()],
+        "design_studio_presets": presets_grouped["all"],
+        "design_studio_presets_grouped": presets_grouped,
+        "ds_starter_presets_available": get_starter_presets_dir("themes") is not None,
         "media_total_count": MediaAsset.objects.count(),
         "back_url": back_url,
     })
@@ -104,47 +119,23 @@ def save_studio_view(request):
         prev = dict(site_ts)
 
     preset_key = request.POST.get("app_preset", "").strip()
-    if not is_admin:
-        if preset_key in APP_PRESETS:
-            p = APP_PRESETS[preset_key]
-            merged = {
-                **prev,
-                "c1": p["c1"],
-                "c2": p["c2"],
-                "mood": p["mood"],
-                "bg_mode": p["bg_mode"],
-                "day_bg_mode": p["bg_mode"] if p["bg_mode"] != "dark" else prev.get("day_bg_mode", "light"),
-                "card_surface": p["card_surface"],
-                "bg_svg_mode": p["bg_svg_mode"],
-                "user_custom_design": True,
-            }
+    reset_pins = request.POST.get("reset_pinned_tokens") in ("1", "on", "true")
+    applied_preset_label = None
+    if preset_key:
+        merged_preset, applied_preset_label = apply_theme_preset(
+            prev, preset_key, reset_pinned_tokens=reset_pins, is_admin=is_admin
+        )
+        if merged_preset is not None:
+            merged = merged_preset
         else:
-            merged = {
-                **prev,
-                "default_genre": request.POST.get("theme_default_genre", prev.get("default_genre", "")),
-                "genre_photos_enabled": request.POST.get("theme_genre_photos_enabled") == "1",
-                "user_custom_design": True,
-            }
-    elif preset_key in APP_PRESETS:
-        p = APP_PRESETS[preset_key]
-        reset_pins = request.POST.get("reset_pinned_tokens") in ("1", "on", "true")
+            messages.error(request, _("Design-Vorlage nicht gefunden."))
+            return redirect(request.POST.get("next") or request.META.get("HTTP_REFERER") or "design_studio:studio")
+    elif not is_admin:
         merged = {
             **prev,
-            "c1": p["c1"],
-            "c2": p["c2"],
-            "mood": p["mood"],
-            "bg_mode": p["bg_mode"],
-            "day_bg_mode": p["bg_mode"] if p["bg_mode"] != "dark" else prev.get("day_bg_mode", "light"),
-            "card_surface": p["card_surface"],
-            "bg_svg_mode": p["bg_svg_mode"],
-            "font_scale": p.get("font_scale", prev.get("font_scale", "normal")),
-            "ui_zoom": p.get("ui_zoom", prev.get("ui_zoom", 100)),
-            "glass_alpha": p.get("glass_alpha", prev.get("glass_alpha", 32)),
-            "glass_blur": p.get("glass_blur", prev.get("glass_blur", 14)),
-            "bg_strength": p.get("bg_strength", prev.get("bg_strength", 65)),
-            "sync_cards_and_charts": True,
-            "ui_tokens": {"light": {}, "dark": {}} if reset_pins else prev.get("ui_tokens", {"light": {}, "dark": {}}),
-            "state_overrides": {} if reset_pins else prev.get("state_overrides", {}),
+            "default_genre": request.POST.get("theme_default_genre", prev.get("default_genre", "")),
+            "genre_photos_enabled": request.POST.get("theme_genre_photos_enabled") == "1",
+            "user_custom_design": True,
         }
     else:
         bg_mode = request.POST.get("theme_bg_mode", prev.get("bg_mode", "auto"))
@@ -291,8 +282,176 @@ def save_studio_view(request):
     )
     manual_precision = request.POST.get("theme_manual_precision") == "1"
     adapter.save_settings(request.user, norm, palette=palette, manual_precision=manual_precision)
-    messages.success(request, _("Design Studio Einstellungen gespeichert."))
+    if applied_preset_label:
+        messages.success(request, _("Vorlage „%(name)s“ angewendet.") % {"name": applied_preset_label})
+    else:
+        messages.success(request, _("Design Studio Einstellungen gespeichert."))
     return redirect(request.POST.get("next") or request.META.get("HTTP_REFERER") or "design_studio:studio")
+
+
+@login_required
+@require_POST
+def save_custom_preset_view(request):
+    if not (request.user.is_staff or request.user.is_superuser):
+        return HttpResponse("Kein Zugriff.", status=403)
+    from .models import CustomThemePreset
+
+    name = (request.POST.get("preset_name") or "").strip()[:120]
+    description = (request.POST.get("preset_description") or "").strip()[:240]
+    save_to_starter = request.POST.get("save_to_starter") in ("1", "on", "true")
+    next_url = request.POST.get("next") or request.META.get("HTTP_REFERER") or "design_studio:studio"
+    if not name:
+        messages.error(request, _("Bitte einen Namen für die Design-Vorlage angeben."))
+        return redirect(next_url)
+
+    adapter = get_storage_adapter()
+    current_ts = adapter.get_settings(request.user)
+    cfg = extract_preset_config(current_ts)
+    slug = _safe_slug(name)
+
+    obj, created = CustomThemePreset.objects.update_or_create(
+        slug=slug,
+        defaults={
+            "name": name,
+            "description": description,
+            "config_json": cfg,
+            "created_by": request.user,
+        },
+    )
+    msg = _("Design-Vorlage „%(name)s“ %(act)s.") % {
+        "name": obj.name,
+        "act": _("gespeichert") if created else _("aktualisiert"),
+    }
+    if save_to_starter:
+        saved_path = save_theme_preset_to_starter(obj.slug, obj.name, obj.description, cfg)
+        if saved_path:
+            msg += " " + _("Auch im Starter-Template abgelegt.")
+    messages.success(request, msg)
+    return redirect(next_url)
+
+
+@login_required
+@require_POST
+def delete_custom_preset_view(request):
+    if not (request.user.is_staff or request.user.is_superuser):
+        return HttpResponse("Kein Zugriff.", status=403)
+    from .models import CustomThemePreset
+
+    preset_key = (request.POST.get("preset_key") or "").strip()
+    also_starter = request.POST.get("delete_starter") in ("1", "on", "true")
+    next_url = request.POST.get("next") or request.META.get("HTTP_REFERER") or "design_studio:studio"
+    if preset_key.startswith("custom:"):
+        slug = preset_key.split(":", 1)[1].strip()
+        deleted, _ = CustomThemePreset.objects.filter(slug=slug).delete()
+        starter_removed = delete_theme_preset_file_in_starter(slug) if also_starter else False
+        if deleted or starter_removed:
+            messages.success(request, _("Design-Vorlage gelöscht."))
+        else:
+            messages.warning(request, _("Vorlage nicht gefunden."))
+    elif preset_key.startswith("file:"):
+        slug = preset_key.split(":", 1)[1].strip()
+        if delete_theme_preset_file_in_starter(slug):
+            messages.success(request, _("Starter-Design-Vorlage gelöscht."))
+        else:
+            messages.warning(request, _("Datei-Vorlage ist schreibgeschützt oder nicht im Starter-Ordner."))
+    else:
+        messages.warning(request, _("Standard-Vorlagen können nicht gelöscht werden."))
+    return redirect(next_url)
+
+
+@login_required
+def export_custom_preset_view(request):
+    if not (request.user.is_staff or request.user.is_superuser):
+        return HttpResponse("Kein Zugriff.", status=403)
+    preset_key = (request.GET.get("preset") or "").strip()
+    preset = resolve_theme_preset(preset_key)
+    if not preset:
+        return HttpResponse("Vorlage nicht gefunden.", status=404)
+    cfg = preset.get("config") or {k: preset[k] for k in ("c1", "c2", "mood", "bg_mode", "card_surface", "bg_svg_mode") if k in preset}
+    payload = serialize_theme_preset(preset["label"], preset["slug"], preset.get("description", ""), cfg)
+    resp = HttpResponse(payload, content_type="application/json; charset=utf-8")
+    resp["Content-Disposition"] = f'attachment; filename="design-preset-{preset["slug"]}.json"'
+    return resp
+
+
+@login_required
+@require_POST
+def import_custom_preset_view(request):
+    if not (request.user.is_staff or request.user.is_superuser):
+        return HttpResponse("Kein Zugriff.", status=403)
+    from .models import CustomThemePreset
+
+    next_url = request.POST.get("next") or request.META.get("HTTP_REFERER") or "design_studio:studio"
+    save_to_starter = request.POST.get("save_to_starter") in ("1", "on", "true")
+    raw_text = ""
+    if request.FILES.get("preset_file"):
+        try:
+            raw_text = request.FILES["preset_file"].read().decode("utf-8")
+        except Exception:
+            messages.error(request, _("Datei konnte nicht als UTF-8 gelesen werden."))
+            return redirect(next_url)
+    else:
+        raw_text = (request.POST.get("preset_json") or "").strip()
+    if not raw_text:
+        messages.error(request, _("Bitte eine JSON-Vorlage auswählen oder einfügen."))
+        return redirect(next_url)
+    parsed, err = parse_theme_preset_json(raw_text)
+    if err or not parsed:
+        messages.error(request, err or _("Ungültige Vorlage."))
+        return redirect(next_url)
+    obj, _ = CustomThemePreset.objects.update_or_create(
+        slug=parsed["slug"],
+        defaults={
+            "name": parsed["name"],
+            "description": parsed["description"],
+            "config_json": parsed["config"],
+            "created_by": request.user,
+        },
+    )
+    if save_to_starter:
+        save_theme_preset_to_starter(obj.slug, obj.name, obj.description, parsed["config"])
+    messages.success(request, _("Design-Vorlage „%(name)s“ importiert.") % {"name": obj.name})
+    return redirect(next_url)
+
+
+@require_POST
+def demo_switch_preset_view(request):
+    """Public session-only design switcher for demo apps (only active when SiteConfig.enable_demo_design_switcher=True)."""
+    enabled = False
+    try:
+        from django.apps import apps
+        if apps.is_installed("site_kit"):
+            from site_kit.models import SiteConfig
+            enabled = bool(getattr(SiteConfig.get_solo(), "enable_demo_design_switcher", False))
+    except Exception:
+        enabled = False
+
+    next_url = (request.POST.get("next") or request.META.get("HTTP_REFERER") or "/").strip()
+    if not url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        next_url = "/"
+
+    if not enabled:
+        return HttpResponse("Demo-Umschalter nicht aktiviert.", status=403)
+
+    if request.POST.get("reset") == "1":
+        request.session.pop("ds_demo_preset", None)
+        request.session.pop("ds_demo_bg_mode", None)
+        return redirect(next_url)
+
+    preset_key = (request.POST.get("demo_preset") or "").strip()
+    if preset_key:
+        if resolve_theme_preset(preset_key):
+            request.session["ds_demo_preset"] = preset_key
+        elif preset_key == "__default__":
+            request.session.pop("ds_demo_preset", None)
+
+    bg_mode = (request.POST.get("demo_bg_mode") or "").strip()
+    if bg_mode in ("light", "dark", "auto"):
+        request.session["ds_demo_bg_mode"] = bg_mode
+    elif bg_mode == "__default__":
+        request.session.pop("ds_demo_bg_mode", None)
+
+    return redirect(next_url)
 
 
 @login_required

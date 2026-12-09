@@ -261,3 +261,29 @@ class MediaAsset(models.Model):
     def delete(self, *args, **kwargs):
         self.delete_files()
         return super().delete(*args, **kwargs)
+
+
+class CustomThemePreset(models.Model):
+    """User-saved 1-Klick-Start Design-Studio preset (full visual snapshot)."""
+
+    name = models.CharField(_("Name"), max_length=120)
+    slug = models.SlugField(_("Slug"), max_length=140, unique=True)
+    description = models.CharField(_("Beschreibung"), max_length=240, blank=True, default="")
+    config_json = models.JSONField(_("Design-Konfiguration"), default=dict, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="ds_custom_theme_presets",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name", "id"]
+        verbose_name = _("Eigene Design-Vorlage")
+        verbose_name_plural = _("Eigene Design-Vorlagen")
+
+    def __str__(self):
+        return self.name

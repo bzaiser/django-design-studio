@@ -21,6 +21,7 @@ from .bg_media import get_user_genre_bg_map
 from .engine import APP_PRESETS, DEFAULT_SETTINGS, UI_TOKEN_GROUPS, compute_theme_palette, normalize_settings
 from .genres import GENRE_CHOICES, GENRE_DEFINITIONS, resolve_request_genre
 from .menu import compute_system_hub_state, resolve_user_menu
+from .presets import apply_theme_preset, get_starter_presets_dir, list_all_theme_presets
 from .storage import get_storage_adapter
 
 
@@ -94,13 +95,23 @@ def theme_context(request):
         except Exception:
             pass
 
+    default_preset_env = str(getattr(django_settings, "DEFAULT_THEME_PRESET", "") or "").strip()
+    if default_preset_env and ts == default_norm:
+        applied_default, _lbl = apply_theme_preset(ts, default_preset_env, reset_pinned_tokens=True, is_admin=True)
+        if applied_default is not None:
+            ts = applied_default
+
     ds_website_theme = {"locked": False, "summary": ""}
     website_bg_override = ""
+    ds_demo_switcher_enabled = False
+    ds_demo_active_preset = ""
+    ds_demo_active_bg_mode = ""
     try:
         from django.apps import apps
         if apps.is_installed("site_kit"):
             from site_kit.models import SiteConfig
             sc_obj = SiteConfig.get_solo()
+            ds_demo_switcher_enabled = bool(getattr(sc_obj, "enable_demo_design_switcher", False))
             wt_locked = bool(getattr(sc_obj, "website_theme_locked", False))
             wt_json = getattr(sc_obj, "website_theme_json", None) or {}
             if wt_locked and isinstance(wt_json, dict) and wt_json:
@@ -113,6 +124,18 @@ def theme_context(request):
                     website_bg_override = (wt_json.get("custom_bg_photo_url") or "").strip()
     except Exception:
         pass
+
+    if ds_demo_switcher_enabled and getattr(request, "_ds_is_public_website", False):
+        sess_preset = (request.session.get("ds_demo_preset") or "").strip() if hasattr(request, "session") else ""
+        sess_bg = (request.session.get("ds_demo_bg_mode") or "").strip() if hasattr(request, "session") else ""
+        if sess_preset:
+            demo_ts, _lbl = apply_theme_preset(ts, sess_preset, reset_pinned_tokens=True, is_admin=True)
+            if demo_ts is not None:
+                ts = demo_ts
+                ds_demo_active_preset = sess_preset
+        if sess_bg in ("light", "dark", "auto"):
+            ts = normalize_settings({**ts, "bg_mode": sess_bg})
+            ds_demo_active_bg_mode = sess_bg
 
     palette = compute_theme_palette(
         c1=ts["c1"],
@@ -156,6 +179,7 @@ def theme_context(request):
 
     is_public_website = bool(getattr(request, "_ds_is_public_website", False))
 
+    presets_grouped = list_all_theme_presets()
     return {
         **web_menu_ctx,
         "theme_studio": ts,
@@ -163,6 +187,9 @@ def theme_context(request):
         "ds_business_profile": get_business_profile(),
         "ds_is_npo_profile": is_npo_profile(),
         "ds_is_public_website": is_public_website,
+        "ds_demo_switcher_enabled": ds_demo_switcher_enabled,
+        "ds_demo_active_preset": ds_demo_active_preset,
+        "ds_demo_active_bg_mode": ds_demo_active_bg_mode,
         "theme_palette": palette,
         "theme_state_overrides_json": json.dumps(ts.get("state_overrides", {})),
         "theme_ui_tokens_json": json.dumps(ts.get("ui_tokens", {"light": {}, "dark": {}})),
@@ -175,9 +202,9 @@ def theme_context(request):
             "sync_cards_and_charts": ts.get("sync_cards_and_charts", True),
             "states": palette["states"],
         }),
-        "design_studio_presets": [
-            {"key": k, **v} for k, v in APP_PRESETS.items()
-        ],
+        "design_studio_presets": presets_grouped["all"],
+        "design_studio_presets_grouped": presets_grouped,
+        "ds_starter_presets_available": get_starter_presets_dir("themes") is not None,
         "nav_main_items": user_menu["main_items"] if is_auth else [],
         "nav_utility_items": user_menu["utility_items"] if is_auth else [],
         "nav_system_items": system_items if is_auth else [],
