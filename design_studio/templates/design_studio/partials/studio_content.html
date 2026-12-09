@@ -515,6 +515,19 @@
                                     </div>
                                 </div>
 
+                                {# 1b. KPI-Karten Live-Vorschau (Stil, Größe, Oberfläche, Effekte & Kontrast) #}
+                                <div class="ds-pickable" data-ds-pick="surfaces" data-ds-default-token="card_bg">
+                                    <div class="ds-pickable-label">
+                                        <span><i class="bi bi-grid-1x2 me-1"></i>{% trans "KPI-Karten (Stil · Größe · Effekte)" %}</span>
+                                        <span class="ds-pickable-hint"><i class="bi bi-eyedropper me-1"></i>{% trans "Anpassen" %}</span>
+                                    </div>
+                                    <div class="ds-preview-kpi-grid">
+                                        {% include "design_studio/components/kpi_card.html" with title="Mitglieder" value="148" icon="bi-people" state=1 size="sm" target_url="#dsPreviewNoop" subtitle="+12 % vs. Vorjahr" sparkline_line="M0,34 L35,28 L70,30 L105,19 L140,22 L175,12 L200,8" sparkline_area="M0,34 L35,28 L70,30 L105,19 L140,22 L175,12 L200,8 L200,42 L0,42 Z" card_id="dsPrevKpi1" %}
+                                        {% include "design_studio/components/kpi_card.html" with title="Offene Beiträge" value="27" icon="bi-receipt" state=3 size="sm" target_url="#dsPreviewNoop" subtitle="Fällig diesen Monat" card_id="dsPrevKpi2" %}
+                                        {% include "design_studio/components/kpi_card.html" with title="Termine" value="5" icon="bi-calendar-event" state=2 size="sm" target_url="#dsPreviewNoop" subtitle="Nächste 14 Tage" card_id="dsPrevKpi3" %}
+                                    </div>
+                                </div>
+
                                 {# 2. Schrift & Links (inkl. Footer-Test) #}
                                 <div class="card border shadow-sm p-2" data-ds-pick="surfaces" data-ds-default-token="card_bg">
                                     <div class="ds-pickable" data-ds-pick="typography" data-ds-default-token="text_color">

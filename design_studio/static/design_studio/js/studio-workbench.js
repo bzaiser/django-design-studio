@@ -471,6 +471,7 @@
                 root.style.setProperty('--theme-state-' + st.index, hex);
                 root.style.setProperty('--theme-state-' + st.index + '-bg', bgTint);
                 root.style.setProperty('--theme-state-' + st.index + '-txt', txtTint);
+                root.style.setProperty('--theme-state-' + st.index + '-contrast', hdrTxt);
                 if (st.index === 1) { root.style.setProperty('--bs-success', hex); root.style.setProperty('--ds-success-contrast', hdrTxt); }
                 if (st.index === 2) { root.style.setProperty('--bs-info', hex); root.style.setProperty('--ds-info-contrast', hdrTxt); }
                 if (st.index === 3) { root.style.setProperty('--bs-warning', hex); root.style.setProperty('--ds-warning-contrast', hdrTxt); }

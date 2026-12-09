@@ -1487,14 +1487,23 @@ body[data-kpi-size="pill"] .metric-card > .card-body {
 }
 body[data-kpi-size="pill"] .metric-card > .card-body > .d-flex:first-child {
     margin-bottom: 0 !important;
-    flex-direction: row-reverse;
     align-items: center !important;
     gap: 0.4rem;
     min-width: 0;
+    flex: 1 1 auto;
 }
-body[data-kpi-size="pill"] .metric-card > .card-body > .d-flex:first-child .bi {
+body[data-kpi-size="pill"] .metric-card .kpi-header-actions {
+    gap: 0.3rem !important;
+}
+body[data-kpi-size="pill"] .metric-card .kpi-header-icon,
+body[data-kpi-size="pill"] .metric-card > .card-body > .d-flex:first-child .bi:not(.bi-arrow-up-right) {
     margin-left: 0 !important;
-    font-size: 1rem !important;
+    font-size: 0.95rem !important;
+}
+body[data-kpi-size="pill"] .metric-card .kpi-nav-pill {
+    width: 1.35rem;
+    height: 1.35rem;
+    font-size: 0.68rem;
 }
 body[data-kpi-size="pill"] .metric-card .kpi-title {
     white-space: nowrap;
@@ -1521,48 +1530,6 @@ body[data-kpi-size="large"] .metric-card {
 }
 body[data-kpi-size="large"] .metric-card .metric-value h3 {
     font-size: 2.05rem !important;
-}
-
-/* KPI Styles: accent_left, minimal, filled */
-body[data-kpi-style="accent_left"] .metric-card {
-    background: var(--app-card-bg, var(--bs-body-bg, #ffffff)) !important;
-    color: var(--app-card-color, var(--bs-body-color, #212529)) !important;
-    border: 1px solid color-mix(in srgb, currentColor 12%, transparent) !important;
-    border-left: 4px solid var(--card-accent, var(--app-primary, #0d6efd)) !important;
-    box-shadow: none !important;
-}
-body[data-kpi-style="accent_left"] .metric-card .metric-value h3,
-body[data-kpi-style="accent_left"] .metric-card > .card-body > .d-flex:first-child .bi {
-    color: var(--card-accent, var(--app-primary, #0d6efd)) !important;
-}
-
-body[data-kpi-style="minimal"] .metric-card {
-    background: transparent !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    color: var(--bs-body-color, #212529) !important;
-    border: 1px solid color-mix(in srgb, currentColor 14%, transparent) !important;
-    box-shadow: none !important;
-}
-body[data-kpi-style="minimal"] .metric-card .metric-value h3,
-body[data-kpi-style="minimal"] .metric-card > .card-body > .d-flex:first-child .bi {
-    color: var(--card-accent, var(--app-primary, #0d6efd)) !important;
-}
-body[data-kpi-style="minimal"] .metric-card .kpi-watermark-icon,
-body[data-kpi-style="minimal"] .metric-card .kpi-spotlight {
-    display: none !important;
-}
-
-body[data-kpi-style="filled"] .metric-card {
-    background: linear-gradient(135deg, rgba(0,0,0,0.16) 0%, rgba(0,0,0,0) 100%), var(--card-accent, var(--app-primary, #0d6efd)) !important;
-    color: var(--card-text, #ffffff) !important;
-    border: none !important;
-}
-body[data-kpi-style="filled"] .metric-card .metric-value h3,
-body[data-kpi-style="filled"] .metric-card .kpi-title,
-body[data-kpi-style="filled"] .metric-card .kpi-subtitle,
-body[data-kpi-style="filled"] .metric-card .bi {
-    color: var(--card-text, #ffffff) !important;
 }
 @media (max-width: 575.98px) {
     .kpi-bento-grid,
@@ -1746,8 +1713,8 @@ body[data-kpi-click="false"] .kpi-details-nav-link {
 }
 
 .metric-card {
-    background: linear-gradient(135deg, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0) 100%), var(--card-accent, var(--app-primary, #0d6efd));
-    color: var(--card-text, #ffffff);
+    background: linear-gradient(135deg, rgba(0,0,0,0.14) 0%, rgba(0,0,0,0) 100%), var(--card-accent, var(--app-primary, #0d6efd));
+    color: var(--card-text, var(--ds-btn-primary-text, #ffffff));
     border: none !important;
     border-radius: 18px !important;
     position: relative;
@@ -1883,6 +1850,104 @@ body[data-card-surface="brutal"] .metric-card {
     border: 2px solid var(--card-accent, var(--app-primary)) !important;
     border-radius: 10px !important;
     box-shadow: 4px 4px 0px var(--card-accent, var(--app-primary)) !important;
+}
+
+/* KPI Styles (placed AFTER card-surface rules so explicit KPI style always wins with Design-Studio tokens) */
+body[data-kpi-style="accent_left"] .metric-card {
+    background: var(--app-card-bg, var(--bs-body-bg, #ffffff)) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    color: var(--app-card-color, var(--bs-body-color, #212529)) !important;
+    border: 1px solid var(--app-table-border-color, color-mix(in srgb, currentColor 14%, transparent)) !important;
+    border-left: 4px solid var(--card-accent, var(--app-primary, #0d6efd)) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05) !important;
+}
+body[data-kpi-style="accent_left"] .metric-card::before,
+body[data-kpi-style="accent_left"] .metric-card::after {
+    display: none !important;
+}
+body[data-kpi-style="accent_left"] .metric-card .kpi-title {
+    color: var(--ds-muted-color, var(--app-card-color, inherit)) !important;
+}
+body[data-kpi-style="accent_left"] .metric-card .metric-value h3,
+body[data-kpi-style="accent_left"] .metric-card .kpi-header-icon,
+body[data-kpi-style="accent_left"] .metric-card > .card-body > .d-flex:first-child .bi:not(.bi-arrow-up-right) {
+    color: var(--card-accent, var(--app-accent-fg, var(--app-primary, #0d6efd))) !important;
+}
+
+body[data-kpi-style="minimal"] .metric-card {
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    color: var(--app-card-color, var(--bs-body-color, #212529)) !important;
+    border: 1px solid var(--app-table-border-color, color-mix(in srgb, currentColor 16%, transparent)) !important;
+    box-shadow: none !important;
+}
+body[data-kpi-style="minimal"] .metric-card::before,
+body[data-kpi-style="minimal"] .metric-card::after {
+    display: none !important;
+}
+body[data-kpi-style="minimal"] .metric-card .kpi-title {
+    color: var(--ds-muted-color, var(--app-card-color, inherit)) !important;
+}
+body[data-kpi-style="minimal"] .metric-card .metric-value h3,
+body[data-kpi-style="minimal"] .metric-card .kpi-header-icon,
+body[data-kpi-style="minimal"] .metric-card > .card-body > .d-flex:first-child .bi:not(.bi-arrow-up-right) {
+    color: var(--card-accent, var(--app-accent-fg, var(--app-primary, #0d6efd))) !important;
+}
+body[data-kpi-style="minimal"] .metric-card .kpi-watermark-icon,
+body[data-kpi-style="minimal"] .metric-card .kpi-spotlight {
+    display: none !important;
+}
+
+body[data-kpi-style="filled"] .metric-card {
+    background: linear-gradient(135deg, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0) 100%), var(--card-accent, var(--app-primary, #0d6efd)) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    color: var(--card-text, var(--ds-btn-primary-text, #ffffff)) !important;
+    border: 1px solid color-mix(in srgb, var(--card-text, #ffffff) 14%, transparent) !important;
+}
+body[data-kpi-style="filled"] .metric-card::before,
+body[data-kpi-style="filled"] .metric-card::after {
+    display: none !important;
+}
+body[data-kpi-style="filled"] .metric-card .metric-value h3,
+body[data-kpi-style="filled"] .metric-card .kpi-title,
+body[data-kpi-style="filled"] .metric-card .kpi-subtitle,
+body[data-kpi-style="filled"] .metric-card .kpi-progress-label,
+body[data-kpi-style="filled"] .metric-card .bi {
+    color: var(--card-text, var(--ds-btn-primary-text, #ffffff)) !important;
+}
+body[data-kpi-style="filled"] .metric-card .kpi-watermark-icon,
+body[data-kpi-style="filled"] .metric-card .kpi-sparkline-svg {
+    color: var(--card-text, var(--ds-btn-primary-text, #ffffff)) !important;
+}
+body[data-kpi-style="filled"] .metric-card .kpi-nav-pill {
+    background: color-mix(in srgb, var(--card-text, #ffffff) 16%, transparent) !important;
+    border-color: color-mix(in srgb, var(--card-text, #ffffff) 32%, transparent) !important;
+    color: var(--card-text, var(--ds-btn-primary-text, #ffffff)) !important;
+}
+body[data-kpi-style="filled"] .metric-card .seg-bar {
+    background: color-mix(in srgb, var(--card-text, #ffffff) 26%, transparent) !important;
+}
+body[data-kpi-style="filled"] .metric-card .seg-bar.active {
+    background: var(--card-text, var(--ds-btn-primary-text, #ffffff)) !important;
+}
+
+/* Preview-stage compact KPI grid in Design Studio */
+.ds-preview-stage .ds-preview-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.55rem;
+}
+.ds-preview-stage .ds-preview-kpi-grid > * {
+    grid-column: span 1 !important;
+    min-width: 0;
+}
+@media (max-width: 575.98px) {
+    .ds-preview-stage .ds-preview-kpi-grid {
+        grid-template-columns: 1fr;
+    }
 }
 
 /* Navbar Polishing, Sliding Hover Pill & Configurable Sidebar Panel */

@@ -1510,6 +1510,40 @@ class MediaHandlingTests(TestCase):
         self.assertIn(".card-body.d-flex.flex-wrap", css)
         self.assertIn("align-content: flex-start;", css)
 
+    def test_kpi_card_header_actions_style_cascade_and_studio_preview(self):
+        from pathlib import Path
+        from django.template.loader import render_to_string
+        from django.test import RequestFactory
+
+        rf = RequestFactory()
+        req = rf.get("/")
+        req.user = self.user
+
+        # kpi_card.html groups icon in .kpi-header-actions and sets WCAG contrast token
+        card_html = render_to_string(
+            "design_studio/components/kpi_card.html",
+            {"title": "Beiträge", "value": "27", "icon": "bi-people", "state": 3, "target_url": "/beitraege/"},
+            request=req,
+        )
+        self.assertIn("kpi-header-actions", card_html)
+        self.assertIn("--card-text: var(--theme-state-3-contrast", card_html)
+
+        # Studio page renders --theme-state-1-contrast and live KPI preview cards in #dsLiveStage
+        studio_html = self.client.get("/design-studio/").content.decode("utf-8")
+        self.assertIn("--theme-state-1-contrast:", studio_html)
+        self.assertIn("ds-preview-kpi-grid", studio_html)
+        self.assertIn("metric-card", studio_html)
+
+        # CSS cascade: data-kpi-style rules appear AFTER data-card-surface .metric-card rules
+        css = (Path(BASE_DIR) / "design_studio" / "static" / "design_studio" / "css" / "design-studio.css").read_text(encoding="utf-8")
+        idx_surface = css.index('body[data-card-surface="brutal"] .metric-card')
+        idx_accent_left = css.index('body[data-kpi-style="accent_left"] .metric-card')
+        idx_minimal = css.index('body[data-kpi-style="minimal"] .metric-card')
+        idx_filled = css.index('body[data-kpi-style="filled"] .metric-card')
+        self.assertGreater(idx_accent_left, idx_surface)
+        self.assertGreater(idx_minimal, idx_surface)
+        self.assertGreater(idx_filled, idx_surface)
+
 
 if __name__ == "__main__":
     from django.test.runner import DiscoverRunner

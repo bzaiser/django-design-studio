@@ -73,7 +73,7 @@
             return;
         }
         if (evt && evt.target && evt.target.closest('.widget-hover-details')) return;
-        if (!document.body || document.body.dataset.kpiClick === 'false' || !targetUrl) return;
+        if (!document.body || document.body.dataset.kpiClick === 'false' || !targetUrl || targetUrl === '#dsPreviewNoop') return;
         window.location.href = targetUrl;
     };
 
@@ -151,11 +151,12 @@
                 card.appendChild(detailsEl);
             }
             if ((targetUrl || targetTab) && !card.querySelector('.kpi-nav-pill')) {
-                var headerRow = card.querySelector('.card-body > .d-flex.justify-content-between') || card.querySelector('.d-flex.justify-content-between');
-                if (headerRow) {
+                var actionsWrap = card.querySelector('.kpi-header-actions');
+                var headerRow = card.querySelector('.kpi-header-row') || card.querySelector('.card-body > .d-flex.justify-content-between') || card.querySelector('.d-flex.justify-content-between');
+                if (actionsWrap || headerRow) {
                     var pill = document.createElement('a');
                     pill.href = targetUrl || 'javascript:void(0)';
-                    pill.className = 'kpi-nav-pill ms-2';
+                    pill.className = 'kpi-nav-pill';
                     pill.title = targetTab ? 'Zum Bereich springen' : 'Zur Detailseite';
                     pill.setAttribute('aria-label', pill.title);
                     pill.innerHTML = '<i class="bi bi-arrow-up-right"></i>';
@@ -166,7 +167,25 @@
                             activateKpiTarget(card, null, targetTab);
                         }
                     });
-                    headerRow.appendChild(pill);
+                    if (actionsWrap) {
+                        actionsWrap.appendChild(pill);
+                    } else {
+                        var existingIcon = null;
+                        Array.prototype.forEach.call(headerRow.children, function (ch) {
+                            if (!existingIcon && ch.tagName === 'I' && ch.classList.contains('bi')) {
+                                existingIcon = ch;
+                            }
+                        });
+                        var wrap = document.createElement('span');
+                        wrap.className = 'kpi-header-actions d-inline-flex align-items-center gap-2 flex-shrink-0 ms-auto';
+                        if (existingIcon) {
+                            existingIcon.classList.remove('ms-2');
+                            existingIcon.classList.add('kpi-header-icon');
+                            wrap.appendChild(existingIcon);
+                        }
+                        wrap.appendChild(pill);
+                        headerRow.appendChild(wrap);
+                    }
                 }
             }
             if (detailsEl) {

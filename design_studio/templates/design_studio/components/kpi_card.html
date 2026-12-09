@@ -4,7 +4,7 @@
          {% if target_url %}data-target-url="{{ target_url }}"{% endif %}
          {% if target_tab %}data-target-tab="{{ target_tab }}"{% endif %}
          {% if target_url %}onclick="navigateDesignStudioKpiCard(event, '{{ target_url|escapejs }}');"{% endif %}
-         {% if accent or state or text_color %}style="{% if accent %}--card-accent: {{ accent }};{% elif state %}--card-accent: var(--theme-state-{{ state }}, var(--app-primary));{% endif %}{% if text_color %} --card-text: {{ text_color }};{% endif %}"{% endif %}>
+         {% if accent or state or text_color %}style="{% if accent %}--card-accent: {{ accent }};{% elif state %}--card-accent: var(--theme-state-{{ state }}, var(--app-primary)); --card-text: var(--theme-state-{{ state }}-contrast, var(--ds-btn-primary-text, #ffffff));{% endif %}{% if text_color %} --card-text: {{ text_color }};{% endif %}"{% endif %}>
         <div class="kpi-decor-clip">
             <div class="kpi-spotlight"></div>
             {% if icon %}<i class="bi {{ icon }} kpi-watermark-icon"></i>{% endif %}
@@ -22,9 +22,11 @@
             {% endif %}
         </div>
         <div class="card-body p-0 d-flex flex-column justify-content-between">
-            <div class="d-flex justify-content-between align-items-start mb-2">
-                <span class="kpi-title text-uppercase fw-bold opacity-85">{{ title }}</span>
-                {% if icon %}<i class="bi {{ icon }} fs-5 ms-2"></i>{% endif %}
+            <div class="kpi-header-row d-flex align-items-center gap-2 mb-2">
+                <span class="kpi-title text-uppercase fw-bold opacity-85 flex-grow-1 min-w-0">{{ title }}</span>
+                <span class="kpi-header-actions d-inline-flex align-items-center gap-2 flex-shrink-0 ms-auto">
+                    {% if icon %}<i class="bi {{ icon }} fs-5 kpi-header-icon"></i>{% endif %}
+                </span>
             </div>
             <div class="metric-value">
                 <h3 class="mb-0 fw-bold font-monospace">
