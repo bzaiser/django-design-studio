@@ -501,6 +501,12 @@
             var fontKey = (ffEl && ffEl.value !== 'auto') ? ffEl.value : (m.font || 'sans');
             var scaleKey = (fsEl && fsEl.value && fsEl.value !== 'auto') ? fsEl.value : (m.scale || 'normal');
             document.body.setAttribute('data-card-surface', surf);
+            var kpiSizeEl = document.getElementById('dsKpiSize');
+            var kpiColsEl = document.getElementById('dsKpiCols');
+            var kpiStyleEl = document.getElementById('dsKpiStyle');
+            if (kpiSizeEl) document.body.setAttribute('data-kpi-size', kpiSizeEl.value || 'compact');
+            if (kpiColsEl) document.body.setAttribute('data-kpi-cols', kpiColsEl.value || 'auto');
+            if (kpiStyleEl) document.body.setAttribute('data-kpi-style', kpiStyleEl.value || 'auto');
             document.body.setAttribute('data-bg-svg', svgKey);
             document.body.setAttribute('data-font-family', fontKey);
             document.body.setAttribute('data-font-scale', scaleKey);
@@ -650,7 +656,7 @@
         }
 
         // Bind Basis & Erweitert controls
-        ['dsC1', 'dsC2', 'dsC3', 'dsGradType', 'dsGradSpace', 'dsGradHueMode', 'dsGradAngle', 'dsGradRadialShape', 'dsGradUseC3', 'dsGradMidPos', 'dsMood', 'dsBgMode', 'dsBgCustom', 'dsCardSurface', 'dsBgSvg', 'dsFontFamily', 'dsFontScale', 'dsUiZoom', 'dsGlassAlpha', 'dsGlassBlur', 'dsBgStrength', 'dsSpark', 'dsProg', 'dsWater', 'dsSpot', 'dsClick', 'dsMenuLayout', 'dsMenuStyle'].forEach(function (id) {
+        ['dsC1', 'dsC2', 'dsC3', 'dsGradType', 'dsGradSpace', 'dsGradHueMode', 'dsGradAngle', 'dsGradRadialShape', 'dsGradUseC3', 'dsGradMidPos', 'dsMood', 'dsBgMode', 'dsBgCustom', 'dsCardSurface', 'dsBgSvg', 'dsFontFamily', 'dsFontScale', 'dsUiZoom', 'dsGlassAlpha', 'dsGlassBlur', 'dsBgStrength', 'dsKpiSize', 'dsKpiCols', 'dsKpiStyle', 'dsSpark', 'dsProg', 'dsWater', 'dsSpot', 'dsClick', 'dsMenuLayout', 'dsMenuStyle'].forEach(function (id) {
             var el = document.getElementById(id);
             if (el) {
                 el.addEventListener('input', applyDsLivePreview);

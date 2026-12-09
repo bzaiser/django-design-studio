@@ -17,6 +17,7 @@ EXCLUDED_PRESET_KEYS = frozenset({
     "brand_icon",
     "menu_config",
     "kpi_url_overrides",
+    "dashboard_layouts",
     "user_custom_design",
     "user_menu_layout",
     "user_night_bg",

@@ -1,26 +1,108 @@
 {% extends "design_studio/layouts/base.html" %}
-{% load i18n %}
+{% load i18n static %}
 
 {% block content %}
-<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
-    <div class="min-w-0">
-        <h2 class="fw-bold mb-1">{% block page_title %}{% trans "Dashboard" %}{% endblock %}</h2>
-        <p class="text-muted small mb-0">{% block page_subtitle %}{% endblock %}</p>
+<div id="dsDashboardRoot"
+     data-ds-dash-page="{% block dashboard_page_key %}{{ request.resolver_match.view_name|default:request.path }}{% endblock %}"
+     data-ds-dash-save-url="{% url 'design_studio:dashboard_layout' %}">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3 gap-3">
+        <div class="min-w-0">
+            <h2 class="fw-bold mb-1">{% block page_title %}{% trans "Dashboard" %}{% endblock %}</h2>
+            <p class="text-muted small mb-0">{% block page_subtitle %}{% endblock %}</p>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            {% block page_actions %}{% endblock %}
+            {% if request.user.is_authenticated %}
+            <button type="button" id="dsDashCustomizeBtn" class="btn btn-sm btn-outline-secondary rounded-pill px-2" data-bs-toggle="offcanvas" data-bs-target="#dsDashCustomizeOffcanvas" title="{% trans 'Übersicht & KPI-Karten anpassen' %}" aria-label="{% trans 'Übersicht anpassen' %}">
+                <i class="bi bi-sliders"></i>
+            </button>
+            {% endif %}
+        </div>
     </div>
-    <div class="d-flex flex-wrap align-items-center gap-2">
-        {% block page_actions %}{% endblock %}
+
+    <div id="dsDashKpiGrid" class="kpi-bento-grid mb-4">
+        {% block kpi_cards %}{% endblock %}
+    </div>
+
+    <div id="dsDashChartsRow" class="row g-3 mb-4">
+        {% block dashboard_charts %}{% endblock %}
+    </div>
+
+    <div id="dsDashTablesRow" class="row g-3">
+        {% block dashboard_tables %}{% endblock %}
     </div>
 </div>
 
-<div class="kpi-bento-grid mb-4">
-    {% block kpi_cards %}{% endblock %}
-</div>
+{% if request.user.is_authenticated %}
+<script type="application/json" id="dsDashboardLayoutsJson">{{ ds_dashboard_layouts_json|default:"{}"|safe }}</script>
+<div class="offcanvas offcanvas-end" tabindex="-1" id="dsDashCustomizeOffcanvas" aria-labelledby="dsDashCustomizeTitle" style="width: min(390px, 92vw);">
+    <div class="offcanvas-header border-bottom py-2 px-3">
+        <h6 class="offcanvas-title fw-bold mb-0" id="dsDashCustomizeTitle"><i class="bi bi-sliders text-primary me-2"></i>{% trans "Übersicht anpassen" %}</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{% trans 'Schließen' %}"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column gap-3 p-3">
+        <div>
+            <div class="small fw-bold text-uppercase text-muted mb-2">{% trans "KPI-Karten Darstellung" %}</div>
+            <div class="row g-2">
+                <div class="col-4">
+                    <label class="form-label small mb-1" for="dsDashKpiSize">{% trans "Größe" %}</label>
+                    <select id="dsDashKpiSize" class="form-select form-select-sm">
+                        <option value="pill">{% trans "Mini-Leiste" %}</option>
+                        <option value="compact">{% trans "Kompakt" %}</option>
+                        <option value="normal">{% trans "Normal" %}</option>
+                        <option value="large">{% trans "Groß" %}</option>
+                    </select>
+                </div>
+                <div class="col-4">
+                    <label class="form-label small mb-1" for="dsDashKpiCols">{% trans "Spalten" %}</label>
+                    <select id="dsDashKpiCols" class="form-select form-select-sm">
+                        <option value="auto">{% trans "Auto" %}</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                        <option value="5">5</option>
+                        <option value="6">6</option>
+                    </select>
+                </div>
+                <div class="col-4">
+                    <label class="form-label small mb-1" for="dsDashKpiStyle">{% trans "Stil" %}</label>
+                    <select id="dsDashKpiStyle" class="form-select form-select-sm">
+                        <option value="auto">{% trans "Standard" %}</option>
+                        <option value="accent_left">{% trans "Akzentstreifen" %}</option>
+                        <option value="minimal">{% trans "Minimal" %}</option>
+                        <option value="filled">{% trans "Farbig" %}</option>
+                    </select>
+                </div>
+            </div>
+        </div>
 
-<div class="row g-3 mb-4">
-    {% block dashboard_charts %}{% endblock %}
-</div>
+        <div>
+            <div class="small fw-bold text-uppercase text-muted mb-1">{% trans "KPI-Karten (Sichtbarkeit & Reihenfolge)" %}</div>
+            <div id="dsDashKpiList"></div>
+        </div>
 
-<div class="row g-3">
-    {% block dashboard_tables %}{% endblock %}
+        <div>
+            <div class="small fw-bold text-uppercase text-muted mb-1">{% trans "Bereiche / Widgets (Breite & Reihenfolge)" %}</div>
+            <div id="dsDashWidgetList"></div>
+        </div>
+
+        <div class="mt-auto pt-2 border-top d-flex flex-column gap-2">
+            <div id="dsDashSaveStatus" class="small"></div>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" id="dsDashSaveUserBtn" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold flex-grow-1">
+                    <i class="bi bi-check2 me-1"></i>{% trans "Für mich speichern" %}
+                </button>
+                {% if request.user.is_staff or request.user.is_superuser %}
+                <button type="button" id="dsDashSaveSiteBtn" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold flex-grow-1">
+                    <i class="bi bi-people me-1"></i>{% trans "Als App-Standard" %}
+                </button>
+                {% endif %}
+            </div>
+            <button type="button" id="dsDashResetBtn" class="btn btn-sm btn-outline-secondary rounded-pill w-100">
+                <i class="bi bi-arrow-counterclockwise me-1"></i>{% trans "Auf Standard zurücksetzen" %}
+            </button>
+        </div>
+    </div>
 </div>
+<script src="{% static 'design_studio/js/dashboard-customizer.js' %}?v={{ ds_asset_v|default:'1.8.0' }}"></script>
+{% endif %}
 {% endblock %}

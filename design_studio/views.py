@@ -198,6 +198,9 @@ def save_studio_view(request):
             "kpi_watermarks": (request.POST.get("kpi_watermarks") == "on") if has_kpi else prev.get("kpi_watermarks", True),
             "kpi_spotlight": (request.POST.get("kpi_spotlight") == "on") if has_kpi else prev.get("kpi_spotlight", True),
             "kpi_click_navigation": (request.POST.get("kpi_click_navigation") == "on") if has_kpi else prev.get("kpi_click_navigation", True),
+            "kpi_card_size": request.POST.get("kpi_card_size", prev.get("kpi_card_size", "compact")),
+            "kpi_columns": request.POST.get("kpi_columns", prev.get("kpi_columns", "auto")),
+            "kpi_style": request.POST.get("kpi_style", prev.get("kpi_style", "auto")),
             "kpi_url_overrides": kpi_url_overrides,
             "menu_layout": request.POST.get("theme_menu_layout", prev.get("menu_layout", "top")),
             "menu_style": request.POST.get("theme_menu_style", prev.get("menu_style", "auto")),
@@ -341,6 +344,9 @@ def save_custom_preset_view(request):
                     "theme_menu_user_style": "menu_user_style",
                     "theme_default_genre": "default_genre",
                     "theme_table_header_color": "table_header_color",
+                    "kpi_card_size": "kpi_card_size",
+                    "kpi_columns": "kpi_columns",
+                    "kpi_style": "kpi_style",
                 }
                 for fk, tk in field_map.items():
                     if fk in lf and lf[fk] not in (None, ""):
@@ -510,6 +516,83 @@ def demo_switch_preset_view(request):
         request.session.pop("ds_demo_bg_mode", None)
 
     return redirect(next_url)
+
+
+@login_required
+@require_POST
+def save_dashboard_layout_view(request):
+    """Save or reset per-page dashboard layout (KPI size/cols/style, KPI & widget visibility/order/spans)."""
+    from .context_processors import _resolve_site_admin_theme
+    from .engine import KPI_CARD_SIZES, KPI_COLUMNS, KPI_STYLES
+
+    try:
+        body = json.loads(request.body.decode("utf-8") or "{}")
+    except Exception:
+        return JsonResponse({"ok": False, "error": "Ungültiges JSON."}, status=400)
+    if not isinstance(body, dict):
+        return JsonResponse({"ok": False, "error": "Ungültiges Payload."}, status=400)
+
+    page_key = str(body.get("page_key") or "dashboard").strip()[:80]
+    scope = str(body.get("scope") or "user").strip()
+    reset = bool(body.get("reset", False))
+    is_admin = bool(getattr(request.user, "is_staff", False) or getattr(request.user, "is_superuser", False))
+    if scope == "site" and not is_admin:
+        return JsonResponse({"ok": False, "error": "Nur Administratoren dürfen den App-Standard ändern."}, status=403)
+
+    adapter = get_storage_adapter()
+    default_norm = normalize_settings(DEFAULT_SETTINGS)
+    if scope == "site":
+        site_user, _site_ts = _resolve_site_admin_theme(adapter, default_norm)
+        target_user = site_user or request.user
+    else:
+        target_user = request.user
+
+    prev = dict(adapter.get_settings(target_user))
+    layouts = dict(prev.get("dashboard_layouts") or {}) if isinstance(prev.get("dashboard_layouts"), dict) else {}
+
+    if reset:
+        layouts.pop(page_key, None)
+        clean_layout = {}
+    else:
+        raw_l = body.get("layout") if isinstance(body.get("layout"), dict) else {}
+        clean_layout = {}
+        if raw_l.get("kpi_card_size") in KPI_CARD_SIZES:
+            clean_layout["kpi_card_size"] = raw_l["kpi_card_size"]
+        if str(raw_l.get("kpi_columns") or "") in KPI_COLUMNS:
+            clean_layout["kpi_columns"] = str(raw_l["kpi_columns"])
+        if raw_l.get("kpi_style") in KPI_STYLES:
+            clean_layout["kpi_style"] = raw_l["kpi_style"]
+        if isinstance(raw_l.get("hidden_kpis"), list):
+            clean_layout["hidden_kpis"] = [str(x)[:80] for x in raw_l["hidden_kpis"][:40] if str(x).strip()]
+        if isinstance(raw_l.get("kpi_order"), list):
+            clean_layout["kpi_order"] = [str(x)[:80] for x in raw_l["kpi_order"][:40] if str(x).strip()]
+        if isinstance(raw_l.get("hidden_widgets"), list):
+            clean_layout["hidden_widgets"] = [str(x)[:80] for x in raw_l["hidden_widgets"][:40] if str(x).strip()]
+        if isinstance(raw_l.get("widget_order"), list):
+            clean_layout["widget_order"] = [str(x)[:80] for x in raw_l["widget_order"][:40] if str(x).strip()]
+        if isinstance(raw_l.get("widget_spans"), dict):
+            spans = {}
+            for wk, wv in list(raw_l["widget_spans"].items())[:40]:
+                sv = str(wv or "").strip()
+                if sv in ("auto", "4", "6", "8", "12"):
+                    spans[str(wk)[:80]] = sv
+            clean_layout["widget_spans"] = spans
+        layouts[page_key] = clean_layout
+
+    prev["dashboard_layouts"] = layouts
+    norm = normalize_settings(prev)
+    palette = compute_theme_palette(
+        c1=norm["c1"],
+        c2=norm["c2"],
+        mood_key=norm["mood"],
+        bg_mode=norm["bg_mode"],
+        bg_custom=norm["bg_custom"],
+        state_overrides=norm.get("state_overrides"),
+        table_header_color=norm.get("table_header_color", ""),
+        ui_tokens=norm.get("ui_tokens"),
+    )
+    adapter.save_settings(target_user, norm, palette=palette)
+    return JsonResponse({"ok": True, "page_key": page_key, "scope": scope, "layout": clean_layout})
 
 
 @login_required

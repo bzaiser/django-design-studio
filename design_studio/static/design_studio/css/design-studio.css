@@ -1398,19 +1398,171 @@ body[data-card-surface="solid"] .card:not(.metric-card) .table tbody {
 .bento-kpi-grid > .kpi-size-md { grid-column: span 6; }
 .kpi-bento-grid > .kpi-size-lg,
 .bento-kpi-grid > .kpi-size-lg { grid-column: span 12; }
-@media (max-width: 1360px) {
+@media (max-width: 991.98px) {
     .kpi-bento-grid > .kpi-size-sm,
+    .bento-kpi-grid > .kpi-size-sm { grid-column: span 4; }
     .kpi-bento-grid > .kpi-size-md,
-    .bento-kpi-grid > .kpi-size-sm,
     .bento-kpi-grid > .kpi-size-md { grid-column: span 6; }
     .kpi-bento-grid > .kpi-size-lg,
     .bento-kpi-grid > .kpi-size-lg { grid-column: span 12; }
 }
-@media (max-width: 1430px) {
-    body[data-menu-layout="sidebar"] .kpi-bento-grid > .kpi-size-sm,
-    body[data-menu-layout="sidebar"] .kpi-bento-grid > .kpi-size-md,
-    body[data-menu-layout="sidebar"] .bento-kpi-grid > .kpi-size-sm,
-    body[data-menu-layout="sidebar"] .bento-kpi-grid > .kpi-size-md { grid-column: span 6; }
+@media (max-width: 767.98px) {
+    .kpi-bento-grid > .kpi-size-sm,
+    .kpi-bento-grid > .kpi-size-md,
+    .bento-kpi-grid > .kpi-size-sm,
+    .bento-kpi-grid > .kpi-size-md { grid-column: span 6; }
+}
+
+/* Explicit KPI column count on desktop */
+@media (min-width: 992px) {
+    body[data-kpi-cols="3"] .kpi-bento-grid,
+    body[data-kpi-cols="3"] .bento-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    body[data-kpi-cols="4"] .kpi-bento-grid,
+    body[data-kpi-cols="4"] .bento-kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    body[data-kpi-cols="5"] .kpi-bento-grid,
+    body[data-kpi-cols="5"] .bento-kpi-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    body[data-kpi-cols="6"] .kpi-bento-grid,
+    body[data-kpi-cols="6"] .bento-kpi-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+
+    body[data-kpi-cols="3"] .kpi-bento-grid > .kpi-size-sm,
+    body[data-kpi-cols="4"] .kpi-bento-grid > .kpi-size-sm,
+    body[data-kpi-cols="5"] .kpi-bento-grid > .kpi-size-sm,
+    body[data-kpi-cols="6"] .kpi-bento-grid > .kpi-size-sm,
+    body[data-kpi-cols="3"] .bento-kpi-grid > .kpi-size-sm,
+    body[data-kpi-cols="4"] .bento-kpi-grid > .kpi-size-sm,
+    body[data-kpi-cols="5"] .bento-kpi-grid > .kpi-size-sm,
+    body[data-kpi-cols="6"] .bento-kpi-grid > .kpi-size-sm { grid-column: span 1; }
+
+    body[data-kpi-cols="3"] .kpi-bento-grid > .kpi-size-md,
+    body[data-kpi-cols="4"] .kpi-bento-grid > .kpi-size-md,
+    body[data-kpi-cols="5"] .kpi-bento-grid > .kpi-size-md,
+    body[data-kpi-cols="6"] .kpi-bento-grid > .kpi-size-md { grid-column: span 2; }
+
+    body[data-kpi-cols="3"] .kpi-bento-grid > .kpi-size-lg,
+    body[data-kpi-cols="4"] .kpi-bento-grid > .kpi-size-lg,
+    body[data-kpi-cols="5"] .kpi-bento-grid > .kpi-size-lg,
+    body[data-kpi-cols="6"] .kpi-bento-grid > .kpi-size-lg { grid-column: 1 / -1; }
+}
+
+/* KPI Sizes: compact (new default), pill (single-line strip), large */
+body[data-kpi-size="compact"] .kpi-bento-grid,
+body[data-kpi-size="compact"] .bento-kpi-grid {
+    gap: 0.65rem;
+}
+body[data-kpi-size="compact"] .metric-card {
+    padding: 0.65rem 0.85rem !important;
+    border-radius: 12px !important;
+}
+body[data-kpi-size="compact"] .metric-card .card-body > .d-flex:first-child {
+    margin-bottom: 0.25rem !important;
+}
+body[data-kpi-size="compact"] .metric-card .metric-value h3,
+body[data-kpi-size="compact"] .metric-card .metric-value h4 {
+    font-size: 1.32rem !important;
+    line-height: 1.15;
+}
+body[data-kpi-size="compact"] .metric-card .kpi-subtitle {
+    margin-top: 0.2rem !important;
+    font-size: 0.72rem !important;
+}
+body[data-kpi-size="compact"] .metric-card .kpi-watermark-icon {
+    font-size: 3.1rem;
+    right: -6px;
+    bottom: -10px;
+}
+
+body[data-kpi-size="pill"] .kpi-bento-grid,
+body[data-kpi-size="pill"] .bento-kpi-grid {
+    gap: 0.5rem;
+}
+body[data-kpi-size="pill"] .metric-card {
+    padding: 0.45rem 0.75rem !important;
+    border-radius: 10px !important;
+}
+body[data-kpi-size="pill"] .metric-card > .card-body {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 0.5rem;
+}
+body[data-kpi-size="pill"] .metric-card > .card-body > .d-flex:first-child {
+    margin-bottom: 0 !important;
+    flex-direction: row-reverse;
+    align-items: center !important;
+    gap: 0.4rem;
+    min-width: 0;
+}
+body[data-kpi-size="pill"] .metric-card > .card-body > .d-flex:first-child .bi {
+    margin-left: 0 !important;
+    font-size: 1rem !important;
+}
+body[data-kpi-size="pill"] .metric-card .kpi-title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+body[data-kpi-size="pill"] .metric-card .metric-value {
+    flex-shrink: 0;
+    text-align: right;
+}
+body[data-kpi-size="pill"] .metric-card .metric-value h3,
+body[data-kpi-size="pill"] .metric-card .metric-value h4 {
+    font-size: 1.12rem !important;
+    line-height: 1.1;
+}
+body[data-kpi-size="pill"] .metric-card .kpi-subtitle,
+body[data-kpi-size="pill"] .metric-card .kpi-watermark-icon,
+body[data-kpi-size="pill"] .metric-card .kpi-sparkline-svg {
+    display: none !important;
+}
+
+body[data-kpi-size="large"] .metric-card {
+    padding: 1.25rem 1.35rem !important;
+}
+body[data-kpi-size="large"] .metric-card .metric-value h3 {
+    font-size: 2.05rem !important;
+}
+
+/* KPI Styles: accent_left, minimal, filled */
+body[data-kpi-style="accent_left"] .metric-card {
+    background: var(--app-card-bg, var(--bs-body-bg, #ffffff)) !important;
+    color: var(--app-card-color, var(--bs-body-color, #212529)) !important;
+    border: 1px solid color-mix(in srgb, currentColor 12%, transparent) !important;
+    border-left: 4px solid var(--card-accent, var(--app-primary, #0d6efd)) !important;
+    box-shadow: none !important;
+}
+body[data-kpi-style="accent_left"] .metric-card .metric-value h3,
+body[data-kpi-style="accent_left"] .metric-card > .card-body > .d-flex:first-child .bi {
+    color: var(--card-accent, var(--app-primary, #0d6efd)) !important;
+}
+
+body[data-kpi-style="minimal"] .metric-card {
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    color: var(--bs-body-color, #212529) !important;
+    border: 1px solid color-mix(in srgb, currentColor 14%, transparent) !important;
+    box-shadow: none !important;
+}
+body[data-kpi-style="minimal"] .metric-card .metric-value h3,
+body[data-kpi-style="minimal"] .metric-card > .card-body > .d-flex:first-child .bi {
+    color: var(--card-accent, var(--app-primary, #0d6efd)) !important;
+}
+body[data-kpi-style="minimal"] .metric-card .kpi-watermark-icon,
+body[data-kpi-style="minimal"] .metric-card .kpi-spotlight {
+    display: none !important;
+}
+
+body[data-kpi-style="filled"] .metric-card {
+    background: linear-gradient(135deg, rgba(0,0,0,0.16) 0%, rgba(0,0,0,0) 100%), var(--card-accent, var(--app-primary, #0d6efd)) !important;
+    color: var(--card-text, #ffffff) !important;
+    border: none !important;
+}
+body[data-kpi-style="filled"] .metric-card .metric-value h3,
+body[data-kpi-style="filled"] .metric-card .kpi-title,
+body[data-kpi-style="filled"] .metric-card .kpi-subtitle,
+body[data-kpi-style="filled"] .metric-card .bi {
+    color: var(--card-text, #ffffff) !important;
 }
 @media (max-width: 575.98px) {
     .kpi-bento-grid,

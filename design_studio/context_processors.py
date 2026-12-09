@@ -8,7 +8,7 @@ from django.conf import settings as django_settings
 def _compute_asset_version() -> str:
     base = Path(__file__).resolve().parent / "static" / "design_studio"
     h = hashlib.sha256()
-    for rel in ("css/design-studio.css", "js/design-studio.js", "js/studio-workbench.js"):
+    for rel in ("css/design-studio.css", "js/design-studio.js", "js/studio-workbench.js", "js/dashboard-customizer.js"):
         fp = base / rel
         if fp.is_file():
             h.update(fp.read_bytes())
@@ -180,9 +180,15 @@ def theme_context(request):
     is_public_website = bool(getattr(request, "_ds_is_public_website", False))
 
     presets_grouped = list_all_theme_presets()
+    merged_dash_layouts = {}
+    if isinstance(site_ts.get("dashboard_layouts"), dict):
+        merged_dash_layouts.update(site_ts["dashboard_layouts"])
+    if is_auth and isinstance(ts.get("dashboard_layouts"), dict):
+        merged_dash_layouts.update(ts["dashboard_layouts"])
     return {
         **web_menu_ctx,
         "theme_studio": ts,
+        "ds_dashboard_layouts_json": json.dumps(merged_dash_layouts) if is_auth else "{}",
         "ds_branding": get_branding_context("print"),
         "ds_business_profile": get_business_profile(),
         "ds_is_npo_profile": is_npo_profile(),

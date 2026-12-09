@@ -37,6 +37,9 @@ MOODS = {
 }
 
 CARD_SURFACES = ("auto", "solid", "flat", "glass", "tinted", "liquid", "brutal")
+KPI_CARD_SIZES = ("pill", "compact", "normal", "large")
+KPI_COLUMNS = ("auto", "3", "4", "5", "6")
+KPI_STYLES = ("auto", "accent_left", "minimal", "filled")
 BG_SVG_MODES = ("auto", "topography", "grid", "curves", "aura", "brutal_grid", "none")
 MENU_LAYOUTS = ("top", "sidebar")
 MENU_STYLES = ("auto", "glass", "gradient")
@@ -288,7 +291,11 @@ DEFAULT_SETTINGS = {
     "kpi_watermarks": True,
     "kpi_spotlight": True,
     "kpi_click_navigation": True,
+    "kpi_card_size": "compact",
+    "kpi_columns": "auto",
+    "kpi_style": "auto",
     "kpi_url_overrides": {},
+    "dashboard_layouts": {},
     "menu_layout": "top",
     "menu_style": "auto",
     "menu_overflow_mode": "auto_more",
@@ -542,6 +549,16 @@ def normalize_settings(raw):
         data["font_family"] = "auto"
     if data["font_scale"] not in FONT_SCALES:
         data["font_scale"] = "normal"
+    if data.get("kpi_card_size") not in KPI_CARD_SIZES:
+        data["kpi_card_size"] = "compact"
+    if str(data.get("kpi_columns") or "auto") not in KPI_COLUMNS:
+        data["kpi_columns"] = "auto"
+    else:
+        data["kpi_columns"] = str(data.get("kpi_columns") or "auto")
+    if data.get("kpi_style") not in KPI_STYLES:
+        data["kpi_style"] = "auto"
+    if not isinstance(data.get("dashboard_layouts"), dict):
+        data["dashboard_layouts"] = {}
     from .genres import is_valid_genre
     if not is_valid_genre(data.get("default_genre", "")):
         data["default_genre"] = ""

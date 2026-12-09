@@ -18,6 +18,7 @@ urlpatterns = [
     path("presets/export/", views.export_custom_preset_view, name="preset_export"),
     path("presets/import/", views.import_custom_preset_view, name="preset_import"),
     path("demo-switch/", views.demo_switch_preset_view, name="demo_switch"),
+    path("dashboard-layout/", views.save_dashboard_layout_view, name="dashboard_layout"),
     path("manifest.webmanifest", views.pwa_manifest_view, name="pwa_manifest"),
     path("pwa-icon.svg", views.pwa_icon_svg_view, name="pwa_icon_svg"),
     path("sw.js", views.pwa_sw_view, name="pwa_sw"),

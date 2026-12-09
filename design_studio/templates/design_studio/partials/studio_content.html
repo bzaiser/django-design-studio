@@ -1055,6 +1055,37 @@
                                 </div>
 
                                 <div class="col-12">
+                                    <div class="small fw-bold mb-2">{% trans "KPI-Karten &amp; Übersicht" %}</div>
+                                    <div class="row g-2 mb-3">
+                                        <div class="col-4">
+                                            <label class="form-label small mb-1" for="dsKpiSize">{% trans "Größe" %}</label>
+                                            <select id="dsKpiSize" name="kpi_card_size" class="form-select form-select-sm">
+                                                <option value="pill" {% if theme_studio.kpi_card_size == 'pill' %}selected{% endif %}>{% trans "Mini-Leiste" %}</option>
+                                                <option value="compact" {% if theme_studio.kpi_card_size == 'compact' or not theme_studio.kpi_card_size %}selected{% endif %}>{% trans "Kompakt" %}</option>
+                                                <option value="normal" {% if theme_studio.kpi_card_size == 'normal' %}selected{% endif %}>{% trans "Normal" %}</option>
+                                                <option value="large" {% if theme_studio.kpi_card_size == 'large' %}selected{% endif %}>{% trans "Groß" %}</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-4">
+                                            <label class="form-label small mb-1" for="dsKpiCols">{% trans "Spalten" %}</label>
+                                            <select id="dsKpiCols" name="kpi_columns" class="form-select form-select-sm">
+                                                <option value="auto" {% if theme_studio.kpi_columns == 'auto' or not theme_studio.kpi_columns %}selected{% endif %}>{% trans "Auto" %}</option>
+                                                <option value="3" {% if theme_studio.kpi_columns == '3' %}selected{% endif %}>3</option>
+                                                <option value="4" {% if theme_studio.kpi_columns == '4' %}selected{% endif %}>4</option>
+                                                <option value="5" {% if theme_studio.kpi_columns == '5' %}selected{% endif %}>5</option>
+                                                <option value="6" {% if theme_studio.kpi_columns == '6' %}selected{% endif %}>6</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-4">
+                                            <label class="form-label small mb-1" for="dsKpiStyle">{% trans "Stil" %}</label>
+                                            <select id="dsKpiStyle" name="kpi_style" class="form-select form-select-sm">
+                                                <option value="auto" {% if theme_studio.kpi_style == 'auto' or not theme_studio.kpi_style %}selected{% endif %}>{% trans "Standard" %}</option>
+                                                <option value="accent_left" {% if theme_studio.kpi_style == 'accent_left' %}selected{% endif %}>{% trans "Akzentstreifen" %}</option>
+                                                <option value="minimal" {% if theme_studio.kpi_style == 'minimal' %}selected{% endif %}>{% trans "Minimal" %}</option>
+                                                <option value="filled" {% if theme_studio.kpi_style == 'filled' %}selected{% endif %}>{% trans "Farbig" %}</option>
+                                            </select>
+                                        </div>
+                                    </div>
                                     <div class="small fw-bold mb-2">{% trans "KPI-Karten-Effekte" %}</div>
                                     <div class="d-flex flex-wrap gap-3">
                                         <div class="form-check form-switch">
