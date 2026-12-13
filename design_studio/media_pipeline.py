@@ -236,10 +236,20 @@ def process_and_store_media(
     alt_text: str = "",
     tags: str = "",
     user=None,
+    scope: str | None = None,
 ):
     """Validate, EXIF-transpose, crop/scale, encode to WebP, and create a MediaAsset."""
     from PIL import Image, ImageOps, UnidentifiedImageError
     from .models import MediaAsset
+    from .permissions import user_has_role
+
+    valid_scopes = {"private", "editorial", "shared"}
+    resolved_scope = (scope or "").strip().lower()
+    if resolved_scope not in valid_scopes:
+        if user and getattr(user, "is_authenticated", False) and not user_has_role(user, "editorial"):
+            resolved_scope = "private"
+        else:
+            resolved_scope = "editorial"
 
     if uploaded_file is None:
         raise ValueError("Keine Bilddatei ausgewählt.")
@@ -308,6 +318,7 @@ def process_and_store_media(
             mime_type="image/svg+xml",
             variants_json={"std": v_entry, "md": v_entry, "lg": v_entry, "thumb": v_entry},
             uploaded_by=user if (user and getattr(user, "is_authenticated", False)) else None,
+            scope=resolved_scope,
         )
 
     try:
@@ -442,5 +453,6 @@ def process_and_store_media(
         mime_type="image/webp",
         variants_json=variants,
         uploaded_by=user if (user and getattr(user, "is_authenticated", False)) else None,
+        scope=resolved_scope,
     )
     return asset

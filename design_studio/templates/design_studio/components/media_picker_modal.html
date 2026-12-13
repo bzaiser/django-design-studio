@@ -31,6 +31,13 @@
                 <div class="tab-content">
                     <div class="tab-pane fade show active" id="dsMpTabBrowse" role="tabpanel">
                         <div class="row g-2 align-items-center mb-3">
+                            <div class="col-6 col-md-2">
+                                <select id="dsMpFilterScope" class="form-select form-select-sm" aria-label="{% trans 'Freigabe filtern' %}">
+                                    <option value="">{% trans "Alle sichtbaren" %}</option>
+                                    <option value="mine">{% trans "Meine Bilder" %}</option>
+                                    <option value="pool">{% trans "Vereins-Pool" %}</option>
+                                </select>
+                            </div>
                             <div class="col-6 col-md-3">
                                 <select id="dsMpFilterCat" class="form-select form-select-sm" aria-label="{% trans 'Kategorie filtern' %}">
                                     <option value="">{% trans "Alle Kategorien" %}</option>
@@ -39,18 +46,18 @@
                                     {% endfor %}
                                 </select>
                             </div>
-                            <div class="col-6 col-md-3">
+                            <div class="col-6 col-md-2">
                                 <select id="dsMpFilterOri" class="form-select form-select-sm" aria-label="{% trans 'Ausrichtung filtern' %}">
-                                    <option value="">{% trans "Alle Ausrichtungen" %}</option>
-                                    <option value="landscape">Landscape (Querformat)</option>
-                                    <option value="portrait">Portrait (Hochformat)</option>
-                                    <option value="square">Quadratisch (1:1)</option>
+                                    <option value="">{% trans "Ausrichtung" %}</option>
+                                    <option value="landscape">Landscape</option>
+                                    <option value="portrait">Portrait</option>
+                                    <option value="square">1:1</option>
                                 </select>
                             </div>
-                            <div class="col-8 col-md-4">
-                                <input type="search" id="dsMpSearch" class="form-control form-control-sm" placeholder="{% trans 'Dateiname, Titel, Alt-Text, Tags…' %}">
+                            <div class="col-6 col-md-3">
+                                <input type="search" id="dsMpSearch" class="form-control form-control-sm" placeholder="{% trans 'Name, Alt-Text, Tags…' %}">
                             </div>
-                            <div class="col-4 col-md-2">
+                            <div class="col-12 col-md-2">
                                 <div class="form-check form-switch mb-0">
                                     <input class="form-check-input" type="checkbox" id="dsMpRelaxed">
                                     <label class="form-check-label small" for="dsMpRelaxed">{% trans "Alle zeigen" %}</label>

@@ -44,6 +44,7 @@
         var uploadUrl = modalEl.dataset.uploadUrl || '/design-studio/api/media/upload/';
 
         var slotBadge = document.getElementById('dsMpSlotBadge');
+        var filterScope = document.getElementById('dsMpFilterScope');
         var filterCat = document.getElementById('dsMpFilterCat');
         var filterOri = document.getElementById('dsMpFilterOri');
         var searchInp = document.getElementById('dsMpSearch');
@@ -216,6 +217,7 @@
             loadingEl.classList.remove('d-none');
             emptyEl.classList.add('d-none');
             var params = new URLSearchParams();
+            if (filterScope && filterScope.value) params.set('scope', filterScope.value);
             if (filterCat.value) params.set('category', filterCat.value);
             if (filterOri.value) params.set('orientation', filterOri.value);
             if (searchInp.value.trim()) params.set('q', searchInp.value.trim());
@@ -315,6 +317,7 @@
             }
         });
 
+        if (filterScope) filterScope.addEventListener('change', loadMedia);
         filterCat.addEventListener('change', loadMedia);
         filterOri.addEventListener('change', loadMedia);
         relaxedCb.addEventListener('change', loadMedia);

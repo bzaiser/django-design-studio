@@ -108,6 +108,18 @@ class MediaAsset(models.Model):
         on_delete=models.SET_NULL,
         related_name="ds_media_assets",
     )
+    SCOPE_CHOICES = [
+        ("private", "Persönlich (nur für mich)"),
+        ("editorial", "Redaktion & Verein"),
+        ("shared", "Vereins-Pool (alle Mitglieder)"),
+    ]
+    scope = models.CharField(
+        _("Freigabe"),
+        max_length=16,
+        choices=SCOPE_CHOICES,
+        default="editorial",
+        db_index=True,
+    )
     LICENSE_TYPE_CHOICES = [
         ("own", "Eigenes Werk / Foto"),
         ("permission", "Mit Einwilligung / Nutzungsrecht"),
@@ -239,6 +251,9 @@ class MediaAsset(models.Model):
             "copyright_credit": self.copyright_credit,
             "license_type": self.license_type,
             "rights_confirmed": bool(self.rights_confirmed_at),
+            "scope": self.scope,
+            "scope_label": self.get_scope_display(),
+            "uploaded_by_id": self.uploaded_by_id,
             "created_at": self.created_at.isoformat() if self.created_at else "",
         }
 

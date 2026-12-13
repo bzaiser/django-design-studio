@@ -1270,6 +1270,37 @@ def website_theme_action_view(request):
     return redirect("design_studio:studio")
 
 
+def _visible_media_queryset(user, scope_filter: str = ""):
+    """Return MediaAssets visible to `user` respecting private/editorial/shared scopes."""
+    from django.db.models import Q
+    from .models import MediaAsset
+    from .permissions import user_has_role
+
+    is_editorial = bool(user_has_role(user, "editorial"))
+    is_admin = bool(getattr(user, "is_staff", False) or getattr(user, "is_superuser", False))
+    sf = (scope_filter or "").strip().lower()
+
+    if is_admin and sf == "all_admin":
+        return MediaAsset.objects.all()
+
+    if is_editorial:
+        base_qs = MediaAsset.objects.filter(Q(scope__in=["editorial", "shared"]) | Q(uploaded_by=user))
+    else:
+        base_qs = MediaAsset.objects.filter(Q(uploaded_by=user) | Q(scope="shared"))
+
+    if sf == "mine":
+        return base_qs.filter(uploaded_by=user)
+    if sf == "private":
+        return base_qs.filter(scope="private", uploaded_by=user)
+    if sf == "editorial" and is_editorial:
+        return base_qs.filter(scope="editorial")
+    if sf == "shared":
+        return base_qs.filter(scope="shared")
+    if sf == "pool":
+        return base_qs.filter(scope__in=["editorial", "shared"] if is_editorial else ["shared"])
+    return base_qs
+
+
 @login_required
 def media_library_view(request):
     from django.db.models import Q
@@ -1281,12 +1312,15 @@ def media_library_view(request):
         get_presets_for_ui,
     )
     from .models import MediaAsset
+    from .permissions import user_has_role
 
     cat = (request.GET.get("category") or "").strip().lower()
     ori = (request.GET.get("orientation") or "").strip().lower()
     q = (request.GET.get("q") or "").strip()
+    scope_filter = (request.GET.get("scope") or "").strip().lower()
 
-    qs = MediaAsset.objects.all()
+    base_visible = _visible_media_queryset(request.user, "")
+    qs = _visible_media_queryset(request.user, scope_filter)
     if cat:
         qs = qs.filter(category=cat)
     if ori:
@@ -1302,17 +1336,20 @@ def media_library_view(request):
     presets = get_presets_for_ui()
     return render(request, "design_studio/media_library.html", {
         "assets": qs[:120],
-        "total_count": MediaAsset.objects.count(),
+        "total_count": base_visible.count(),
         "filtered_count": qs.count(),
         "presets": presets,
         "presets_json": json.dumps(presets),
         "card_sizes": CARD_DISPLAY_SIZES,
         "category_choices": MEDIA_CATEGORY_CHOICES,
         "orientation_choices": ORIENTATIONS,
+        "scope_choices": MediaAsset.SCOPE_CHOICES,
+        "is_editorial_media_user": bool(user_has_role(request.user, "editorial")),
         "webp_quality": WEBP_QUALITY,
         "active_category": cat,
         "active_orientation": ori,
         "active_query": q,
+        "active_scope": scope_filter,
     })
 
 
@@ -1325,13 +1362,14 @@ def media_api_list(request):
     cat = (request.GET.get("category") or "").strip().lower()
     ori = (request.GET.get("orientation") or "").strip().lower()
     q = (request.GET.get("q") or "").strip()
+    scope_filter = (request.GET.get("scope") or "").strip().lower()
     relaxed = (request.GET.get("relaxed") or "").strip() in ("1", "true", "yes")
     try:
         limit = max(1, min(120, int(request.GET.get("limit", 48))))
     except (TypeError, ValueError):
         limit = 48
 
-    qs = MediaAsset.objects.all()
+    qs = _visible_media_queryset(request.user, scope_filter)
     if q:
         qs = qs.filter(
             Q(title__icontains=q)
@@ -1399,6 +1437,13 @@ def media_api_upload(request):
     title = (request.POST.get("title") or "").strip()
     alt_text = (request.POST.get("alt_text") or "").strip()
     tags = (request.POST.get("tags") or "").strip()
+    from .permissions import user_has_role
+    is_editorial = bool(user_has_role(request.user, "editorial"))
+    raw_scope = (request.POST.get("scope") or "").strip().lower()
+    if is_editorial:
+        req_scope = raw_scope if raw_scope in ("private", "editorial", "shared") else "editorial"
+    else:
+        req_scope = raw_scope if raw_scope in ("private", "editorial") else "private"
 
     try:
         asset = process_and_store_media(
@@ -1413,6 +1458,7 @@ def media_api_upload(request):
             alt_text=alt_text,
             tags=tags,
             user=request.user,
+            scope=req_scope,
         )
     except ValueError as exc:
         return JsonResponse({"ok": False, "error": str(exc)}, status=400)
@@ -1447,17 +1493,29 @@ def media_api_update(request, pk):
     from .models import MediaAsset
 
     asset = get_object_or_404(MediaAsset, pk=pk)
+    from .permissions import user_has_role
     is_admin = bool(getattr(request.user, "is_staff", False) or getattr(request.user, "is_superuser", False))
+    is_editorial = bool(user_has_role(request.user, "editorial"))
     if not is_admin and asset.uploaded_by_id != request.user.id:
         return JsonResponse({"ok": False, "error": "Keine Berechtigung."}, status=403)
 
+    update_fields = ["updated_at"]
     if "title" in request.POST:
         asset.title = (request.POST.get("title") or "").strip()[:160]
+        update_fields.append("title")
     if "alt_text" in request.POST:
         asset.alt_text = (request.POST.get("alt_text") or "").strip()[:240]
+        update_fields.append("alt_text")
     if "tags" in request.POST:
         asset.tags = (request.POST.get("tags") or "").strip()[:240]
-    asset.save(update_fields=["title", "alt_text", "tags", "updated_at"])
+        update_fields.append("tags")
+    if "scope" in request.POST:
+        new_scope = (request.POST.get("scope") or "").strip().lower()
+        allowed_scopes = ("private", "editorial", "shared") if is_editorial else ("private", "editorial")
+        if new_scope in allowed_scopes:
+            asset.scope = new_scope
+            update_fields.append("scope")
+    asset.save(update_fields=update_fields)
     new_slug = (request.POST.get("filename_slug") or "").strip()
     if new_slug:
         from .media_pipeline import rename_media_asset
