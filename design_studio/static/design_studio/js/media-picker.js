@@ -69,7 +69,29 @@
 
         var activeTrigger = null;
         var activeSlot = { category: 'cards', orientation: 'landscape', size: 'm' };
+        var multiMode = false;
+        var multiSelected = new Map();
+        var multiFooter = document.getElementById('dsMpMultiFooter');
+        var multiCountEl = document.getElementById('dsMpMultiCount');
+        var multiConfirmBtn = document.getElementById('dsMpMultiConfirm');
         var searchTimer = null;
+
+        function syncMultiFooter() {
+            if (!multiFooter) return;
+            multiFooter.classList.toggle('d-none', !multiMode);
+            if (multiCountEl) multiCountEl.textContent = String(multiSelected.size);
+            if (multiConfirmBtn) multiConfirmBtn.disabled = multiSelected.size === 0;
+        }
+        if (multiConfirmBtn) {
+            multiConfirmBtn.addEventListener('click', function () {
+                if (!multiMode || !multiSelected.size) return;
+                var list = Array.from(multiSelected.values());
+                modalEl.dispatchEvent(new CustomEvent('ds:media-selected-multiple', { detail: { assets: list, trigger: activeTrigger } }));
+                multiSelected.clear();
+                syncMultiFooter();
+                if (typeof bootstrap !== 'undefined') bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+            });
+        }
 
         function showUpAlert(msg, isErr) {
             if (!upAlert) return;
@@ -153,10 +175,12 @@
                 var col = document.createElement('div');
                 col.className = 'col-6 col-sm-4 col-md-3';
                 var exactMatch = (!activeSlot.category || a.category === activeSlot.category) && (!activeSlot.orientation || a.orientation === activeSlot.orientation);
+                var isSel = multiMode && multiSelected.has(String(a.id));
                 col.innerHTML =
-                    '<button type="button" class="card border h-100 w-100 text-start p-0 overflow-hidden rounded-3 shadow-sm bg-body ds-mp-pick-card">' +
+                    '<button type="button" class="card h-100 w-100 text-start p-0 overflow-hidden rounded-3 shadow-sm bg-body ds-mp-pick-card ' + (isSel ? 'border-2 border-primary' : 'border') + '">' +
                         '<div class="bg-body-tertiary position-relative w-100" style="height: 120px;">' +
                             '<img src="' + escapeHtml(a.thumb_url || a.url) + '" alt="' + escapeHtml(a.alt_text) + '" loading="lazy" class="w-100 h-100 object-fit-cover">' +
+                            '<span class="badge text-bg-primary position-absolute top-0 start-0 m-1 ds-mp-sel-badge ' + (isSel ? '' : 'd-none') + '"><i class="bi bi-check-lg"></i></span>' +
                             (exactMatch ? '<span class="badge text-bg-success position-absolute top-0 end-0 m-1" style="font-size:0.65rem;">Passend</span>' : '') +
                         '</div>' +
                         '<div class="p-2 w-100">' +
@@ -164,8 +188,25 @@
                             '<div class="text-muted text-truncate" style="font-size:0.7rem;">' + escapeHtml(a.category_label) + ' · ' + a.width + '×' + a.height + ' · ' + escapeHtml(a.file_size_display) + '</div>' +
                         '</div>' +
                     '</button>';
-                col.querySelector('button').addEventListener('click', function () {
-                    applySelection(a);
+                var pickBtn = col.querySelector('button');
+                pickBtn.addEventListener('click', function () {
+                    if (multiMode) {
+                        var aid = String(a.id);
+                        if (multiSelected.has(aid)) {
+                            multiSelected.delete(aid);
+                            pickBtn.classList.remove('border-2', 'border-primary');
+                            pickBtn.classList.add('border');
+                            pickBtn.querySelector('.ds-mp-sel-badge').classList.add('d-none');
+                        } else {
+                            multiSelected.set(aid, a);
+                            pickBtn.classList.remove('border');
+                            pickBtn.classList.add('border-2', 'border-primary');
+                            pickBtn.querySelector('.ds-mp-sel-badge').classList.remove('d-none');
+                        }
+                        syncMultiFooter();
+                    } else {
+                        applySelection(a);
+                    }
                 });
                 gridEl.appendChild(col);
             });
@@ -212,6 +253,9 @@
             var btn = e.target.closest('[data-ds-media-picker="1"]');
             if (!btn) return;
             activeTrigger = btn;
+            multiMode = btn.dataset.multiple === '1';
+            multiSelected.clear();
+            syncMultiFooter();
 
             var cat = btn.dataset.category || 'cards';
             if (btn.dataset.categorySelect) {
