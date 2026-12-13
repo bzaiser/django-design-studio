@@ -546,6 +546,10 @@
         });
 
         // Warn before leaving with unsaved changes
+        shell.addEventListener('ds:cte-clear-dirty', function () {
+            setDirty(false);
+        });
+
         window.addEventListener('beforeunload', function (e) {
             if (state.dirty) {
                 e.preventDefault();
