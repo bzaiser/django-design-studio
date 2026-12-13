@@ -241,22 +241,31 @@
             updateSlotBadge();
 
             if (typeof bootstrap !== 'undefined') {
+                if (modalEl.parentNode !== document.body) {
+                    document.body.appendChild(modalEl);
+                }
                 bootstrap.Tab.getOrCreateInstance(tabBrowseBtn).show();
                 var hasParentModal = !!document.querySelector('.modal.show:not(#dsMediaPickerModal)');
-                modalEl.style.zIndex = hasParentModal ? '1080' : '';
-                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                modalEl.style.setProperty('z-index', '2060', 'important');
+                var mpInst = bootstrap.Modal.getOrCreateInstance(modalEl, { focus: !hasParentModal });
+                mpInst.show();
                 if (hasParentModal) {
-                    setTimeout(function () {
+                    var elevateBackdrop = function () {
                         var bds = document.querySelectorAll('.modal-backdrop');
-                        if (bds.length > 1) bds[bds.length - 1].style.zIndex = '1075';
-                    }, 20);
+                        if (bds.length) {
+                            var topBd = bds[bds.length - 1];
+                            topBd.classList.add('ds-mp-backdrop');
+                            topBd.style.setProperty('z-index', '2055', 'important');
+                        }
+                    };
+                    setTimeout(elevateBackdrop, 10);
+                    setTimeout(elevateBackdrop, 80);
                 }
             }
             loadMedia();
         });
 
         modalEl.addEventListener('hidden.bs.modal', function () {
-            modalEl.style.zIndex = '';
             if (document.querySelector('.modal.show')) {
                 document.body.classList.add('modal-open');
             }

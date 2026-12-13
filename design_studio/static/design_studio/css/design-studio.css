@@ -1048,6 +1048,12 @@ nav,
 .modal-backdrop {
     z-index: 1050 !important;
 }
+#dsMediaPickerModal {
+    z-index: 2060 !important;
+}
+.modal-backdrop.ds-mp-backdrop {
+    z-index: 2055 !important;
+}
 .modal-content {
     background: color-mix(in srgb, var(--app-card-bg, var(--bs-body-bg, #f8fafc)) 96%, var(--app-primary, #0d6efd) 4%) !important;
     background-color: color-mix(in srgb, var(--app-card-bg, var(--bs-body-bg, #f8fafc)) 96%, var(--app-primary, #0d6efd) 4%) !important;
