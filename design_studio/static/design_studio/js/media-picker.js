@@ -88,6 +88,11 @@
 
         function applySelection(asset) {
             if (!activeTrigger || !asset) return;
+            var scopeBox = activeTrigger.closest('.ds-media-picker-field') || activeTrigger.closest('form');
+            var findEl = function (sel) {
+                if (!sel) return null;
+                return (scopeBox && scopeBox.querySelector(sel)) || document.querySelector(sel);
+            };
             var idSel = activeTrigger.dataset.targetId;
             var urlSel = activeTrigger.dataset.targetUrl;
             var prevSel = activeTrigger.dataset.targetPreview;
@@ -97,34 +102,37 @@
             var clrSel = activeTrigger.dataset.targetClear;
 
             if (idSel) {
-                var idEl = document.querySelector(idSel);
+                var idEl = findEl(idSel);
                 if (idEl) {
                     idEl.value = asset.id;
                     idEl.dispatchEvent(new Event('change', { bubbles: true }));
                 }
             }
             if (urlSel) {
-                var urlEl = document.querySelector(urlSel);
-                if (urlEl) urlEl.value = asset.url;
+                var urlEl = findEl(urlSel);
+                if (urlEl) {
+                    urlEl.value = asset.url;
+                    urlEl.dispatchEvent(new Event('change', { bubbles: true }));
+                }
             }
             if (prevSel) {
-                var prevEl = document.querySelector(prevSel);
+                var prevEl = findEl(prevSel);
                 if (prevEl) prevEl.src = asset.thumb_url || asset.url;
             }
             if (wrapSel) {
-                var wrapEl = document.querySelector(wrapSel);
+                var wrapEl = findEl(wrapSel);
                 if (wrapEl) wrapEl.classList.remove('d-none');
             }
             if (lblSel) {
-                var lblEl = document.querySelector(lblSel);
+                var lblEl = findEl(lblSel);
                 if (lblEl) lblEl.textContent = asset.title || asset.original_filename || 'Bild';
             }
             if (metaSel) {
-                var metaEl = document.querySelector(metaSel);
+                var metaEl = findEl(metaSel);
                 if (metaEl) metaEl.textContent = asset.width + '×' + asset.height + ' · ' + asset.file_size_display;
             }
             if (clrSel) {
-                var clrEl = document.querySelector(clrSel);
+                var clrEl = findEl(clrSel);
                 if (clrEl) clrEl.classList.remove('d-none');
             }
 
@@ -187,13 +195,14 @@
         document.addEventListener('click', function (e) {
             var clearBtn = e.target.closest('[data-ds-mp-clear]');
             if (clearBtn) {
-                var idEl = document.querySelector(clearBtn.dataset.dsMpClear);
+                var cBox = clearBtn.closest('.ds-media-picker-field') || clearBtn.closest('form');
+                var idEl = (cBox && cBox.querySelector(clearBtn.dataset.dsMpClear)) || document.querySelector(clearBtn.dataset.dsMpClear);
                 if (idEl) {
                     idEl.value = '';
                     idEl.dispatchEvent(new Event('change', { bubbles: true }));
                 }
                 if (clearBtn.dataset.targetPreviewWrap) {
-                    var wrap = document.querySelector(clearBtn.dataset.targetPreviewWrap);
+                    var wrap = (cBox && cBox.querySelector(clearBtn.dataset.targetPreviewWrap)) || document.querySelector(clearBtn.dataset.targetPreviewWrap);
                     if (wrap) wrap.classList.add('d-none');
                 }
                 clearBtn.classList.add('d-none');
@@ -233,9 +242,24 @@
 
             if (typeof bootstrap !== 'undefined') {
                 bootstrap.Tab.getOrCreateInstance(tabBrowseBtn).show();
+                var hasParentModal = !!document.querySelector('.modal.show:not(#dsMediaPickerModal)');
+                modalEl.style.zIndex = hasParentModal ? '1080' : '';
                 bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                if (hasParentModal) {
+                    setTimeout(function () {
+                        var bds = document.querySelectorAll('.modal-backdrop');
+                        if (bds.length > 1) bds[bds.length - 1].style.zIndex = '1075';
+                    }, 20);
+                }
             }
             loadMedia();
+        });
+
+        modalEl.addEventListener('hidden.bs.modal', function () {
+            modalEl.style.zIndex = '';
+            if (document.querySelector('.modal.show')) {
+                document.body.classList.add('modal-open');
+            }
         });
 
         filterCat.addEventListener('change', loadMedia);
