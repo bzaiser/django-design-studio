@@ -260,16 +260,66 @@ def process_and_store_media(
     if len(raw_bytes) > MAX_UPLOAD_BYTES:
         raise ValueError(f"Datei zu groß — maximal {MAX_UPLOAD_BYTES // (1024 * 1024)} MB erlaubt.")
 
+    orig_name = os.path.basename(getattr(uploaded_file, "name", "") or "bild")[:180]
+    ctype = (getattr(uploaded_file, "content_type", "") or "").lower()
+    head_txt = raw_bytes[:512].decode("utf-8", errors="ignore").lower()
+    if orig_name.lower().endswith(".svg") or "svg" in ctype or "<svg" in head_txt:
+        svg_text = raw_bytes.decode("utf-8", errors="ignore")
+        if "<svg" not in svg_text.lower():
+            raise ValueError("Die SVG-Datei enthält kein gültiges <svg>-Element.")
+        # Sanitize SVG (XSS protection: strip scripts, foreignObject, event handlers, javascript: URIs)
+        svg_text = re.sub(r"<\s*(?:script|foreignobject)[^>]*>.*?<\s*/\s*(?:script|foreignobject)\s*>", "", svg_text, flags=re.I | re.S)
+        svg_text = re.sub(r"<\s*(?:script|foreignobject)[^>]*/\s*>", "", svg_text, flags=re.I)
+        svg_text = re.sub(r"\s+on[a-z]+\s*=\s*(?:\"[^\"]*\"|'[^']*'|[^\s>]+)", "", svg_text, flags=re.I)
+        svg_text = re.sub(r"(?:href|xlink:href)\s*=\s*([\"'])\s*javascript:[^\"']*\1", "", svg_text, flags=re.I)
+        clean_svg = svg_text.encode("utf-8")
+        # Extract dimensions from viewBox or width/height
+        svg_w, svg_h = 800, 600
+        vb_m = re.search(r'viewBox\s*=\s*["\']\s*[\d.\-]+\s+[\d.\-]+\s+([\d.]+)\s+([\d.]+)', svg_text, flags=re.I)
+        if vb_m:
+            try:
+                svg_w = max(1, int(float(vb_m.group(1))))
+                svg_h = max(1, int(float(vb_m.group(2))))
+            except Exception:
+                pass
+        cat = normalize_category(category)
+        ori = normalize_orientation(orientation)
+        asset_uuid = uuid.uuid4()
+        short_id = asset_uuid.hex[:8]
+        clean_title = (title or "").strip()[:160] or (os.path.splitext(orig_name)[0].replace("_", " ").replace("-", " ").strip()[:160] or "Grafik")
+        file_slug = clean_media_slug(title or orig_name, fallback=cat or "grafik")
+        clean_alt = (alt_text or "").strip()[:240] or clean_title
+        clean_tags = (tags or "").strip()[:240]
+        rel = f"design_studio/media/{cat}/{file_slug}-{short_id}.svg"
+        saved_path, url = _save_bytes(rel, clean_svg)
+        v_entry = {"path": saved_path, "url": url, "width": svg_w, "height": svg_h, "size": len(clean_svg)}
+        return MediaAsset.objects.create(
+            id=asset_uuid,
+            title=clean_title,
+            alt_text=clean_alt,
+            tags=clean_tags,
+            category=cat,
+            orientation=ori,
+            original_filename=orig_name,
+            file=saved_path,
+            width=svg_w,
+            height=svg_h,
+            file_size=len(clean_svg),
+            mime_type="image/svg+xml",
+            variants_json={"std": v_entry, "md": v_entry, "lg": v_entry, "thumb": v_entry},
+            uploaded_by=user if (user and getattr(user, "is_authenticated", False)) else None,
+        )
+
     try:
         src_img = Image.open(BytesIO(raw_bytes))
         src_fmt = (src_img.format or "").upper()
         if src_fmt not in ALLOWED_INPUT_FORMATS:
             raise ValueError(
-                f"Nicht unterstütztes Bildformat ({src_fmt or 'unbekannt'}). Erlaubt sind JPG, PNG und WebP."
+                f"Nicht unterstütztes Bildformat ({src_fmt or 'unbekannt'}). Erlaubt sind JPG, PNG, WebP und SVG."
             )
         src_img.load()
     except UnidentifiedImageError as exc:
-        raise ValueError("Die Datei konnte nicht als gültiges Bild (JPG, PNG, WebP) gelesen werden.") from exc
+        raise ValueError("Die Datei konnte nicht als gültiges Bild (JPG, PNG, WebP, SVG) gelesen werden.") from exc
 
     # 1. Fix EXIF orientation (smartphones iPhone/Android)
     img = ImageOps.exif_transpose(src_img)

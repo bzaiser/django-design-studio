@@ -204,8 +204,11 @@
             else renderTransform();
         }
 
+        function isSvgFile(f) {
+            return !!(f && ((f.type && f.type.toLowerCase().indexOf('svg') !== -1) || /\.svg$/i.test(f.name || '')));
+        }
         function loadFile(file) {
-            if (!file) {
+            if (!file || isSvgFile(file)) {
                 clear();
                 return;
             }
@@ -422,15 +425,18 @@
 
         fileInput.addEventListener('change', function () {
             if (fileInput.dataset.dsCropUpdating === '1') return;
-            var hasFile = !!(fileInput.files && fileInput.files[0]);
-            wrap.classList.toggle('d-none', !hasFile);
+            var f0 = fileInput.files && fileInput.files[0];
+            var isSvg = !!(f0 && ((f0.type && f0.type.toLowerCase().indexOf('svg') !== -1) || /\.svg$/i.test(f0.name || '')));
+            wrap.classList.toggle('d-none', !f0 || isSvg);
         });
 
         var form = fileInput.closest('form');
         if (form) {
             form.addEventListener('submit', function () {
                 if (!fileInput.files || !fileInput.files[0] || !window.DataTransfer) return;
-                var cropped = buildCroppedFile(inst, boxInp.value, fileInput.files[0]);
+                var f0 = fileInput.files[0];
+                if ((f0.type && f0.type.toLowerCase().indexOf('svg') !== -1) || /\.svg$/i.test(f0.name || '')) return;
+                var cropped = buildCroppedFile(inst, boxInp.value, f0);
                 if (!cropped) return;
                 try {
                     var dt = new DataTransfer();
