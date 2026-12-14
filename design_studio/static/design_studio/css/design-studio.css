@@ -299,12 +299,18 @@ small,
     color: #ffffff !important;
 }
 /* Design-Studio Semantik-Farbharmonie für alle 6 Bootstrap-Rollen (App & Webseite) */
-.text-bg-primary { background-color: var(--bs-primary) !important; color: var(--ds-primary-contrast, #ffffff) !important; }
-.text-bg-secondary { background-color: var(--bs-secondary) !important; color: var(--ds-secondary-contrast, #ffffff) !important; }
-.text-bg-success { background-color: var(--bs-success) !important; color: var(--ds-success-contrast, #ffffff) !important; }
-.text-bg-info { background-color: var(--bs-info) !important; color: var(--ds-info-contrast, #ffffff) !important; }
-.text-bg-warning { background-color: var(--bs-warning) !important; color: var(--ds-warning-contrast, #1e293b) !important; }
-.text-bg-danger { background-color: var(--bs-danger) !important; color: var(--ds-danger-contrast, #ffffff) !important; }
+.text-bg-primary,
+.badge.bg-primary:not([class*="bg-opacity"]) { background-color: var(--bs-primary) !important; color: var(--ds-primary-contrast, #ffffff) !important; }
+.text-bg-secondary,
+.badge.bg-secondary:not([class*="bg-opacity"]) { background-color: var(--bs-secondary) !important; color: var(--ds-secondary-contrast, #ffffff) !important; }
+.text-bg-success,
+.badge.bg-success:not([class*="bg-opacity"]) { background-color: var(--bs-success) !important; color: var(--ds-success-contrast, #ffffff) !important; }
+.text-bg-info,
+.badge.bg-info:not([class*="bg-opacity"]) { background-color: var(--bs-info) !important; color: var(--ds-info-contrast, #ffffff) !important; }
+.text-bg-warning,
+.badge.bg-warning:not([class*="bg-opacity"]) { background-color: var(--bs-warning) !important; color: var(--ds-warning-contrast, #1e293b) !important; }
+.text-bg-danger,
+.badge.bg-danger:not([class*="bg-opacity"]) { background-color: var(--bs-danger) !important; color: var(--ds-danger-contrast, #ffffff) !important; }
 
 .bg-primary-subtle { background-color: color-mix(in srgb, var(--bs-primary) 15%, transparent) !important; }
 .bg-secondary-subtle { background-color: color-mix(in srgb, var(--bs-secondary) 15%, transparent) !important; }
@@ -1101,22 +1107,31 @@ body[data-card-surface="brutal"] .dropdown-menu {
     color: var(--ds-dropdown-text, #ffffff) !important;
 }
 
-/* Filter Bars, Selects & Tag Pills Surface Integration (outside modals) */
-body[data-card-surface="glass"] :not(.modal-content) .form-select,
-body[data-card-surface="liquid"] :not(.modal-content) .form-select,
-body[data-card-surface="glass"] :not(.modal-content) .input-group > .form-control,
-body[data-card-surface="liquid"] :not(.modal-content) .input-group > .form-control {
-    background-color: var(--ds-filter-pill-bg, color-mix(in srgb, var(--app-primary, #0d6efd) 6%, var(--bs-body-bg, #ffffff)));
-    border-color: var(--ds-filter-pill-border, color-mix(in srgb, var(--app-primary, #0d6efd) 22%, transparent));
+/* Filter Bars, Selects, Badges, Button Groups & Pagination Surface Integration (outside modals) */
+body[data-card-surface="glass"] .form-select,
+body[data-card-surface="liquid"] .form-select,
+body[data-card-surface="glass"] .form-control:not(.ds-cte-input):not([type="color"]),
+body[data-card-surface="liquid"] .form-control:not(.ds-cte-input):not([type="color"]),
+body[data-card-surface="glass"] .input-group-text,
+body[data-card-surface="liquid"] .input-group-text {
+    background-color: var(--ds-filter-pill-bg, color-mix(in srgb, var(--app-primary, #0d6efd) 6%, var(--bs-body-bg, #ffffff))) !important;
+    border-color: var(--ds-filter-pill-border, color-mix(in srgb, var(--app-primary, #0d6efd) 22%, transparent)) !important;
+}
+body[data-card-surface="glass"] :not(.input-group) > .form-select,
+body[data-card-surface="liquid"] :not(.input-group) > .form-select,
+body[data-card-surface="glass"] :not(.input-group) > .form-control:not(.ds-cte-input):not([type="color"]),
+body[data-card-surface="liquid"] :not(.input-group) > .form-control:not(.ds-cte-input):not([type="color"]) {
     border-radius: 10px;
 }
-[data-bs-theme="dark"] body[data-card-surface="glass"] :not(.modal-content) .form-select,
-[data-bs-theme="dark"] body[data-card-surface="liquid"] :not(.modal-content) .form-select,
-[data-bs-theme="dark"] body[data-card-surface="glass"] :not(.modal-content) .input-group > .form-control,
-[data-bs-theme="dark"] body[data-card-surface="liquid"] :not(.modal-content) .input-group > .form-control {
-    background-color: var(--ds-filter-pill-bg, color-mix(in srgb, var(--app-primary, #3b82f6) 14%, var(--bs-body-bg, #0f172a)));
-    border-color: var(--ds-filter-pill-border, color-mix(in srgb, var(--app-primary, #3b82f6) 34%, rgba(255, 255, 255, 0.16)));
-    color: var(--bs-body-color, #f1f5f9);
+[data-bs-theme="dark"] body[data-card-surface="glass"] .form-select,
+[data-bs-theme="dark"] body[data-card-surface="liquid"] .form-select,
+[data-bs-theme="dark"] body[data-card-surface="glass"] .form-control:not(.ds-cte-input):not([type="color"]),
+[data-bs-theme="dark"] body[data-card-surface="liquid"] .form-control:not(.ds-cte-input):not([type="color"]),
+[data-bs-theme="dark"] body[data-card-surface="glass"] .input-group-text,
+[data-bs-theme="dark"] body[data-card-surface="liquid"] .input-group-text {
+    background-color: var(--ds-filter-pill-bg, color-mix(in srgb, var(--app-primary, #3b82f6) 14%, var(--bs-body-bg, #0f172a))) !important;
+    border-color: var(--ds-filter-pill-border, color-mix(in srgb, var(--app-primary, #3b82f6) 34%, rgba(255, 255, 255, 0.16))) !important;
+    color: var(--bs-body-color, #f1f5f9) !important;
 }
 [data-bs-theme="dark"] select.form-select option {
     background-color: color-mix(in srgb, var(--app-primary, #3b82f6) 14%, #0f172a);
@@ -1124,31 +1139,92 @@ body[data-card-surface="liquid"] :not(.modal-content) .input-group > .form-contr
 }
 body[data-card-surface="glass"] .badge.bg-body-secondary,
 body[data-card-surface="liquid"] .badge.bg-body-secondary,
+body[data-card-surface="glass"] .badge.bg-body-tertiary,
+body[data-card-surface="liquid"] .badge.bg-body-tertiary,
+body[data-card-surface="glass"] .badge.bg-light,
+body[data-card-surface="liquid"] .badge.bg-light,
+body[data-card-surface="glass"] .badge.text-bg-light,
+body[data-card-surface="liquid"] .badge.text-bg-light,
 body[data-card-surface="glass"] .btn-outline-secondary.rounded-pill,
-body[data-card-surface="liquid"] .btn-outline-secondary.rounded-pill {
+body[data-card-surface="liquid"] .btn-outline-secondary.rounded-pill,
+body[data-card-surface="glass"] .btn-group > .btn-outline-secondary,
+body[data-card-surface="liquid"] .btn-group > .btn-outline-secondary,
+body[data-card-surface="glass"] .btn-light,
+body[data-card-surface="liquid"] .btn-light,
+body[data-card-surface="glass"] .pagination .page-link,
+body[data-card-surface="liquid"] .pagination .page-link {
     background-color: var(--ds-filter-pill-bg, color-mix(in srgb, var(--app-primary, #0d6efd) 9%, var(--bs-body-bg, #ffffff))) !important;
     border-color: var(--ds-filter-pill-border, color-mix(in srgb, var(--app-primary, #0d6efd) 24%, transparent)) !important;
+    color: var(--bs-body-color, #1e293b) !important;
 }
 [data-bs-theme="dark"] body[data-card-surface="glass"] .badge.bg-body-secondary,
 [data-bs-theme="dark"] body[data-card-surface="liquid"] .badge.bg-body-secondary,
+[data-bs-theme="dark"] body[data-card-surface="glass"] .badge.bg-body-tertiary,
+[data-bs-theme="dark"] body[data-card-surface="liquid"] .badge.bg-body-tertiary,
+[data-bs-theme="dark"] body[data-card-surface="glass"] .badge.bg-light,
+[data-bs-theme="dark"] body[data-card-surface="liquid"] .badge.bg-light,
+[data-bs-theme="dark"] body[data-card-surface="glass"] .badge.text-bg-light,
+[data-bs-theme="dark"] body[data-card-surface="liquid"] .badge.text-bg-light,
 [data-bs-theme="dark"] body[data-card-surface="glass"] .btn-outline-secondary.rounded-pill,
-[data-bs-theme="dark"] body[data-card-surface="liquid"] .btn-outline-secondary.rounded-pill {
+[data-bs-theme="dark"] body[data-card-surface="liquid"] .btn-outline-secondary.rounded-pill,
+[data-bs-theme="dark"] body[data-card-surface="glass"] .btn-group > .btn-outline-secondary,
+[data-bs-theme="dark"] body[data-card-surface="liquid"] .btn-group > .btn-outline-secondary,
+[data-bs-theme="dark"] body[data-card-surface="glass"] .btn-light,
+[data-bs-theme="dark"] body[data-card-surface="liquid"] .btn-light,
+[data-bs-theme="dark"] body[data-card-surface="glass"] .pagination .page-link,
+[data-bs-theme="dark"] body[data-card-surface="liquid"] .pagination .page-link {
     background-color: var(--ds-filter-pill-bg, color-mix(in srgb, var(--app-primary, #3b82f6) 18%, var(--bs-body-bg, #0f172a))) !important;
     border-color: var(--ds-filter-pill-border, color-mix(in srgb, var(--app-primary, #3b82f6) 34%, rgba(255, 255, 255, 0.18))) !important;
     color: #f1f5f9 !important;
 }
 body[data-card-surface="glass"] .btn-outline-secondary.rounded-pill:hover,
-body[data-card-surface="liquid"] .btn-outline-secondary.rounded-pill:hover {
+body[data-card-surface="liquid"] .btn-outline-secondary.rounded-pill:hover,
+body[data-card-surface="glass"] .btn-group > .btn-outline-secondary:hover,
+body[data-card-surface="liquid"] .btn-group > .btn-outline-secondary:hover,
+body[data-card-surface="glass"] .btn-light:hover,
+body[data-card-surface="liquid"] .btn-light:hover,
+body[data-card-surface="glass"] .pagination .page-link:hover,
+body[data-card-surface="liquid"] .pagination .page-link:hover {
     background-color: color-mix(in srgb, var(--app-primary, #0d6efd) 16%, var(--bs-body-bg, #ffffff)) !important;
     border-color: color-mix(in srgb, var(--app-primary, #0d6efd) 42%, transparent) !important;
 }
 [data-bs-theme="dark"] body[data-card-surface="glass"] .btn-outline-secondary.rounded-pill:hover,
-[data-bs-theme="dark"] body[data-card-surface="liquid"] .btn-outline-secondary.rounded-pill:hover {
+[data-bs-theme="dark"] body[data-card-surface="liquid"] .btn-outline-secondary.rounded-pill:hover,
+[data-bs-theme="dark"] body[data-card-surface="glass"] .btn-group > .btn-outline-secondary:hover,
+[data-bs-theme="dark"] body[data-card-surface="liquid"] .btn-group > .btn-outline-secondary:hover,
+[data-bs-theme="dark"] body[data-card-surface="glass"] .btn-light:hover,
+[data-bs-theme="dark"] body[data-card-surface="liquid"] .btn-light:hover,
+[data-bs-theme="dark"] body[data-card-surface="glass"] .pagination .page-link:hover,
+[data-bs-theme="dark"] body[data-card-surface="liquid"] .pagination .page-link:hover {
     background-color: color-mix(in srgb, var(--app-primary, #3b82f6) 28%, var(--bs-body-bg, #0f172a)) !important;
     border-color: color-mix(in srgb, var(--app-primary, #3b82f6) 52%, rgba(255, 255, 255, 0.25)) !important;
 }
-body[data-card-surface="brutal"] :not(.modal-content) .form-select,
-body[data-card-surface="brutal"] .btn-outline-secondary.rounded-pill {
+body[data-card-surface="glass"] .pagination .page-item.active .page-link,
+body[data-card-surface="liquid"] .pagination .page-item.active .page-link,
+body[data-card-surface="glass"] .btn-group > .btn-outline-secondary.active,
+body[data-card-surface="liquid"] .btn-group > .btn-outline-secondary.active {
+    background: var(--ds-btn-primary-fill, var(--app-primary, #0d6efd)) !important;
+    border-color: var(--app-primary, #0d6efd) !important;
+    color: var(--ds-btn-primary-text, #ffffff) !important;
+}
+.btn-secondary {
+    --bs-btn-bg: var(--bs-secondary);
+    --bs-btn-border-color: var(--bs-secondary);
+    --bs-btn-color: var(--ds-secondary-contrast, #ffffff);
+    --bs-btn-hover-bg: color-mix(in srgb, var(--bs-secondary) 86%, #000000);
+    --bs-btn-hover-border-color: var(--bs-secondary);
+    --bs-btn-hover-color: var(--ds-secondary-contrast, #ffffff);
+}
+[data-bs-theme="dark"] .btn-light {
+    background-color: color-mix(in srgb, #ffffff 14%, var(--bs-body-bg, #0f172a)) !important;
+    border-color: rgba(255, 255, 255, 0.24) !important;
+    color: #f1f5f9 !important;
+}
+body[data-card-surface="brutal"] .form-select,
+body[data-card-surface="brutal"] .form-control:not(.ds-cte-input):not([type="color"]),
+body[data-card-surface="brutal"] .btn-outline-secondary.rounded-pill,
+body[data-card-surface="brutal"] .btn-group > .btn-outline-secondary,
+body[data-card-surface="brutal"] .pagination .page-link {
     border-width: 1.5px !important;
     border-color: var(--ds-filter-pill-border, var(--app-primary, #0d6efd)) !important;
 }
