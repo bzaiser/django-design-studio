@@ -327,27 +327,45 @@
             if (!pill) return;
             var currentTarget = null;
             function movePillTo(el) {
-                if (!el || !el.offsetWidth || !el.offsetHeight) {
+                if (!el) {
                     pill.style.opacity = '0';
                     return;
                 }
                 var tRect = track.getBoundingClientRect();
                 var elRect = el.getBoundingClientRect();
+                if (!elRect.width || !elRect.height) {
+                    pill.style.opacity = '0';
+                    return;
+                }
                 pill.style.width = elRect.width + 'px';
                 pill.style.height = elRect.height + 'px';
                 pill.style.transform = 'translate3d(' + (elRect.left - tRect.left) + 'px, ' + (elRect.top - tRect.top) + 'px, 0)';
                 pill.style.opacity = '1';
             }
-            track.querySelectorAll('.nav-link').forEach(function (link) {
-                link.addEventListener('pointerenter', function (ev) {
-                    if (ev && ev.pointerType === 'touch') return;
+            track.addEventListener('pointerover', function (ev) {
+                if (ev && ev.pointerType === 'touch') return;
+                var link = ev.target && ev.target.closest ? ev.target.closest('.nav-link') : null;
+                if (!link || !track.contains(link) || link.closest('.dropdown-menu')) return;
+                if (currentTarget !== link) {
                     currentTarget = link;
                     movePillTo(link);
-                });
+                }
+            });
+            track.addEventListener('focusin', function (ev) {
+                var link = ev.target && ev.target.closest ? ev.target.closest('.nav-link') : null;
+                if (!link || !track.contains(link) || link.closest('.dropdown-menu')) return;
+                currentTarget = link;
+                movePillTo(link);
             });
             track.addEventListener('pointerleave', function () {
                 currentTarget = null;
                 pill.style.opacity = '0';
+            });
+            track.addEventListener('focusout', function (ev) {
+                if (!track.contains(ev.relatedTarget)) {
+                    currentTarget = null;
+                    pill.style.opacity = '0';
+                }
             });
             window.addEventListener('resize', function () {
                 if (currentTarget) movePillTo(currentTarget);
