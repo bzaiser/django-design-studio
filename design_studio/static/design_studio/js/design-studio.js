@@ -305,7 +305,7 @@
 })();
 
 (function () {
-    document.addEventListener('DOMContentLoaded', function () {
+    function onDomReady() {
         try {
             if (localStorage.getItem('ds_sidebar_collapsed') === '1') {
                 document.body.classList.add('sidebar-collapsed');
@@ -322,61 +322,148 @@
             });
         }
 
-        document.querySelectorAll('.nav-pill-track').forEach(function (track) {
-            var pill = track.querySelector('.nav-sliding-pill');
-            if (!pill) return;
-            var currentTarget = null;
-            function movePillTo(el) {
-                if (!el) {
-                    pill.style.opacity = '0';
-                    return;
+        var lastTouchTs = 0;
+        document.addEventListener('touchstart', function () { lastTouchTs = Date.now(); }, { passive: true, capture: true });
+
+        function initNavSlidingPills() {
+            document.querySelectorAll('.nav-pill-track').forEach(function (track) {
+                if (track.dataset.dsPillInit === '1') return;
+                var pill = track.querySelector('.nav-sliding-pill');
+                if (!pill) return;
+                track.dataset.dsPillInit = '1';
+
+                var nav = track.closest('.app-navbar');
+                var allowActiveRest = !(nav && (nav.classList.contains('site-webnav-active-underline') || nav.classList.contains('site-webnav-active-bold')));
+                var currentTarget = null;
+                var isInteracting = false;
+
+                function getActiveLink() {
+                    if (!allowActiveRest) return null;
+                    return track.querySelector(':scope > .nav-item > .nav-link.active');
                 }
-                var tRect = track.getBoundingClientRect();
-                var elRect = el.getBoundingClientRect();
-                if (!elRect.width || !elRect.height) {
-                    pill.style.opacity = '0';
-                    return;
+
+                function setTargetClass(el) {
+                    track.querySelectorAll('.nav-link.ds-pill-target').forEach(function (prev) {
+                        if (prev !== el) prev.classList.remove('ds-pill-target');
+                    });
+                    if (el) el.classList.add('ds-pill-target');
                 }
-                pill.style.width = elRect.width + 'px';
-                pill.style.height = elRect.height + 'px';
-                pill.style.transform = 'translate3d(' + (elRect.left - tRect.left) + 'px, ' + (elRect.top - tRect.top) + 'px, 0)';
-                pill.style.opacity = '1';
-            }
-            track.addEventListener('pointerover', function (ev) {
-                if (ev && ev.pointerType === 'touch') return;
-                var link = ev.target && ev.target.closest ? ev.target.closest('.nav-link') : null;
-                if (!link || !track.contains(link) || link.closest('.dropdown-menu')) return;
-                if (currentTarget !== link) {
+
+                function movePillTo(el, instant) {
+                    if (!el) {
+                        pill.style.opacity = '0';
+                        return false;
+                    }
+                    var tRect = track.getBoundingClientRect();
+                    var elRect = el.getBoundingClientRect();
+                    if (!elRect.width || !elRect.height) {
+                        pill.style.opacity = '0';
+                        return false;
+                    }
+                    var x = elRect.left - tRect.left - (track.clientLeft || 0);
+                    var y = elRect.top - tRect.top - (track.clientTop || 0);
+                    if (instant) {
+                        pill.style.transition = 'none';
+                    }
+                    pill.style.width = elRect.width + 'px';
+                    pill.style.height = elRect.height + 'px';
+                    pill.style.transform = 'translate3d(' + x + 'px, ' + y + 'px, 0)';
+                    pill.style.opacity = '1';
+                    if (instant) {
+                        void pill.offsetWidth;
+                        pill.style.transition = '';
+                    }
+                    return true;
+                }
+
+                function syncRestState(instant) {
+                    var act = getActiveLink();
+                    if (act) {
+                        track.classList.add('ds-pill-has-active');
+                        currentTarget = act;
+                        setTargetClass(act);
+                        movePillTo(act, instant);
+                    } else {
+                        track.classList.remove('ds-pill-has-active');
+                        currentTarget = null;
+                        setTargetClass(null);
+                        pill.style.opacity = '0';
+                    }
+                }
+
+                track.classList.add('ds-pill-ready');
+                syncRestState(true);
+
+                track.addEventListener('mouseover', function (ev) {
+                    if (Date.now() - lastTouchTs < 600) return;
+                    var link = ev.target && ev.target.closest ? ev.target.closest('.nav-link') : null;
+                    if (!link || !track.contains(link) || link.closest('.dropdown-menu')) return;
+                    isInteracting = true;
+                    if (currentTarget !== link || pill.style.opacity !== '1') {
+                        var wasHidden = pill.style.opacity !== '1';
+                        currentTarget = link;
+                        setTargetClass(link);
+                        movePillTo(link, wasHidden);
+                    }
+                });
+
+                track.addEventListener('mouseleave', function () {
+                    isInteracting = false;
+                    syncRestState(false);
+                });
+
+                track.addEventListener('focusin', function (ev) {
+                    var link = ev.target && ev.target.closest ? ev.target.closest('.nav-link') : null;
+                    if (!link || !track.contains(link) || link.closest('.dropdown-menu')) return;
+                    isInteracting = true;
+                    var wasHidden = pill.style.opacity !== '1';
                     currentTarget = link;
-                    movePillTo(link);
+                    setTargetClass(link);
+                    movePillTo(link, wasHidden);
+                });
+
+                track.addEventListener('focusout', function (ev) {
+                    if (!track.contains(ev.relatedTarget)) {
+                        isInteracting = false;
+                        syncRestState(false);
+                    }
+                });
+
+                var collapse = track.closest('.navbar-collapse');
+                if (collapse) {
+                    collapse.addEventListener('shown.bs.collapse', function () {
+                        syncRestState(true);
+                    });
+                }
+
+                var reposition = function () {
+                    if (isInteracting && currentTarget && track.contains(currentTarget)) {
+                        movePillTo(currentTarget, true);
+                    } else {
+                        syncRestState(true);
+                    }
+                };
+                window.addEventListener('resize', reposition, { passive: true });
+                if (typeof ResizeObserver !== 'undefined') {
+                    new ResizeObserver(reposition).observe(track);
+                }
+                if (document.fonts && document.fonts.ready) {
+                    document.fonts.ready.then(reposition);
                 }
             });
-            track.addEventListener('focusin', function (ev) {
-                var link = ev.target && ev.target.closest ? ev.target.closest('.nav-link') : null;
-                if (!link || !track.contains(link) || link.closest('.dropdown-menu')) return;
-                currentTarget = link;
-                movePillTo(link);
-            });
-            track.addEventListener('pointerleave', function () {
-                currentTarget = null;
-                pill.style.opacity = '0';
-            });
-            track.addEventListener('focusout', function (ev) {
-                if (!track.contains(ev.relatedTarget)) {
-                    currentTarget = null;
-                    pill.style.opacity = '0';
-                }
-            });
-            window.addEventListener('resize', function () {
-                if (currentTarget) movePillTo(currentTarget);
-            }, { passive: true });
-        });
+        }
+        initNavSlidingPills();
 
         // Hoist modals to document.body so table-responsive/card/backdrop-filter stacking contexts never trap them behind backdrop
         document.querySelectorAll('.modal').forEach(function (m) {
             if (m.parentNode !== document.body) document.body.appendChild(m);
         });
-    });
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', onDomReady);
+    } else {
+        onDomReady();
+    }
 
     document.addEventListener('show.bs.modal', function (e) {
         if (e.target && e.target.parentNode !== document.body) {

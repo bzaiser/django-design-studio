@@ -1544,6 +1544,32 @@ class MediaHandlingTests(TestCase):
         self.assertGreater(idx_minimal, idx_surface)
         self.assertGreater(idx_filled, idx_surface)
 
+    def test_nav_sliding_pill_cascade_reduced_motion_and_js(self):
+        from pathlib import Path
+
+        css = (Path(BASE_DIR) / "design_studio" / "static" / "design_studio" / "css" / "design-studio.css").read_text(encoding="utf-8")
+        js = (Path(BASE_DIR) / "design_studio" / "static" / "design_studio" / "js" / "design-studio.js").read_text(encoding="utf-8")
+
+        # Webnav gradient pill rule must come AFTER app glass rule and have higher specificity
+        idx_app_glass = css.index('body[data-menu-style="glass"] .nav-sliding-pill')
+        idx_web_grad = css.index('body .app-navbar.site-webnav-style-gradient .nav-sliding-pill')
+        self.assertGreater(idx_web_grad, idx_app_glass)
+
+        # prefers-reduced-motion must NOT hide .nav-sliding-pill with display: none
+        self.assertNotIn('.nav-sliding-pill { display: none !important; }', css)
+        self.assertIn('.nav-sliding-pill { transition: none !important; }', css)
+
+        # Burger menu transparent item override & active pill integration
+        self.assertIn('#navbarContent .nav-pill-track.ds-pill-ready .nav-item', css)
+        self.assertIn('ds-pill-has-active', css)
+
+        # JS uses mouseover/mouseleave, active resting pill, collapse reposition & readyState guard
+        self.assertIn("track.addEventListener('mouseover'", js)
+        self.assertIn("track.addEventListener('mouseleave'", js)
+        self.assertIn("shown.bs.collapse", js)
+        self.assertIn("ds-pill-has-active", js)
+        self.assertIn("document.readyState === 'loading'", js)
+
 
 if __name__ == "__main__":
     from django.test.runner import DiscoverRunner
