@@ -2303,10 +2303,10 @@ body[data-menu-style="brutal"] .nav-sliding-pill {
     background: color-mix(in srgb, var(--app-primary, #0d6efd) 16%, transparent);
 }
 body[data-menu-layout="sidebar"] .nav-sliding-pill { border-radius: 12px; }
-@media (max-width: 991.98px), (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce) {
     .nav-sliding-pill { display: none !important; }
 }
-@media (min-width: 992px) {
+@media (hover: hover) {
     .app-navbar .nav-pill-track .nav-link:hover { background: transparent !important; }
 }
 

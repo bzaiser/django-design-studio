@@ -327,7 +327,7 @@
             if (!pill) return;
             var currentTarget = null;
             function movePillTo(el) {
-                if (!el || window.innerWidth < 992) {
+                if (!el || !el.offsetWidth || !el.offsetHeight) {
                     pill.style.opacity = '0';
                     return;
                 }
@@ -339,7 +339,8 @@
                 pill.style.opacity = '1';
             }
             track.querySelectorAll('.nav-link').forEach(function (link) {
-                link.addEventListener('pointerenter', function () {
+                link.addEventListener('pointerenter', function (ev) {
+                    if (ev && ev.pointerType === 'touch') return;
                     currentTarget = link;
                     movePillTo(link);
                 });
