@@ -1570,6 +1570,29 @@ class MediaHandlingTests(TestCase):
         self.assertIn("ds-pill-has-active", js)
         self.assertIn("document.readyState === 'loading'", js)
 
+    def test_card_header_button_contrast_safety_net_and_doctor_guard(self):
+        import tempfile
+        from io import StringIO
+        from pathlib import Path
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+        from django.test import override_settings
+
+        css = (Path(BASE_DIR) / "design_studio" / "static" / "design_studio" / "css" / "design-studio.css").read_text(encoding="utf-8")
+        self.assertIn('body[data-card-surface="liquid"] .card-header .btn-outline-light', css)
+        self.assertIn('body:not([data-card-surface="liquid"]) .card:not(.metric-card) > .card-header:not(.bg-white):not(.bg-light):not(.bg-transparent):not(.bg-body-tertiary) .btn-outline-danger', css)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tpl_dir = Path(tmp) / "templates"
+            tpl_dir.mkdir()
+            (tpl_dir / "bad.html").write_text(
+                '<div class="card-header"><button class="btn btn-outline-light">Bad</button></div>',
+                encoding="utf-8",
+            )
+            with override_settings(BASE_DIR=Path(tmp)):
+                with self.assertRaises(CommandError):
+                    call_command("design_studio_doctor", "--strict", stdout=StringIO())
+
 
 if __name__ == "__main__":
     from django.test.runner import DiscoverRunner

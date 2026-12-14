@@ -1,6 +1,8 @@
+import re
 import shutil
 from pathlib import Path
 
+from django.apps import apps
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
@@ -122,6 +124,38 @@ class Command(BaseCommand):
                     issues.append(f"base.html ({base_html}) fehlen Includes: {', '.join(missing)}")
                 else:
                     self.stdout.write(self.style.SUCCESS(f"base.html (Typ A): alle 5 Includes vorhanden ({base_html})"))
+
+        # 4. Button-Kontrast-Check: kein btn-outline-light in hellen/adaptiven .card-header-Bereichen
+        scan_dirs = list(self._collect_search_dirs(base_dir, "templates"))
+        for app_cfg in apps.get_app_configs():
+            if app_cfg.name.endswith("_kit"):
+                tpl_dir = Path(app_cfg.path) / "templates"
+                if tpl_dir.exists() and tpl_dir not in scan_dirs:
+                    scan_dirs.append(tpl_dir)
+        seen_files: set[Path] = set()
+        for tdir in scan_dirs:
+            for html_file in sorted(tdir.rglob("*.html")):
+                try:
+                    resolved = html_file.resolve()
+                except Exception:
+                    resolved = html_file
+                if resolved in seen_files:
+                    continue
+                seen_files.add(resolved)
+                raw = html_file.read_text(encoding="utf-8", errors="ignore")
+                if "btn-outline-light" not in raw or "card-header" not in raw:
+                    continue
+                in_card_header = False
+                for lineno, line in enumerate(raw.splitlines(), 1):
+                    if re.search(r'class="[^"]*\bcard-header\b', line):
+                        in_card_header = not any(d in line for d in ("bg-dark", "bg-black", "is_dark_surface"))
+                    elif re.search(r'class="[^"]*\bcard-body\b|\btable-responsive\b', line):
+                        in_card_header = False
+                    if in_card_header and "btn-outline-light" in line and "is_dark_surface" not in line:
+                        issues.append(
+                            f"Kontrast-Fehler: 'btn-outline-light' in .card-header ({html_file}:{lineno}) "
+                            f"— bitte semantische Klasse (z. B. btn-outline-primary/secondary/warning/danger) verwenden."
+                        )
 
         if issues:
             for msg in issues:

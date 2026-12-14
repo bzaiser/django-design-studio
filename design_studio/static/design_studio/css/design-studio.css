@@ -2698,6 +2698,52 @@ body[data-card-surface="liquid"] .card-header .badge.bg-white.text-white,
     color: #f8fafc !important;
     border-color: color-mix(in srgb, var(--app-primary, #3b82f6) 45%, rgba(255, 255, 255, 0.22)) !important;
 }
+/* Permanentes Kontrast-Sicherheitsnetz für Buttons in .card-header (alle Surfaces, Hell & Dunkel) */
+body[data-card-surface="liquid"] .card-header .btn-outline-light,
+.card-header.bg-white .btn-outline-light,
+.card-header.bg-light .btn-outline-light,
+.card-header.bg-transparent .btn-outline-light,
+.card-header.bg-body-tertiary .btn-outline-light {
+    background-color: var(--ds-filter-pill-bg, color-mix(in srgb, var(--app-primary, #0d6efd) 9%, var(--bs-body-bg, #ffffff))) !important;
+    border-color: var(--ds-filter-pill-border, color-mix(in srgb, var(--app-primary, #0d6efd) 28%, transparent)) !important;
+    color: var(--ds-btn-secondary-text, var(--bs-body-color, #1e293b)) !important;
+}
+body[data-card-surface="liquid"] .card-header .btn-outline-light:hover,
+.card-header.bg-white .btn-outline-light:hover,
+.card-header.bg-light .btn-outline-light:hover,
+.card-header.bg-transparent .btn-outline-light:hover,
+.card-header.bg-body-tertiary .btn-outline-light:hover {
+    background-color: color-mix(in srgb, var(--app-primary, #0d6efd) 16%, var(--bs-body-bg, #ffffff)) !important;
+    border-color: color-mix(in srgb, var(--app-primary, #0d6efd) 45%, transparent) !important;
+    color: var(--ds-btn-secondary-text, var(--bs-body-color, #1e293b)) !important;
+}
+[data-bs-theme="dark"] body[data-card-surface="liquid"] .card-header .btn-outline-light,
+[data-bs-theme="dark"] .card-header.bg-white .btn-outline-light,
+[data-bs-theme="dark"] .card-header.bg-light .btn-outline-light,
+[data-bs-theme="dark"] .card-header.bg-transparent .btn-outline-light,
+[data-bs-theme="dark"] .card-header.bg-body-tertiary .btn-outline-light {
+    background-color: var(--ds-filter-pill-bg, color-mix(in srgb, var(--app-primary, #3b82f6) 18%, var(--bs-body-bg, #0f172a))) !important;
+    border-color: var(--ds-filter-pill-border, rgba(255, 255, 255, 0.28)) !important;
+    color: #f1f5f9 !important;
+}
+body:not([data-card-surface="liquid"]) .card:not(.metric-card) > .card-header:not(.bg-white):not(.bg-light):not(.bg-transparent):not(.bg-body-tertiary) .btn-outline-secondary,
+body:not([data-card-surface="liquid"]) .card:not(.metric-card) > .card-header:not(.bg-white):not(.bg-light):not(.bg-transparent):not(.bg-body-tertiary) .btn-outline-primary,
+body:not([data-card-surface="liquid"]) .card:not(.metric-card) > .card-header:not(.bg-white):not(.bg-light):not(.bg-transparent):not(.bg-body-tertiary) .btn-outline-success,
+body:not([data-card-surface="liquid"]) .card:not(.metric-card) > .card-header:not(.bg-white):not(.bg-light):not(.bg-transparent):not(.bg-body-tertiary) .btn-outline-warning,
+body:not([data-card-surface="liquid"]) .card:not(.metric-card) > .card-header:not(.bg-white):not(.bg-light):not(.bg-transparent):not(.bg-body-tertiary) .btn-outline-danger {
+    background-color: rgba(255, 255, 255, 0.16) !important;
+    border-color: rgba(255, 255, 255, 0.44) !important;
+    color: #ffffff !important;
+}
+body:not([data-card-surface="liquid"]) .card:not(.metric-card) > .card-header:not(.bg-white):not(.bg-light):not(.bg-transparent):not(.bg-body-tertiary) .btn-outline-secondary:hover,
+body:not([data-card-surface="liquid"]) .card:not(.metric-card) > .card-header:not(.bg-white):not(.bg-light):not(.bg-transparent):not(.bg-body-tertiary) .btn-outline-primary:hover,
+body:not([data-card-surface="liquid"]) .card:not(.metric-card) > .card-header:not(.bg-white):not(.bg-light):not(.bg-transparent):not(.bg-body-tertiary) .btn-outline-success:hover,
+body:not([data-card-surface="liquid"]) .card:not(.metric-card) > .card-header:not(.bg-white):not(.bg-light):not(.bg-transparent):not(.bg-body-tertiary) .btn-outline-warning:hover,
+body:not([data-card-surface="liquid"]) .card:not(.metric-card) > .card-header:not(.bg-white):not(.bg-light):not(.bg-transparent):not(.bg-body-tertiary) .btn-outline-danger:hover {
+    background-color: rgba(255, 255, 255, 0.28) !important;
+    border-color: rgba(255, 255, 255, 0.65) !important;
+    color: #ffffff !important;
+}
 .ds-glass-btn {
     position: relative;
     overflow: hidden;
