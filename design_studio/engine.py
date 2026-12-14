@@ -130,6 +130,19 @@ UI_TOKEN_GROUPS = [
             {"key": "table_header_text", "label": _("Tabellenkopf Text"), "type": "color"},
         ],
     },
+    {
+        "key": "filters_menus",
+        "label": _("Filterleisten & Untermenüs"),
+        "icon": "bi-funnel",
+        "tokens": [
+            {"key": "dropdown_bg", "label": _("Untermenü Hintergrund"), "type": "color"},
+            {"key": "dropdown_text", "label": _("Untermenü Text"), "type": "color"},
+            {"key": "dropdown_border", "label": _("Untermenü Rahmen"), "type": "color"},
+            {"key": "dropdown_hover_bg", "label": _("Untermenü Hover / Aktiv"), "type": "color"},
+            {"key": "filter_pill_bg", "label": _("Filter-Pill / Auswahl Hintergrund"), "type": "color"},
+            {"key": "filter_pill_border", "label": _("Filter-Pill / Auswahl Rahmen"), "type": "color"},
+        ],
+    },
 ]
 
 UI_TOKEN_SPECS = {
@@ -877,6 +890,13 @@ def compute_theme_palette(
     resolved_tab_hover_bg = mode_pins.get("tab_hover_bg") or ("#293548" if is_dark else "#DCE6F2")
     resolved_tab_hover_text = mode_pins.get("tab_hover_text") or resolved_link_color
 
+    resolved_dropdown_bg = mode_pins.get("dropdown_bg") or ("#132238" if is_dark else "#F4F8FC")
+    resolved_dropdown_text = mode_pins.get("dropdown_text") or resolved_text_color
+    resolved_dropdown_border = mode_pins.get("dropdown_border") or resolved_card_border
+    resolved_dropdown_hover_bg = mode_pins.get("dropdown_hover_bg") or ("#1F3556" if is_dark else "#DCE8F7")
+    resolved_filter_pill_bg = mode_pins.get("filter_pill_bg") or ("#16263E" if is_dark else "#EEF4FB")
+    resolved_filter_pill_border = mode_pins.get("filter_pill_border") or resolved_card_border
+
     resolved_ui_tokens = {
         "btn_primary_style": resolved_btn_style,
         "btn_primary_bg": resolved_btn_bg,
@@ -912,6 +932,12 @@ def compute_theme_palette(
         "card_border": resolved_card_border,
         "table_header_bg": resolved_th_bg,
         "table_header_text": resolved_th_text,
+        "dropdown_bg": resolved_dropdown_bg,
+        "dropdown_text": resolved_dropdown_text,
+        "dropdown_border": resolved_dropdown_border,
+        "dropdown_hover_bg": resolved_dropdown_hover_bg,
+        "filter_pill_bg": resolved_filter_pill_bg,
+        "filter_pill_border": resolved_filter_pill_border,
     }
     text_color = resolved_text_color
     table_body_text = resolved_text_color

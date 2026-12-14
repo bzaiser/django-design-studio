@@ -1040,28 +1040,117 @@ nav,
     --bs-dropdown-link-active-bg: var(--app-primary, var(--bs-primary));
     --bs-dropdown-link-active-color: var(--ds-primary-contrast, #ffffff);
     z-index: 1055 !important;
-    background-color: var(--app-card-bg, #ffffff) !important;
-    color: var(--app-card-color, #212529) !important;
-    border: 1px solid var(--app-table-border-color, rgba(128, 128, 128, 0.22)) !important;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22) !important;
+    background-color: var(--ds-dropdown-bg, var(--app-card-bg, #ffffff)) !important;
+    color: var(--ds-dropdown-text, var(--app-card-color, #212529)) !important;
+    border: 1px solid var(--ds-dropdown-border, var(--app-table-border-color, rgba(128, 128, 128, 0.22))) !important;
+    border-radius: min(var(--app-card-radius, 14px), 16px) !important;
+    padding: 0.4rem !important;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16) !important;
+}
+body[data-card-surface="glass"] .dropdown-menu,
+body[data-card-surface="liquid"] .dropdown-menu {
+    background: var(--ds-dropdown-bg, color-mix(in srgb, var(--app-primary, #0d6efd) 8%, color-mix(in srgb, var(--app-card-bg, #ffffff) 88%, transparent))) !important;
+    border-color: var(--ds-dropdown-border, color-mix(in srgb, var(--app-primary, #0d6efd) 22%, rgba(255, 255, 255, 0.45))) !important;
+    backdrop-filter: blur(var(--glass-blur, 14px)) saturate(165%) !important;
+    -webkit-backdrop-filter: blur(var(--glass-blur, 14px)) saturate(165%) !important;
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+}
+[data-bs-theme="dark"] body[data-card-surface="glass"] .dropdown-menu,
+[data-bs-theme="dark"] body[data-card-surface="liquid"] .dropdown-menu {
+    background: var(--ds-dropdown-bg, color-mix(in srgb, var(--app-primary, #3b82f6) 16%, color-mix(in srgb, var(--app-card-bg, #0f172a) 90%, #050a14))) !important;
+    border-color: var(--ds-dropdown-border, color-mix(in srgb, var(--app-primary, #3b82f6) 36%, rgba(255, 255, 255, 0.18))) !important;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+body[data-card-surface="flat"] .dropdown-menu {
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+body[data-card-surface="brutal"] .dropdown-menu {
+    border: 2px solid var(--ds-dropdown-border, var(--app-primary, #0d6efd)) !important;
+    border-radius: 10px !important;
+    box-shadow: 3px 3px 0 var(--app-primary, #0d6efd) !important;
 }
 .dropdown-item {
-    color: var(--app-card-color, #212529) !important;
+    color: var(--ds-dropdown-text, var(--app-card-color, #212529)) !important;
+    border-radius: 8px !important;
+    padding: 0.42rem 0.75rem !important;
+    transition: background-color 0.14s ease, color 0.14s ease;
 }
 .dropdown-item:hover,
-.dropdown-item:focus {
-    background-color: color-mix(in srgb, var(--app-primary, #0d6efd) 14%, transparent) !important;
-    color: var(--app-card-color, #212529) !important;
+.dropdown-item:focus,
+.dropdown-item.ds-sim-hover {
+    background-color: var(--ds-dropdown-hover-bg, color-mix(in srgb, var(--app-primary, #0d6efd) 15%, transparent)) !important;
+    color: var(--ds-dropdown-text, var(--app-card-color, #212529)) !important;
 }
 .dropdown-item.active,
 .dropdown-item:active {
-    background-color: var(--app-primary, var(--bs-primary)) !important;
-    color: var(--ds-primary-contrast, #ffffff) !important;
+    background-color: var(--ds-dropdown-hover-bg, color-mix(in srgb, var(--app-primary, #0d6efd) 20%, transparent)) !important;
+    color: var(--ds-dropdown-text, var(--app-card-color, #212529)) !important;
+    font-weight: 600;
 }
 [data-bs-theme="dark"] .dropdown-item:hover,
-[data-bs-theme="dark"] .dropdown-item:focus {
-    background-color: rgba(255, 255, 255, 0.12) !important;
-    color: #ffffff !important;
+[data-bs-theme="dark"] .dropdown-item:focus,
+[data-bs-theme="dark"] .dropdown-item.ds-sim-hover {
+    background-color: var(--ds-dropdown-hover-bg, color-mix(in srgb, var(--app-primary, #3b82f6) 26%, rgba(255, 255, 255, 0.08))) !important;
+    color: var(--ds-dropdown-text, #ffffff) !important;
+}
+[data-bs-theme="dark"] .dropdown-item.active,
+[data-bs-theme="dark"] .dropdown-item:active {
+    background-color: var(--ds-dropdown-hover-bg, color-mix(in srgb, var(--app-primary, #3b82f6) 34%, rgba(255, 255, 255, 0.1))) !important;
+    color: var(--ds-dropdown-text, #ffffff) !important;
+}
+
+/* Filter Bars, Selects & Tag Pills Surface Integration (outside modals) */
+body[data-card-surface="glass"] :not(.modal-content) .form-select,
+body[data-card-surface="liquid"] :not(.modal-content) .form-select,
+body[data-card-surface="glass"] :not(.modal-content) .input-group > .form-control,
+body[data-card-surface="liquid"] :not(.modal-content) .input-group > .form-control {
+    background-color: var(--ds-filter-pill-bg, color-mix(in srgb, var(--app-primary, #0d6efd) 6%, var(--bs-body-bg, #ffffff)));
+    border-color: var(--ds-filter-pill-border, color-mix(in srgb, var(--app-primary, #0d6efd) 22%, transparent));
+    border-radius: 10px;
+}
+[data-bs-theme="dark"] body[data-card-surface="glass"] :not(.modal-content) .form-select,
+[data-bs-theme="dark"] body[data-card-surface="liquid"] :not(.modal-content) .form-select,
+[data-bs-theme="dark"] body[data-card-surface="glass"] :not(.modal-content) .input-group > .form-control,
+[data-bs-theme="dark"] body[data-card-surface="liquid"] :not(.modal-content) .input-group > .form-control {
+    background-color: var(--ds-filter-pill-bg, color-mix(in srgb, var(--app-primary, #3b82f6) 14%, var(--bs-body-bg, #0f172a)));
+    border-color: var(--ds-filter-pill-border, color-mix(in srgb, var(--app-primary, #3b82f6) 34%, rgba(255, 255, 255, 0.16)));
+    color: var(--bs-body-color, #f1f5f9);
+}
+[data-bs-theme="dark"] select.form-select option {
+    background-color: color-mix(in srgb, var(--app-primary, #3b82f6) 14%, #0f172a);
+    color: #f1f5f9;
+}
+body[data-card-surface="glass"] .badge.bg-body-secondary,
+body[data-card-surface="liquid"] .badge.bg-body-secondary,
+body[data-card-surface="glass"] .btn-outline-secondary.rounded-pill,
+body[data-card-surface="liquid"] .btn-outline-secondary.rounded-pill {
+    background-color: var(--ds-filter-pill-bg, color-mix(in srgb, var(--app-primary, #0d6efd) 9%, var(--bs-body-bg, #ffffff))) !important;
+    border-color: var(--ds-filter-pill-border, color-mix(in srgb, var(--app-primary, #0d6efd) 24%, transparent)) !important;
+}
+[data-bs-theme="dark"] body[data-card-surface="glass"] .badge.bg-body-secondary,
+[data-bs-theme="dark"] body[data-card-surface="liquid"] .badge.bg-body-secondary,
+[data-bs-theme="dark"] body[data-card-surface="glass"] .btn-outline-secondary.rounded-pill,
+[data-bs-theme="dark"] body[data-card-surface="liquid"] .btn-outline-secondary.rounded-pill {
+    background-color: var(--ds-filter-pill-bg, color-mix(in srgb, var(--app-primary, #3b82f6) 18%, var(--bs-body-bg, #0f172a))) !important;
+    border-color: var(--ds-filter-pill-border, color-mix(in srgb, var(--app-primary, #3b82f6) 34%, rgba(255, 255, 255, 0.18))) !important;
+    color: #f1f5f9 !important;
+}
+body[data-card-surface="glass"] .btn-outline-secondary.rounded-pill:hover,
+body[data-card-surface="liquid"] .btn-outline-secondary.rounded-pill:hover {
+    background-color: color-mix(in srgb, var(--app-primary, #0d6efd) 16%, var(--bs-body-bg, #ffffff)) !important;
+    border-color: color-mix(in srgb, var(--app-primary, #0d6efd) 42%, transparent) !important;
+}
+[data-bs-theme="dark"] body[data-card-surface="glass"] .btn-outline-secondary.rounded-pill:hover,
+[data-bs-theme="dark"] body[data-card-surface="liquid"] .btn-outline-secondary.rounded-pill:hover {
+    background-color: color-mix(in srgb, var(--app-primary, #3b82f6) 28%, var(--bs-body-bg, #0f172a)) !important;
+    border-color: color-mix(in srgb, var(--app-primary, #3b82f6) 52%, rgba(255, 255, 255, 0.25)) !important;
+}
+body[data-card-surface="brutal"] :not(.modal-content) .form-select,
+body[data-card-surface="brutal"] .btn-outline-secondary.rounded-pill {
+    border-width: 1.5px !important;
+    border-color: var(--ds-filter-pill-border, var(--app-primary, #0d6efd)) !important;
 }
 
 /* Modals */

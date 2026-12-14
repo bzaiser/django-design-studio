@@ -290,6 +290,13 @@
             var resolvedTabHoverBg = modePins.tab_hover_bg || (isDark ? '#293548' : '#DCE6F2');
             var resolvedTabHoverText = modePins.tab_hover_text || resolvedLink;
 
+            var resolvedDropdownBg = modePins.dropdown_bg || (isDark ? '#132238' : '#F4F8FC');
+            var resolvedDropdownText = modePins.dropdown_text || resolvedText;
+            var resolvedDropdownBorder = modePins.dropdown_border || resolvedCardBorder;
+            var resolvedDropdownHoverBg = modePins.dropdown_hover_bg || (isDark ? '#1F3556' : '#DCE8F7');
+            var resolvedFilterPillBg = modePins.filter_pill_bg || (isDark ? '#16263E' : '#EEF4FB');
+            var resolvedFilterPillBorder = modePins.filter_pill_border || resolvedCardBorder;
+
             var resolved = {
                 btn_primary_style: resolvedBtnStyle,
                 btn_primary_bg: resolvedBtnBg,
@@ -324,7 +331,13 @@
                 card_bg: resolvedCardBg,
                 card_border: resolvedCardBorder,
                 table_header_bg: resolvedThBg,
-                table_header_text: resolvedThText
+                table_header_text: resolvedThText,
+                dropdown_bg: resolvedDropdownBg,
+                dropdown_text: resolvedDropdownText,
+                dropdown_border: resolvedDropdownBorder,
+                dropdown_hover_bg: resolvedDropdownHoverBg,
+                filter_pill_bg: resolvedFilterPillBg,
+                filter_pill_border: resolvedFilterPillBorder
             };
 
             var root = document.documentElement;
@@ -425,6 +438,18 @@
             root.style.setProperty('--ds-tab-hover-bg', resolvedTabHoverBg);
             root.style.setProperty('--ds-tab-hover-text', resolvedTabHoverText);
             root.style.setProperty('--ds-tab-seamless-active-bg', modePins.tab_active_bg ? resolvedTabActiveBg : 'transparent');
+            var _optVars = [
+                ['dropdown_bg', '--ds-dropdown-bg', resolvedDropdownBg],
+                ['dropdown_text', '--ds-dropdown-text', resolvedDropdownText],
+                ['dropdown_border', '--ds-dropdown-border', resolvedDropdownBorder],
+                ['dropdown_hover_bg', '--ds-dropdown-hover-bg', resolvedDropdownHoverBg],
+                ['filter_pill_bg', '--ds-filter-pill-bg', resolvedFilterPillBg],
+                ['filter_pill_border', '--ds-filter-pill-border', resolvedFilterPillBorder]
+            ];
+            _optVars.forEach(function (ov) {
+                if (modePins[ov[0]]) { root.style.setProperty(ov[1], ov[2]); }
+                else { root.style.removeProperty(ov[1]); }
+            });
 
             // Genre background guard when page_bg is pinned
             if (modePins.page_bg) {

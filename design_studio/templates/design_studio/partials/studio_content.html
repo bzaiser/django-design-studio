@@ -657,6 +657,40 @@
                                     </div>
                                 </div>
 
+                                {# 5b. Filterleisten & Untermenüs (Pills, Auswahl & Dropdown-Menü) #}
+                                <div class="ds-pickable" data-ds-pick="filters_menus" data-ds-default-token="dropdown_bg">
+                                    <div class="ds-pickable-label">
+                                        <span><i class="bi bi-funnel me-1"></i>{% trans "Filterleisten & Untermenüs" %}</span>
+                                        <span class="ds-pickable-hint"><i class="bi bi-eyedropper me-1"></i>{% trans "Anpassen" %}</span>
+                                    </div>
+                                    <div class="d-flex flex-wrap align-items-center gap-1 mb-2">
+                                        <span class="btn btn-sm btn-primary rounded-pill py-0 px-3" style="pointer-events:none;">{% trans "Alle" %}</span>
+                                        <span class="btn btn-sm btn-outline-secondary rounded-pill py-0 px-3" data-ds-token="filter_pill_bg"><i class="bi bi-images me-1"></i>{% trans "Galerien" %}</span>
+                                        <span class="btn btn-sm btn-outline-secondary rounded-pill py-0 px-3" data-ds-token="filter_pill_border"><i class="bi bi-palette me-1"></i>{% trans "Werke" %}</span>
+                                        <span class="badge bg-body-secondary text-body border rounded-pill" data-ds-token="filter_pill_bg">#Kunst</span>
+                                        <span class="badge bg-body-secondary text-body border rounded-pill" data-ds-token="filter_pill_border">#Programm</span>
+                                    </div>
+                                    <div class="row g-2 align-items-start">
+                                        <div class="col-12 col-sm-6">
+                                            <select class="form-select form-select-sm mb-2" aria-label="Filter-Demo" data-ds-token="filter_pill_bg">
+                                                <option>{% trans "Alle Alben / Bereiche" %}</option>
+                                                <option>{% trans "Atelier-Galerie" %}</option>
+                                            </select>
+                                            <div class="input-group input-group-sm">
+                                                <input type="text" class="form-control" value="" placeholder="{% trans 'Titel, Künstler suchen…' %}" aria-label="Suche-Demo" data-ds-token="filter_pill_bg">
+                                                <span class="btn btn-outline-secondary"><i class="bi bi-search"></i></span>
+                                            </div>
+                                        </div>
+                                        <div class="col-12 col-sm-6">
+                                            <ul class="dropdown-menu show position-static w-100 mb-0" data-ds-token="dropdown_bg" style="min-width: 0;">
+                                                <li><a class="dropdown-item active small" href="#dsPreviewNoop" data-ds-token="dropdown_hover_bg">{% trans "Alle Künstler (Aktiv)" %}</a></li>
+                                                <li><a class="dropdown-item small" href="#dsPreviewNoop" data-ds-token="dropdown_text">{% trans "Untermenü-Eintrag A" %}</a></li>
+                                                <li><a class="dropdown-item ds-sim-hover small" href="#dsPreviewNoop" data-ds-token="dropdown_hover_bg">{% trans "Untermenü-Eintrag Hover" %}</a></li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+
                                 {# 6. Kartenfläche & Tabelle #}
                                 <div class="ds-pickable" data-ds-pick="surfaces" data-ds-default-token="table_header_bg">
                                     <div class="ds-pickable-label">

@@ -37,6 +37,14 @@
         --ds-tab-hover-bg: {% if theme_palette and theme_palette.ui_tokens %}{{ theme_palette.ui_tokens.tab_hover_bg }}{% else %}#dce6f2{% endif %};
         --ds-tab-hover-text: {% if theme_palette and theme_palette.ui_tokens %}{{ theme_palette.ui_tokens.tab_hover_text }}{% else %}{{ theme_palette.accent_fg_color|default:"#0d6efd" }}{% endif %};
         --ds-tab-seamless-active-bg: {% if theme_palette and theme_palette.has_pinned_tab_bg %}{{ theme_palette.ui_tokens.tab_active_bg }}{% else %}transparent{% endif %};
+        {% if theme_palette and theme_palette.pinned_ui_tokens %}
+        {% if 'dropdown_bg' in theme_palette.pinned_ui_tokens %}--ds-dropdown-bg: {{ theme_palette.ui_tokens.dropdown_bg }};{% endif %}
+        {% if 'dropdown_text' in theme_palette.pinned_ui_tokens %}--ds-dropdown-text: {{ theme_palette.ui_tokens.dropdown_text }};{% endif %}
+        {% if 'dropdown_border' in theme_palette.pinned_ui_tokens %}--ds-dropdown-border: {{ theme_palette.ui_tokens.dropdown_border }};{% endif %}
+        {% if 'dropdown_hover_bg' in theme_palette.pinned_ui_tokens %}--ds-dropdown-hover-bg: {{ theme_palette.ui_tokens.dropdown_hover_bg }};{% endif %}
+        {% if 'filter_pill_bg' in theme_palette.pinned_ui_tokens %}--ds-filter-pill-bg: {{ theme_palette.ui_tokens.filter_pill_bg }};{% endif %}
+        {% if 'filter_pill_border' in theme_palette.pinned_ui_tokens %}--ds-filter-pill-border: {{ theme_palette.ui_tokens.filter_pill_border }};{% endif %}
+        {% endif %}
         --bs-link-color: var(--ds-link-color);
         --bs-link-color-rgb: var(--bs-primary-rgb);
         --bs-link-hover-color: var(--ds-link-hover-color);
