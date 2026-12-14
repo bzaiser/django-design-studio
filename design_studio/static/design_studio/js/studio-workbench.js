@@ -88,10 +88,7 @@
 
     function contrastTxt(hex) {
         var hx = cleanHex(hex) || '#0D6EFD';
-        var r = parseInt(hx.slice(1, 3), 16);
-        var g = parseInt(hx.slice(3, 5), 16);
-        var b = parseInt(hx.slice(5, 7), 16);
-        return ((r * 299 + g * 587 + b * 114) / 1000) >= 175 ? '#1E293B' : '#FFFFFF';
+        return contrastRatio('#FFFFFF', hx) >= contrastRatio('#1E293B', hx) ? '#FFFFFF' : '#1E293B';
     }
 
     function relativeLuminance(hex) {

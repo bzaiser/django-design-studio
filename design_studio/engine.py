@@ -472,13 +472,20 @@ def get_contrast_text(hex_str):
     if len(clean) != 6:
         return "#ffffff"
     try:
-        r = int(clean[0:2], 16)
-        g = int(clean[2:4], 16)
-        b = int(clean[4:6], 16)
+        r = int(clean[0:2], 16) / 255.0
+        g = int(clean[2:4], 16) / 255.0
+        b = int(clean[4:6], 16) / 255.0
     except ValueError:
         return "#ffffff"
-    yiq = (r * 299 + g * 587 + b * 114) / 1000.0
-    return "#1e293b" if yiq >= 175 else "#ffffff"
+
+    def _lin(c):
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+
+    l_bg = 0.2126 * _lin(r) + 0.7152 * _lin(g) + 0.0722 * _lin(b)
+    l_dark = 0.0221738  # relative luminance of #1e293b
+    c_white = (1.0 + 0.05) / (l_bg + 0.05)
+    c_dark = (max(l_bg, l_dark) + 0.05) / (min(l_bg, l_dark) + 0.05)
+    return "#ffffff" if c_white >= c_dark else "#1e293b"
 
 
 VALID_GRADIENT_TYPES = ("linear", "radial", "conic")
