@@ -1173,7 +1173,7 @@
             <div class="card-header border-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <div class="d-flex flex-wrap align-items-center gap-2">
                     <span class="fw-bold"><i class="bi bi-layout-sidebar-inset me-2 opacity-75"></i>{% trans "Menü-Studio (Navigation, Seitenpanel & Icons)" %}</span>
-                    <span class="badge bg-white bg-opacity-25 text-white">{% if theme_studio.menu_layout == 'sidebar' %}{% trans "Seitenpanel" %}{% else %}{% trans "Top-Leiste" %}{% endif %}</span>
+                    <span class="badge ds-header-badge">{% if theme_studio.menu_layout == 'sidebar' %}{% trans "Seitenpanel" %}{% else %}{% trans "Top-Leiste" %}{% endif %}</span>
                 </div>
                 <button type="button" class="btn btn-sm ds-glass-btn rounded-pill px-3 fw-semibold" data-bs-toggle="collapse" data-bs-target="#dsCollapseMenu" aria-expanded="false" aria-controls="dsCollapseMenu">
                     <i class="bi bi-chevron-down ds-collapse-chevron"></i>
@@ -1343,7 +1343,7 @@
                                     {% if ds_website_theme.locked %}
                                     <span class="badge text-bg-success"><i class="bi bi-lock-fill me-1"></i>Festgeschrieben</span>
                                     {% else %}
-                                    <span class="badge bg-white bg-opacity-25 text-white">Folgt App-Design</span>
+                                    <span class="badge ds-header-badge">Folgt App-Design</span>
                                     {% endif %}
                                 </div>
                                 <button type="button" class="btn btn-sm ds-glass-btn rounded-pill px-3 fw-semibold" data-bs-toggle="collapse" data-bs-target="#dsCollapseWebMenu" aria-expanded="false" aria-controls="dsCollapseWebMenu">
