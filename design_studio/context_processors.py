@@ -154,6 +154,7 @@ def theme_context(request):
         state_overrides=ts.get("state_overrides"),
         table_header_color=ts.get("table_header_color", ""),
         ui_tokens=ts.get("ui_tokens"),
+        contrast_mode=ts.get("contrast_mode", "balanced"),
     )
     user_menu = resolve_user_menu(user, saved_menu_config=ts.get("menu_config"))
     system_items, system_active, system_entry_url = compute_system_hub_state(request, user_menu["system_items"])

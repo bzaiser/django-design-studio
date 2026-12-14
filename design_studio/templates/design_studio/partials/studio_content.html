@@ -964,6 +964,14 @@
                                         <option value="comfortable" {% if theme_studio.font_scale == 'comfortable' %}selected{% endif %}>Großzügig (luftiger &amp; größer)</option>
                                     </select>
                                 </div>
+                                <div class="col-12 col-sm-6">
+                                    <label class="form-label small fw-bold mb-1" for="dsContrastMode">{% trans "Schrift auf Buttons &amp; Badges" %}</label>
+                                    <select id="dsContrastMode" name="theme_contrast_mode" class="form-select form-select-sm">
+                                        <option value="balanced" {% if theme_studio.contrast_mode == 'balanced' or not theme_studio.contrast_mode %}selected{% endif %}>Ausgewogen (Weiß bevorzugt)</option>
+                                        <option value="prefer_white" {% if theme_studio.contrast_mode == 'prefer_white' %}selected{% endif %}>Maximal Weiß (nur Gelb/Pastell dunkel)</option>
+                                        <option value="strict" {% if theme_studio.contrast_mode == 'strict' %}selected{% endif %}>Streng (WCAG AA 4,5:1)</option>
+                                    </select>
+                                </div>
                                 {# Glass sliders — Progressive Disclosure (only shown for glass/tinted/liquid) #}
                                 <div id="dsGlassSlidersBox" class="col-12">
                                     <div class="row g-2 p-2 rounded-3 border bg-body-tertiary bg-opacity-50">

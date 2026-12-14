@@ -63,6 +63,7 @@ def studio_view(request):
         state_overrides=ts.get("state_overrides"),
         table_header_color=ts.get("table_header_color", ""),
         ui_tokens=ts.get("ui_tokens"),
+        contrast_mode=ts.get("contrast_mode", "balanced"),
     )
     from django.utils.http import url_has_allowed_host_and_scheme
 
@@ -192,6 +193,7 @@ def save_studio_view(request):
             "media_webp_quality": request.POST.get("media_webp_quality", prev.get("media_webp_quality", 82)),
             "media_keep_aspect": (request.POST.get("media_keep_aspect") == "on") if "media_settings_present" in request.POST else prev.get("media_keep_aspect", False),
             "card_surface": request.POST.get("theme_card_surface", prev.get("card_surface", "auto")),
+            "contrast_mode": request.POST.get("theme_contrast_mode", prev.get("contrast_mode", "balanced")),
             "bg_svg_mode": request.POST.get("theme_bg_svg_mode", prev.get("bg_svg_mode", "auto")),
             "kpi_sparklines": (request.POST.get("kpi_sparklines") == "on") if has_kpi else prev.get("kpi_sparklines", True),
             "kpi_progress_bars": (request.POST.get("kpi_progress_bars") == "on") if has_kpi else prev.get("kpi_progress_bars", True),
@@ -283,6 +285,7 @@ def save_studio_view(request):
         state_overrides=norm.get("state_overrides"),
         table_header_color=norm.get("table_header_color", ""),
         ui_tokens=norm.get("ui_tokens"),
+        contrast_mode=norm.get("contrast_mode", "balanced"),
     )
     manual_precision = request.POST.get("theme_manual_precision") == "1"
     adapter.save_settings(request.user, norm, palette=palette, manual_precision=manual_precision)
@@ -330,6 +333,7 @@ def save_custom_preset_view(request):
                     "theme_bg_mode": "bg_mode",
                     "theme_bg_custom": "bg_custom",
                     "theme_card_surface": "card_surface",
+                    "theme_contrast_mode": "contrast_mode",
                     "theme_bg_svg_mode": "bg_svg_mode",
                     "theme_menu_layout": "menu_layout",
                     "theme_menu_style": "menu_style",
@@ -615,6 +619,7 @@ def save_dashboard_layout_view(request):
         state_overrides=norm.get("state_overrides"),
         table_header_color=norm.get("table_header_color", ""),
         ui_tokens=norm.get("ui_tokens"),
+        contrast_mode=norm.get("contrast_mode", "balanced"),
     )
     adapter.save_settings(target_user, norm, palette=palette)
     resp_payload = {"ok": True, "page_key": page_key, "scope": scope, "layout": clean_layout}
@@ -693,6 +698,7 @@ def toggle_night_mode_view(request):
         state_overrides=ts.get("state_overrides"),
         table_header_color=ts.get("table_header_color", ""),
         ui_tokens=ts.get("ui_tokens"),
+        contrast_mode=ts.get("contrast_mode", "balanced"),
     )
     mood_key = ts.get("mood", "modern")
     if mood_key not in MOODS:
@@ -722,6 +728,7 @@ def toggle_night_mode_view(request):
         state_overrides=ts.get("state_overrides"),
         table_header_color=ts.get("table_header_color", ""),
         ui_tokens=ts.get("ui_tokens"),
+        contrast_mode=ts.get("contrast_mode", "balanced"),
     )
     adapter.save_settings(request.user, ts, palette=new_palette, manual_precision=False)
     next_url = (request.GET.get("next") or request.POST.get("next") or "").strip()
@@ -753,6 +760,7 @@ def toggle_menu_layout_view(request):
         state_overrides=ts.get("state_overrides"),
         table_header_color=ts.get("table_header_color", ""),
         ui_tokens=ts.get("ui_tokens"),
+        contrast_mode=ts.get("contrast_mode", "balanced"),
     )
     adapter.save_settings(request.user, ts, palette=palette, manual_precision=False)
     next_url = (request.GET.get("next") or request.POST.get("next") or "").strip()
@@ -812,6 +820,7 @@ def import_theme_json_view(request):
         state_overrides=imported.get("state_overrides"),
         table_header_color=imported.get("table_header_color", ""),
         ui_tokens=imported.get("ui_tokens"),
+        contrast_mode=imported.get("contrast_mode", "balanced"),
     )
     adapter.save_settings(request.user, imported, palette=palette, manual_precision=False)
 
@@ -836,6 +845,7 @@ def _pwa_theme_context(request):
         state_overrides=ts.get("state_overrides"),
         table_header_color=ts.get("table_header_color", ""),
         ui_tokens=ts.get("ui_tokens"),
+        contrast_mode=ts.get("contrast_mode", "balanced"),
     )
     app_name = ts.get("brand_title") or getattr(django_settings, "DESIGN_STUDIO_APP_NAME", "App")
     return ts, palette, str(app_name)

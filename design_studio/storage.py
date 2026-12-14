@@ -29,6 +29,7 @@ class DefaultThemeStorageAdapter:
                 state_overrides=norm.get("state_overrides"),
                 table_header_color=norm.get("table_header_color", ""),
                 ui_tokens=norm.get("ui_tokens"),
+                contrast_mode=norm.get("contrast_mode", "balanced"),
             )
         pref, _ = UserThemePreference.objects.get_or_create(user=user)
         pref.config = {

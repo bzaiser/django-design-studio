@@ -86,9 +86,13 @@
         return ('#' + f(0) + f(8) + f(4)).toUpperCase();
     }
 
-    function contrastTxt(hex) {
+    function contrastTxt(hex, mode) {
         var hx = cleanHex(hex) || '#0D6EFD';
-        return contrastRatio('#FFFFFF', hx) >= contrastRatio('#1E293B', hx) ? '#FFFFFF' : '#1E293B';
+        var cW = contrastRatio('#FFFFFF', hx);
+        var cD = contrastRatio('#1E293B', hx);
+        if (mode === 'strict') return cW >= cD ? '#FFFFFF' : '#1E293B';
+        if (mode === 'prefer_white') return cW >= 1.9 ? '#FFFFFF' : '#1E293B';
+        return cW >= 2.4 ? '#FFFFFF' : '#1E293B';
     }
 
     function relativeLuminance(hex) {
@@ -154,15 +158,16 @@
             uiTokensInput.value = JSON.stringify(uiTokens);
         }
 
-        function setContrastBadge(elId, fgHex, bgHex, labelPrefix) {
+        function setContrastBadge(elId, fgHex, bgHex, labelPrefix, minRatio) {
             var el = document.getElementById(elId);
             if (!el) return;
+            var thresh = minRatio || 4.5;
             var ratio = contrastRatio(fgHex, bgHex);
-            var ok = ratio >= 4.5;
+            var ok = ratio >= thresh;
             el.className = 'ds-contrast-badge ' + (ok ? 'pass' : 'warn');
-            el.textContent = (labelPrefix ? labelPrefix + ' ' : '') + ratio.toFixed(1) + ':1 ' + (ok ? 'AA ✓' : '⚠');
+            el.textContent = (labelPrefix ? labelPrefix + ' ' : '') + ratio.toFixed(1) + ':1 ' + (ok ? (thresh < 4.5 ? 'OK ✓' : 'AA ✓') : '⚠');
             el.title = ok
-                ? 'Guter Kontrast (WCAG AA erfüllt: ' + ratio.toFixed(2) + ':1)'
+                ? 'Guter Kontrast (' + ratio.toFixed(2) + ':1)'
                 : 'Niedriger Kontrast (' + ratio.toFixed(2) + ':1 — empfohlen ≥ 4.5:1)';
         }
 
@@ -230,8 +235,9 @@
             var legacyTh = thInput ? cleanHex(thInput.value || '') : '';
             var autoThBg = legacyTh || gStart;
 
-            var autoBtnBg = ensureMinContrast(primary, '#FFFFFF', false, 4.5);
-            var resolvedBtnBg = modePins.btn_primary_bg || autoBtnBg;
+            var contrastModeEl = document.getElementById('dsContrastMode');
+            var contrastMode = (contrastModeEl && contrastModeEl.value) ? contrastModeEl.value : 'balanced';
+            var resolvedBtnBg = modePins.btn_primary_bg || primary;
             var resolvedBtnStyle = modePins.btn_primary_style
                 ? modePins.btn_primary_style
                 : (modePins.btn_primary_bg ? 'solid' : 'gradient');
@@ -241,7 +247,7 @@
                 btnBgHsl.s,
                 isDark ? Math.min(82, btnBgHsl.l + 8) : Math.max(18, btnBgHsl.l - 8)
             );
-            var resolvedBtnText = modePins.btn_primary_text || (!modePins.btn_primary_bg ? '#FFFFFF' : contrastTxt(resolvedBtnBg));
+            var resolvedBtnText = modePins.btn_primary_text || contrastTxt(resolvedBtnBg, contrastMode);
             var resolvedBtnHover = modePins.btn_primary_hover_bg || autoBtnHover;
 
             var resolvedText = modePins.text_color || autoText;
@@ -409,6 +415,7 @@
             root.style.setProperty('--ds-btn-primary-bg', resolvedBtnBg);
             root.style.setProperty('--ds-btn-primary-fill', resolvedBtnStyle === 'solid' ? resolvedBtnBg : gradCss);
             root.style.setProperty('--ds-btn-primary-text', resolvedBtnText);
+            root.style.setProperty('--ds-primary-contrast', contrastTxt(primary, contrastMode));
             root.style.setProperty('--ds-btn-primary-hover-bg', resolvedBtnHover);
             root.style.setProperty('--ds-btn-secondary-text', resolvedBtnSecText);
             root.style.setProperty('--ds-btn-secondary-border', resolvedBtnSecBorder);
@@ -671,16 +678,17 @@
             if (resetAllBtn) resetAllBtn.classList.toggle('d-none', pinnedCount === 0);
 
             // Live Contrast Checks
+            var btnThresh = contrastMode === 'strict' ? 4.5 : (contrastMode === 'prefer_white' ? 1.9 : 2.4);
             setContrastBadge('dsContrastLink', resolvedLink, pageBg, 'Link');
             setContrastBadge('dsContrastText', resolvedText, resolvedCardBg, 'Text');
-            setContrastBadge('dsContrastBtn', resolvedBtnText, resolvedBtnBg, 'Button');
+            setContrastBadge('dsContrastBtn', resolvedBtnText, resolvedBtnBg, 'Button', btnThresh);
             setContrastBadge('dsContrastTab', resolvedTabActiveText, resolvedTabActiveBg, 'Tab');
 
             persistUiTokens();
         }
 
         // Bind Basis & Erweitert controls
-        ['dsC1', 'dsC2', 'dsC3', 'dsGradType', 'dsGradSpace', 'dsGradHueMode', 'dsGradAngle', 'dsGradRadialShape', 'dsGradUseC3', 'dsGradMidPos', 'dsMood', 'dsBgMode', 'dsBgCustom', 'dsCardSurface', 'dsBgSvg', 'dsFontFamily', 'dsFontScale', 'dsUiZoom', 'dsGlassAlpha', 'dsGlassBlur', 'dsBgStrength', 'dsKpiSize', 'dsKpiCols', 'dsKpiStyle', 'dsSpark', 'dsProg', 'dsWater', 'dsSpot', 'dsClick', 'dsMenuLayout', 'dsMenuStyle'].forEach(function (id) {
+        ['dsC1', 'dsC2', 'dsC3', 'dsGradType', 'dsGradSpace', 'dsGradHueMode', 'dsGradAngle', 'dsGradRadialShape', 'dsGradUseC3', 'dsGradMidPos', 'dsMood', 'dsBgMode', 'dsBgCustom', 'dsCardSurface', 'dsContrastMode', 'dsBgSvg', 'dsFontFamily', 'dsFontScale', 'dsUiZoom', 'dsGlassAlpha', 'dsGlassBlur', 'dsBgStrength', 'dsKpiSize', 'dsKpiCols', 'dsKpiStyle', 'dsSpark', 'dsProg', 'dsWater', 'dsSpot', 'dsClick', 'dsMenuLayout', 'dsMenuStyle'].forEach(function (id) {
             var el = document.getElementById(id);
             if (el) {
                 el.addEventListener('input', applyDsLivePreview);

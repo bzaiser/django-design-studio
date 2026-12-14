@@ -298,6 +298,7 @@ DEFAULT_SETTINGS = {
     "sync_cards_and_charts": True,
     "state_overrides": {},
     "card_surface": "auto",
+    "contrast_mode": "balanced",
     "bg_svg_mode": "auto",
     "kpi_sparklines": True,
     "kpi_progress_bars": True,
@@ -463,7 +464,10 @@ def hsl_to_hex(h, s, l):
     return f"#{f(0)}{f(8)}{f(4)}".upper()
 
 
-def get_contrast_text(hex_str):
+CONTRAST_MODES = ("balanced", "strict", "prefer_white")
+
+
+def get_contrast_text(hex_str, mode="balanced"):
     if not hex_str or not isinstance(hex_str, str):
         return "#ffffff"
     clean = hex_str.strip().lstrip("#")
@@ -485,7 +489,11 @@ def get_contrast_text(hex_str):
     l_dark = 0.0221738  # relative luminance of #1e293b
     c_white = (1.0 + 0.05) / (l_bg + 0.05)
     c_dark = (max(l_bg, l_dark) + 0.05) / (min(l_bg, l_dark) + 0.05)
-    return "#ffffff" if c_white >= c_dark else "#1e293b"
+    if mode == "strict":
+        return "#ffffff" if c_white >= c_dark else "#1e293b"
+    if mode == "prefer_white":
+        return "#ffffff" if c_white >= 1.9 else "#1e293b"
+    return "#ffffff" if c_white >= 2.4 else "#1e293b"
 
 
 VALID_GRADIENT_TYPES = ("linear", "radial", "conic")
@@ -560,6 +568,8 @@ def normalize_settings(raw):
         data["day_bg_mode"] = "light"
     if data["card_surface"] not in CARD_SURFACES:
         data["card_surface"] = "auto"
+    if data.get("contrast_mode") not in CONTRAST_MODES:
+        data["contrast_mode"] = "balanced"
     if data["bg_svg_mode"] not in BG_SVG_MODES:
         data["bg_svg_mode"] = "auto"
     if data["menu_layout"] not in MENU_LAYOUTS:
@@ -671,7 +681,7 @@ def normalize_settings(raw):
     return data
 
 
-def _compute_single_state(st_h, st_side, idx, base1, base2, mood_key, m, is_dark):
+def _compute_single_state(st_h, st_side, idx, base1, base2, mood_key, m, is_dark, contrast_mode="balanced"):
     hue = base1["h"] if st_h is None else round(st_h + (base1["h"] - st_h) * m["shift"])
     s = (0 if m["s"] == 0 else 12) if st_h is None else m["s"]
     l = m["l"]
@@ -709,7 +719,7 @@ def _compute_single_state(st_h, st_side, idx, base1, base2, mood_key, m, is_dark
     alpha = 0.24 if is_dark else 0.15
     bg = f"hsla({hue % 360}, {s}%, {l}%, {alpha})"
     txt = hsl_to_hex(hue, s, min(86, l + 24)) if is_dark else hsl_to_hex(hue, s, max(22, l - 26))
-    card_text = get_contrast_text(hex_val)
+    card_text = get_contrast_text(hex_val, mode=contrast_mode)
     return {
         "hue": hue % 360,
         "s": s,
@@ -742,7 +752,10 @@ def compute_theme_palette(
     state_overrides=None,
     table_header_color="",
     ui_tokens=None,
+    contrast_mode="balanced",
 ):
+    if contrast_mode not in CONTRAST_MODES:
+        contrast_mode = "balanced"
     if mood_key not in MOODS:
         mood_key = "modern"
     m = MOODS[mood_key]
@@ -792,10 +805,10 @@ def compute_theme_palette(
                 "hex": clean_ov,
                 "bg": f"hsla({ov_hsl['h']}, {ov_hsl['s']}%, {ov_hsl['l']}%, {alpha})",
                 "txt": hsl_to_hex(ov_hsl["h"], ov_hsl["s"], min(86, ov_hsl["l"] + 24)) if is_dark else hsl_to_hex(ov_hsl["h"], ov_hsl["s"], max(22, ov_hsl["l"] - 26)),
-                "card_text": get_contrast_text(clean_ov),
+                "card_text": get_contrast_text(clean_ov, mode=contrast_mode),
             }
         else:
-            res = _compute_single_state(st["h"], st["side"], idx, base1, base2, mood_key, m, is_dark)
+            res = _compute_single_state(st["h"], st["side"], idx, base1, base2, mood_key, m, is_dark, contrast_mode=contrast_mode)
 
         if isinstance(ov_txt, str) and ov_txt.strip().startswith("#") and len(ov_txt.strip()) in (4, 7):
             res["card_text"] = ov_txt.strip().upper()
@@ -826,7 +839,7 @@ def compute_theme_palette(
             min(44, primary_hsl["l"]),
         )
     accent_fg_hex = ensure_min_contrast(raw_accent_fg, page_bg, is_dark=is_dark, min_ratio=4.5)
-    btn_primary_text = get_contrast_text(primary_hex)
+    btn_primary_text = get_contrast_text(primary_hex, mode=contrast_mode)
 
     text_color = "#f8fafc" if is_dark else "#1e293b"
     sidebar_bg = hsl_to_hex(base1["h"], min(25, m["s"]), 12 if is_dark else 96)
@@ -835,14 +848,13 @@ def compute_theme_palette(
         table_header_bg = clean_th.upper()
     else:
         table_header_bg = grad_start
-    table_header_text = get_contrast_text(table_header_bg)
+    table_header_text = get_contrast_text(table_header_bg, mode=contrast_mode)
     table_body_bg = hsl_to_hex(base1["h"], min(18, m["s"]), 11 if is_dark else 99) if bg_mode != "custom" else page_bg
     table_body_text = text_color
     table_border = "#334155" if is_dark else "#dee2e6"
 
     # Resolve Layer 2 (pinned ui_tokens) over Layer 1 (auto defaults)
-    auto_btn_bg = ensure_min_contrast(primary_hex, "#FFFFFF", is_dark=False, min_ratio=4.5)
-    resolved_btn_bg = mode_pins.get("btn_primary_bg") or auto_btn_bg
+    resolved_btn_bg = mode_pins.get("btn_primary_bg") or primary_hex
     auto_btn_hover_hsl = hex_to_hsl(resolved_btn_bg)
     auto_btn_hover_bg = hsl_to_hex(
         auto_btn_hover_hsl["h"],
@@ -855,9 +867,7 @@ def compute_theme_palette(
         resolved_btn_style = "solid"
     else:
         resolved_btn_style = "gradient"
-    resolved_btn_text = mode_pins.get("btn_primary_text") or (
-        "#ffffff" if "btn_primary_bg" not in mode_pins else get_contrast_text(resolved_btn_bg)
-    )
+    resolved_btn_text = mode_pins.get("btn_primary_text") or get_contrast_text(resolved_btn_bg, mode=contrast_mode)
     resolved_btn_hover_bg = mode_pins.get("btn_primary_hover_bg") or auto_btn_hover_bg
     resolved_text_color = mode_pins.get("text_color") or text_color
     resolved_heading_color = mode_pins.get("heading_color") or resolved_text_color
@@ -874,7 +884,7 @@ def compute_theme_palette(
     resolved_card_bg = mode_pins.get("card_bg") or page_bg
     resolved_card_border = mode_pins.get("card_border") or table_border
     resolved_th_bg = mode_pins.get("table_header_bg") or table_header_bg
-    resolved_th_text = mode_pins.get("table_header_text") or get_contrast_text(resolved_th_bg)
+    resolved_th_text = mode_pins.get("table_header_text") or get_contrast_text(resolved_th_bg, mode=contrast_mode)
     resolved_input_bg = mode_pins.get("input_bg") or table_body_bg
     resolved_input_border = mode_pins.get("input_border") or resolved_card_border
     resolved_input_focus = mode_pins.get("input_focus_color") or primary_hex
@@ -957,7 +967,7 @@ def compute_theme_palette(
     btn_primary_text = resolved_btn_text
 
     bootstrap_roles = [
-        ("primary", primary_hex, get_contrast_text(primary_hex)),
+        ("primary", primary_hex, get_contrast_text(primary_hex, mode=contrast_mode)),
         ("secondary", states_by_index[7]["hex"], states_by_index[7]["card_text"]),
         ("success", states_by_index[1]["hex"], states_by_index[1]["card_text"]),
         ("info", states_by_index[2]["hex"], states_by_index[2]["card_text"]),
@@ -1023,6 +1033,7 @@ def serialize_export_payload(settings_dict):
         "ui_tokens": norm["ui_tokens"],
         "table_header_color": norm["table_header_color"],
         "card_surface": norm["card_surface"],
+        "contrast_mode": norm["contrast_mode"],
         "bg_svg_mode": norm["bg_svg_mode"],
         "kpi_sparklines": norm["kpi_sparklines"],
         "kpi_progress_bars": norm["kpi_progress_bars"],
