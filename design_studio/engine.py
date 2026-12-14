@@ -841,20 +841,23 @@ def compute_theme_palette(
     table_border = "#334155" if is_dark else "#dee2e6"
 
     # Resolve Layer 2 (pinned ui_tokens) over Layer 1 (auto defaults)
-    auto_btn_hover_hsl = hex_to_hsl(mode_pins.get("btn_primary_bg") or primary_hex)
+    auto_btn_bg = ensure_min_contrast(primary_hex, "#FFFFFF", is_dark=False, min_ratio=4.5)
+    resolved_btn_bg = mode_pins.get("btn_primary_bg") or auto_btn_bg
+    auto_btn_hover_hsl = hex_to_hsl(resolved_btn_bg)
     auto_btn_hover_bg = hsl_to_hex(
         auto_btn_hover_hsl["h"],
         auto_btn_hover_hsl["s"],
         min(82, auto_btn_hover_hsl["l"] + 8) if is_dark else max(18, auto_btn_hover_hsl["l"] - 8),
     )
-    resolved_btn_bg = mode_pins.get("btn_primary_bg") or primary_hex
     if "btn_primary_style" in mode_pins:
         resolved_btn_style = mode_pins["btn_primary_style"]
     elif "btn_primary_bg" in mode_pins:
         resolved_btn_style = "solid"
     else:
         resolved_btn_style = "gradient"
-    resolved_btn_text = mode_pins.get("btn_primary_text") or get_contrast_text(resolved_btn_bg)
+    resolved_btn_text = mode_pins.get("btn_primary_text") or (
+        "#ffffff" if "btn_primary_bg" not in mode_pins else get_contrast_text(resolved_btn_bg)
+    )
     resolved_btn_hover_bg = mode_pins.get("btn_primary_hover_bg") or auto_btn_hover_bg
     resolved_text_color = mode_pins.get("text_color") or text_color
     resolved_heading_color = mode_pins.get("heading_color") or resolved_text_color

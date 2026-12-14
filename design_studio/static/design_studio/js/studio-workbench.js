@@ -230,7 +230,8 @@
             var legacyTh = thInput ? cleanHex(thInput.value || '') : '';
             var autoThBg = legacyTh || gStart;
 
-            var resolvedBtnBg = modePins.btn_primary_bg || primary;
+            var autoBtnBg = ensureMinContrast(primary, '#FFFFFF', false, 4.5);
+            var resolvedBtnBg = modePins.btn_primary_bg || autoBtnBg;
             var resolvedBtnStyle = modePins.btn_primary_style
                 ? modePins.btn_primary_style
                 : (modePins.btn_primary_bg ? 'solid' : 'gradient');
@@ -240,7 +241,7 @@
                 btnBgHsl.s,
                 isDark ? Math.min(82, btnBgHsl.l + 8) : Math.max(18, btnBgHsl.l - 8)
             );
-            var resolvedBtnText = modePins.btn_primary_text || contrastTxt(resolvedBtnBg);
+            var resolvedBtnText = modePins.btn_primary_text || (!modePins.btn_primary_bg ? '#FFFFFF' : contrastTxt(resolvedBtnBg));
             var resolvedBtnHover = modePins.btn_primary_hover_bg || autoBtnHover;
 
             var resolvedText = modePins.text_color || autoText;
