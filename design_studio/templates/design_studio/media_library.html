@@ -145,27 +145,28 @@
 </div>
 
 <div class="modal fade" id="dsLibUploadModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <form id="dsLibUploadForm" class="modal-content" data-upload-url="{% url 'design_studio:media_api_upload' %}">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <form id="dsLibUploadForm" class="modal-content" data-upload-url="{% url 'design_studio:media_api_upload' %}" data-preview-url="{% url 'design_studio:media_api_preview' %}" novalidate>
             {% csrf_token %}
             <div class="modal-header py-2">
-                <h6 class="modal-title fw-bold"><i class="bi bi-cloud-arrow-up text-primary me-1"></i>{% trans "Bilder hochladen (Auto-WebP & Zuschnitt)" %}</h6>
+                <h6 class="modal-title fw-bold"><i class="bi bi-cloud-arrow-up text-primary me-1"></i>{% trans "Bilder hochladen (Vorschau, Auswahl & Auto-WebP)" %}</h6>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body d-flex flex-column gap-3">
                 <div class="row g-2">
-                    <div class="col-6">
-                        <label class="form-label small fw-semibold mb-1">{% trans "Kategorie" %}</label>
-                        <select name="category" id="dsLibCat" class="form-select form-select-sm">
+                    <div class="col-12 col-md-6">
+                        <label class="form-label small fw-semibold mb-1">{% trans "Kategorie / Format" %} <span class="text-danger">*</span></label>
+                        <select name="category" id="dsLibCat" class="form-select form-select-sm" required>
+                            <option value="" disabled {% if not active_category %}selected{% endif %}>— {% trans "Bitte Kategorie / Format wählen" %} —</option>
                             {% for ck, cl in category_choices %}
                             <option value="{{ ck }}" {% if active_category == ck %}selected{% endif %}>{{ cl }}</option>
                             {% endfor %}
                         </select>
                     </div>
-                    <div class="col-6">
+                    <div class="col-12 col-md-6">
                         <label class="form-label small fw-semibold mb-1">{% trans "Ausrichtung" %}</label>
                         <select name="orientation" id="dsLibOri" class="form-select form-select-sm">
-                            <option value="auto">{% trans "Automatisch erkennen" %}</option>
+                            <option value="auto" selected>{% trans "Automatisch erkennen (empfohlen)" %}</option>
                             {% for ok, ol in orientation_choices %}
                             <option value="{{ ok }}" {% if active_orientation == ok %}selected{% endif %}>{{ ol }}</option>
                             {% endfor %}
@@ -175,12 +176,25 @@
                 <div id="dsLibDropzone" class="border border-2 border-dashed rounded-3 p-4 text-center bg-body-tertiary" style="cursor: pointer;">
                     <i class="bi bi-cloud-upload fs-2 text-primary d-block mb-1"></i>
                     <div class="small fw-semibold">{% trans "Ein oder mehrere Bilder hierher ziehen oder klicken" %}</div>
-                    <div class="text-muted" style="font-size: 0.75rem;">JPG, PNG, WebP, HEIC/HEIF/HIF (iPhone HDR), AVIF, GIF, BMP, TIFF, SVG (max. 20 MB)</div>
-                    <input type="file" name="file" id="dsLibFile" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,image/avif,image/bmp,image/tiff,image/svg+xml,.jpg,.jpeg,.mpo,.png,.webp,.gif,.heic,.heif,.hif,.avif,.bmp,.tif,.tiff,.svg" class="d-none" required>
-                    <div id="dsLibFileName" class="small text-primary fw-semibold mt-2 d-none"></div>
+                    <div class="text-muted" style="font-size: 0.75rem;">JPG, MPO, PNG, WebP, HEIC/HEIF/HIF (iPhone HDR), AVIF, GIF, BMP, TIFF, SVG (max. 20 MB je Bild)</div>
+                    <div class="text-muted mt-1" style="font-size: 0.72rem;">{% trans "Ausgewählte Bilder erscheinen zuerst in der Vorschau — du kannst einzelne Bilder vor dem Speichern abwählen." %}</div>
+                    <input type="file" id="dsLibFile" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,image/avif,image/bmp,image/tiff,image/svg+xml,.jpg,.jpeg,.mpo,.png,.webp,.gif,.heic,.heif,.hif,.avif,.bmp,.tif,.tiff,.svg" class="d-none">
                 </div>
-                <input type="hidden" name="crop_box" id="dsLibCropBox">
-                <div id="dsLibCropHost" class="d-none"></div>
+
+                <div id="dsLibPreviewSection" class="d-none">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <div class="small fw-semibold">
+                            {% trans "Vorschau:" %} <span id="dsLibSelectedCount" class="text-primary">0</span> {% trans "von" %} <span id="dsLibTotalCount">0</span> {% trans "markiert" %}
+                        </div>
+                        <div class="d-flex flex-wrap gap-1">
+                            <button type="button" id="dsLibSelectAll" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-0 small">{% trans "Alle markieren" %}</button>
+                            <button type="button" id="dsLibSelectNone" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-0 small">{% trans "Keine" %}</button>
+                            <button type="button" id="dsLibClearQueue" class="btn btn-xs btn-outline-danger rounded-pill px-2 py-0 small">{% trans "Auswahl leeren" %}</button>
+                        </div>
+                    </div>
+                    <div id="dsLibPreviewGrid" class="row g-2"></div>
+                </div>
+
                 <input type="hidden" name="keep_aspect_present" value="1">
                 <div class="form-check form-switch mb-0">
                     <input class="form-check-input" type="checkbox" name="keep_aspect" value="1" id="dsLibKeepAspect" {% if theme_studio.media_keep_aspect %}checked{% endif %}>
@@ -188,18 +202,32 @@
                 </div>
                 <div class="row g-2">
                     <div class="col-6">
-                        <input type="text" name="alt_text" class="form-control form-control-sm" placeholder="{% trans 'Alt-Text / Beschreibung' %}">
+                        <input type="text" name="alt_text" class="form-control form-control-sm" placeholder="{% trans 'Alt-Text / Beschreibung (für alle, optional)' %}">
                     </div>
                     <div class="col-6">
                         <input type="text" name="tags" class="form-control form-control-sm" placeholder="{% trans 'Tags (kommagetrennt)' %}">
                     </div>
                 </div>
+
+                <div id="dsLibProgressWrap" class="d-none">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span id="dsLibProgressText" class="fw-semibold text-primary">Verarbeite…</span>
+                        <span id="dsLibProgressPct" class="font-monospace">0%</span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div id="dsLibProgressBar" class="progress-bar progress-bar-striped progress-bar-animated" style="width: 0%;"></div>
+                    </div>
+                </div>
+
                 <div id="dsLibUploadAlert" class="alert py-2 px-3 small mb-0 d-none"></div>
             </div>
             <div class="modal-footer py-2">
                 <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">{% trans "Abbrechen" %}</button>
-                <button type="submit" id="dsLibUploadBtn" class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold">
-                    <i class="bi bi-magic me-1"></i>{% trans "Optimieren & speichern" %}
+                <button type="button" id="dsLibReloadBtn" class="btn btn-sm btn-success rounded-pill px-4 fw-semibold d-none" onclick="window.location.reload();">
+                    <i class="bi bi-arrow-clockwise me-1"></i>{% trans "Fertig & Mediathek aktualisieren" %}
+                </button>
+                <button type="submit" id="dsLibUploadBtn" class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold" disabled>
+                    <i class="bi bi-magic me-1"></i><span id="dsLibUploadBtnLabel">{% trans "Erst Bilder wählen" %}</span>
                 </button>
             </div>
         </form>
@@ -257,16 +285,126 @@ document.addEventListener('DOMContentLoaded', function () {
     var form = document.getElementById('dsLibUploadForm');
     var dz = document.getElementById('dsLibDropzone');
     var fileInput = document.getElementById('dsLibFile');
-    var fileLabel = document.getElementById('dsLibFileName');
+    var catSelect = document.getElementById('dsLibCat');
+    var previewSection = document.getElementById('dsLibPreviewSection');
+    var previewGrid = document.getElementById('dsLibPreviewGrid');
+    var selCountEl = document.getElementById('dsLibSelectedCount');
+    var totCountEl = document.getElementById('dsLibTotalCount');
     var alertBox = document.getElementById('dsLibUploadAlert');
     var submitBtn = document.getElementById('dsLibUploadBtn');
+    var submitBtnLabel = document.getElementById('dsLibUploadBtnLabel');
+    var reloadBtn = document.getElementById('dsLibReloadBtn');
+    var progWrap = document.getElementById('dsLibProgressWrap');
+    var progText = document.getElementById('dsLibProgressText');
+    var progPct = document.getElementById('dsLibProgressPct');
+    var progBar = document.getElementById('dsLibProgressBar');
     var csrf = (form && form.querySelector('[name="csrfmiddlewaretoken"]')) ? form.querySelector('[name="csrfmiddlewaretoken"]').value : '';
+    var previewUrl = form ? (form.dataset.previewUrl || '') : '';
 
-    function showAlert(msg, isErr) {
+    var queue = [];
+    var seq = 0;
+
+    function showAlert(htmlMsg, isErr) {
         if (!alertBox) return;
-        if (!msg) { alertBox.classList.add('d-none'); return; }
+        if (!htmlMsg) { alertBox.classList.add('d-none'); alertBox.innerHTML = ''; return; }
         alertBox.className = 'alert py-2 px-3 small mb-0 ' + (isErr ? 'alert-danger' : 'alert-success');
-        alertBox.textContent = msg;
+        alertBox.innerHTML = htmlMsg;
+    }
+
+    function escHtml(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function fmtSize(bytes) {
+        if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+        return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+    }
+
+    function updateCounts() {
+        var checked = queue.filter(function (it) { return it.selected; }).length;
+        if (selCountEl) selCountEl.textContent = checked;
+        if (totCountEl) totCountEl.textContent = queue.length;
+        if (previewSection) previewSection.classList.toggle('d-none', queue.length === 0);
+        if (submitBtn && submitBtnLabel) {
+            submitBtn.disabled = checked === 0;
+            submitBtnLabel.textContent = checked > 0
+                ? (checked + ' markierte Bild(er) optimieren & speichern')
+                : 'Erst Bilder wählen';
+        }
+    }
+
+    function fetchServerPreview(file, imgEl, badgeEl) {
+        if (!previewUrl) return;
+        var fd = new FormData();
+        fd.append('file', file);
+        fetch(previewUrl, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': csrf },
+            body: fd,
+            credentials: 'same-origin'
+        }).then(function (r) {
+            if (!r.ok) throw new Error('preview');
+            return r.blob();
+        }).then(function (blob) {
+            imgEl.src = URL.createObjectURL(blob);
+            if (badgeEl) badgeEl.textContent = 'HEIC/HDR';
+        }).catch(function () {
+            if (badgeEl) badgeEl.textContent = 'Vorschau n. Upload';
+        });
+    }
+
+    function addFiles(fileList) {
+        Array.from(fileList || []).forEach(function (file) {
+            var uid = 'lib-' + (++seq);
+            var item = { uid: uid, file: file, selected: true, colEl: null };
+            queue.push(item);
+
+            var col = document.createElement('div');
+            col.className = 'col-6 col-sm-4 col-md-3 col-lg-2';
+            col.dataset.uid = uid;
+            col.innerHTML =
+                '<div class="card border rounded-3 h-100 overflow-hidden">' +
+                '  <div class="position-relative bg-body-tertiary d-flex align-items-center justify-content-center" style="aspect-ratio: 1/1;">' +
+                '    <img class="w-100 h-100 object-fit-cover" alt="">' +
+                '    <div class="form-check position-absolute top-0 start-0 m-1 bg-body bg-opacity-75 rounded-2 px-1 py-0">' +
+                '      <input class="form-check-input m-0" type="checkbox" checked data-sel-cb>' +
+                '    </div>' +
+                '    <span class="badge bg-dark bg-opacity-75 text-white position-absolute bottom-0 end-0 m-1" style="font-size: 0.65rem;" data-fmt-badge>' + fmtSize(file.size) + '</span>' +
+                '    <span class="badge position-absolute top-0 end-0 m-1 d-none" style="font-size: 0.68rem;" data-status-badge></span>' +
+                '  </div>' +
+                '  <div class="card-body p-2 d-flex flex-column gap-1">' +
+                '    <div class="text-truncate" style="font-size: 0.72rem;" title="' + escHtml(file.name) + '">' + escHtml(file.name) + '</div>' +
+                '    <div class="d-flex justify-content-end">' +
+                '      <button type="button" class="btn btn-xs btn-outline-danger rounded-pill py-0 px-1" style="font-size: 0.68rem;" data-rm-btn title="Entfernen"><i class="bi bi-x"></i></button>' +
+                '    </div>' +
+                '  </div>' +
+                '</div>';
+            item.colEl = col;
+
+            var imgEl = col.querySelector('img');
+            var badgeEl = col.querySelector('[data-fmt-badge]');
+            var retried = false;
+            imgEl.onerror = function () {
+                if (retried) return;
+                retried = true;
+                fetchServerPreview(file, imgEl, badgeEl);
+            };
+            imgEl.src = URL.createObjectURL(file);
+
+            col.querySelector('[data-sel-cb]').addEventListener('change', function (e) {
+                item.selected = e.target.checked;
+                col.querySelector('.card').classList.toggle('opacity-50', !item.selected);
+                updateCounts();
+            });
+            col.querySelector('[data-rm-btn]').addEventListener('click', function () {
+                queue = queue.filter(function (x) { return x.uid !== uid; });
+                col.remove();
+                updateCounts();
+            });
+
+            previewGrid.appendChild(col);
+        });
+        updateCounts();
     }
 
     if (dz && fileInput) {
@@ -277,73 +415,107 @@ document.addEventListener('DOMContentLoaded', function () {
             e.preventDefault();
             dz.classList.remove('border-primary');
             if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
-                fileInput.files = e.dataTransfer.files;
-                fileInput.dispatchEvent(new Event('change'));
+                addFiles(e.dataTransfer.files);
             }
         });
         fileInput.addEventListener('change', function () {
             if (fileInput.files && fileInput.files.length) {
-                fileLabel.textContent = fileInput.files.length === 1
-                    ? fileInput.files[0].name
-                    : (fileInput.files.length + ' Dateien ausgewählt');
-                fileLabel.classList.remove('d-none');
-                if (fileInput.files.length > 1 && cropHost) {
-                    cropHost.classList.add('d-none');
-                    if (dz) dz.classList.remove('d-none');
-                }
+                addFiles(fileInput.files);
+                fileInput.value = '';
             }
         });
     }
 
-    var cropHost = document.getElementById('dsLibCropHost');
-    if (window.DSMediaCropper && fileInput && cropHost) {
-        window.DSMediaCropper.attach({
-            fileInput: fileInput,
-            catSelect: document.getElementById('dsLibCat'),
-            oriSelect: document.getElementById('dsLibOri'),
-            keepAspectInput: document.getElementById('dsLibKeepAspect'),
-            dropzoneEl: dz,
-            hostEl: cropHost,
-            cropInput: document.getElementById('dsLibCropBox')
-        });
-    }
+    var btnAll = document.getElementById('dsLibSelectAll');
+    var btnNone = document.getElementById('dsLibSelectNone');
+    var btnClear = document.getElementById('dsLibClearQueue');
+    if (btnAll) btnAll.addEventListener('click', function () {
+        queue.forEach(function (it) { it.selected = true; });
+        previewGrid.querySelectorAll('[data-sel-cb]').forEach(function (cb) { cb.checked = true; cb.closest('.card').classList.remove('opacity-50'); });
+        updateCounts();
+    });
+    if (btnNone) btnNone.addEventListener('click', function () {
+        queue.forEach(function (it) { it.selected = false; });
+        previewGrid.querySelectorAll('[data-sel-cb]').forEach(function (cb) { cb.checked = false; cb.closest('.card').classList.add('opacity-50'); });
+        updateCounts();
+    });
+    if (btnClear) btnClear.addEventListener('click', function () {
+        queue = [];
+        previewGrid.innerHTML = '';
+        showAlert('', false);
+        if (reloadBtn) reloadBtn.classList.add('d-none');
+        updateCounts();
+    });
 
     if (form) {
         form.addEventListener('submit', async function (e) {
             e.preventDefault();
-            if (!fileInput || !fileInput.files.length) {
-                showAlert('Bitte zuerst mindestens eine Bilddatei auswählen.', true);
+            if (!catSelect || !catSelect.value) {
+                showAlert('Bitte zuerst eine <strong>Kategorie / Format</strong> auswählen (damit Bilder nicht versehentlich im falschen Format landen).', true);
+                if (catSelect) catSelect.focus();
+                return;
+            }
+            var selectedItems = queue.filter(function (it) { return it.selected; });
+            if (!selectedItems.length) {
+                showAlert('Bitte mindestens ein Bild in der Vorschau markieren.', true);
                 return;
             }
             showAlert('', false);
+            if (reloadBtn) reloadBtn.classList.add('d-none');
             submitBtn.disabled = true;
-            var files = Array.from(fileInput.files);
+            if (progWrap) progWrap.classList.remove('d-none');
+
             var okCount = 0;
             var errs = [];
-            for (var i = 0; i < files.length; i++) {
-                submitBtn.textContent = 'Verarbeite ' + (i + 1) + ' / ' + files.length + '…';
+            for (var i = 0; i < selectedItems.length; i++) {
+                var it = selectedItems[i];
+                var pct = Math.round((i / selectedItems.length) * 100);
+                if (progText) progText.textContent = 'Verarbeite ' + (i + 1) + ' / ' + selectedItems.length + ' (' + it.file.name + ')…';
+                if (progPct) progPct.textContent = pct + '%';
+                if (progBar) progBar.style.width = pct + '%';
+                submitBtnLabel.textContent = 'Verarbeite ' + (i + 1) + ' / ' + selectedItems.length + '…';
+
                 var fd = new FormData(form);
                 fd.delete('file');
-                fd.append('file', files[i]);
-                if (files.length > 1) fd.delete('crop_box');
+                fd.append('file', it.file);
+
+                var stBadge = it.colEl ? it.colEl.querySelector('[data-status-badge]') : null;
                 try {
                     var r = await fetch(form.dataset.uploadUrl, {
                         method: 'POST',
                         headers: { 'X-CSRFToken': csrf },
-                        body: fd
+                        body: fd,
+                        credentials: 'same-origin'
                     });
-                    var d = await r.json();
-                    if (r.ok && d && d.ok) okCount++;
-                    else errs.push(files[i].name + ': ' + ((d && d.error) || 'Fehler'));
+                    var d = null;
+                    try { d = await r.json(); } catch (je) { d = null; }
+                    if (r.ok && d && d.ok) {
+                        okCount++;
+                        it.selected = false;
+                        if (stBadge) { stBadge.className = 'badge text-bg-success position-absolute top-0 end-0 m-1'; stBadge.textContent = '✓ OK'; }
+                        if (it.colEl) { var cb = it.colEl.querySelector('[data-sel-cb]'); if (cb) cb.checked = false; }
+                    } else {
+                        var errMsg = (d && d.error) ? d.error : ('HTTP ' + r.status + (r.status === 413 ? ' (Datei zu groß für Server-Limit)' : ''));
+                        errs.push('<li><strong>' + escHtml(it.file.name) + ':</strong> ' + escHtml(errMsg) + '</li>');
+                        if (stBadge) { stBadge.className = 'badge text-bg-danger position-absolute top-0 end-0 m-1'; stBadge.textContent = '✗ Fehler'; }
+                    }
                 } catch (err) {
-                    errs.push(files[i].name + ': Netzwerkfehler');
+                    errs.push('<li><strong>' + escHtml(it.file.name) + ':</strong> Netzwerk- oder Verbindungsfehler</li>');
+                    if (stBadge) { stBadge.className = 'badge text-bg-danger position-absolute top-0 end-0 m-1'; stBadge.textContent = '✗ Fehler'; }
                 }
             }
-            submitBtn.disabled = false;
-            submitBtn.innerHTML = '<i class="bi bi-magic me-1"></i>Optimieren & speichern';
+            if (progPct) progPct.textContent = '100%';
+            if (progBar) progBar.style.width = '100%';
+            if (progText) progText.textContent = 'Abgeschlossen.';
+
+            updateCounts();
             if (errs.length) {
-                showAlert(okCount + ' gespeichert, ' + errs.length + ' fehlgeschlagen: ' + errs.slice(0, 3).join(' | '), true);
-                if (okCount > 0) setTimeout(function () { window.location.reload(); }, 1800);
+                showAlert(
+                    '<div class="fw-semibold mb-1">' + okCount + ' Bild(er) gespeichert, ' + errs.length + ' fehlgeschlagen:</div>' +
+                    '<ul class="mb-0 ps-3">' + errs.join('') + '</ul>',
+                    true
+                );
+                if (okCount > 0 && reloadBtn) reloadBtn.classList.remove('d-none');
             } else {
                 window.location.reload();
             }

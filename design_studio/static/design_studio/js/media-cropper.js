@@ -329,7 +329,7 @@
         }
 
         fileInput.addEventListener('change', function () {
-            if (fileInput.files && fileInput.files[0]) loadFile(fileInput.files[0]);
+            if (fileInput.files && fileInput.files.length === 1) loadFile(fileInput.files[0]);
             else clear();
         });
         if (catSelect) catSelect.addEventListener('change', function () { if (state.natW) updateViewportLayout(true); });
