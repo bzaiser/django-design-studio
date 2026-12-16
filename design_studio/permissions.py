@@ -50,6 +50,12 @@ DEFAULT_ROLE_GROUPS = {
         "Vorstand",
         "Geschäftsführung",
     ),
+    "protocol_manage": (
+        "Leitung / Vorstand",
+        "Vorstand",
+        "Geschäftsführung",
+        "Schriftführer",
+    ),
     "program_approve": (
         "Leitung / Vorstand",
         "Vorstand",
