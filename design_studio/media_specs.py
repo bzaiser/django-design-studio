@@ -8,8 +8,13 @@ from __future__ import annotations
 WEBP_QUALITY = 82
 WEBP_METHOD = 6
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024  # 20 MB raw upload limit before processing
-ALLOWED_INPUT_FORMATS = ("WEBP", "PNG", "JPEG")
-ALLOWED_INPUT_EXTENSIONS = ("webp", "png", "jpg", "jpeg")
+ALLOWED_INPUT_FORMATS = ("JPEG", "MPO", "PNG", "WEBP", "GIF", "HEIF", "AVIF", "BMP", "TIFF")
+ALLOWED_INPUT_EXTENSIONS = ("jpg", "jpeg", "mpo", "png", "webp", "gif", "heic", "heif", "hif", "avif", "bmp", "tif", "tiff")
+ALLOWED_ACCEPT_ATTR = (
+    "image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,image/avif,image/bmp,image/tiff,"
+    ".jpg,.jpeg,.mpo,.png,.webp,.gif,.heic,.heif,.hif,.avif,.bmp,.tif,.tiff"
+)
+ALLOWED_FORMATS_LABEL = "JPG, PNG, WebP, HEIC/HEIF/HIF, AVIF, GIF, BMP, TIFF"
 
 ORIENTATIONS = (
     ("landscape", "Landscape (Querformat)"),

@@ -207,6 +207,12 @@
         function isSvgFile(f) {
             return !!(f && ((f.type && f.type.toLowerCase().indexOf('svg') !== -1) || /\.svg$/i.test(f.name || '')));
         }
+        function getCsrfToken() {
+            var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+            if (m) return decodeURIComponent(m[1]);
+            var inp = document.querySelector('input[name="csrfmiddlewaretoken"]');
+            return inp ? inp.value : '';
+        }
         function loadFile(file) {
             if (!file || isSvgFile(file)) {
                 clear();
@@ -215,6 +221,7 @@
             if (state.objectUrl) {
                 try { URL.revokeObjectURL(state.objectUrl); } catch (e) {}
             }
+            var retriedPreview = false;
             state.objectUrl = URL.createObjectURL(file);
             imgEl.onload = function () {
                 state.natW = imgEl.naturalWidth || 0;
@@ -222,6 +229,29 @@
                 hostEl.classList.remove('d-none');
                 if (dropzoneEl) dropzoneEl.classList.add('d-none');
                 updateViewportLayout(true);
+            };
+            imgEl.onerror = function () {
+                if (retriedPreview) return;
+                retriedPreview = true;
+                var fd = new FormData();
+                fd.append('file', file);
+                fetch('/design-studio/api/media/preview/', {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': getCsrfToken() },
+                    body: fd,
+                    credentials: 'same-origin'
+                }).then(function (r) {
+                    if (!r.ok) throw new Error('preview');
+                    return r.blob();
+                }).then(function (blob) {
+                    if (state.objectUrl) {
+                        try { URL.revokeObjectURL(state.objectUrl); } catch (e) {}
+                    }
+                    state.objectUrl = URL.createObjectURL(blob);
+                    imgEl.src = state.objectUrl;
+                }).catch(function () {
+                    // Keep dropzone visible if preview unavailable
+                });
             };
             imgEl.src = state.objectUrl;
         }

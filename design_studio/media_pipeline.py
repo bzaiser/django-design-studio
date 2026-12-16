@@ -50,17 +50,95 @@ def _compute_no_upscale_size(src_w: int, src_h: int, target_w: int, target_h: in
     return max(1, int(max_w)), max(1, int(max_h))
 
 
+_HEIF_REGISTERED = False
+
+
+def ensure_heif_registered() -> bool:
+    """Register pillow-heif openers (HEIC/HEIF/HIF + AVIF, incl. 10-/12-Bit HDR) once."""
+    global _HEIF_REGISTERED
+    if _HEIF_REGISTERED:
+        return True
+    try:
+        import pillow_heif
+        pillow_heif.register_heif_opener()
+        if hasattr(pillow_heif, "register_avif_opener"):
+            pillow_heif.register_avif_opener()
+        _HEIF_REGISTERED = True
+        return True
+    except Exception:
+        return False
+
+
 def _prepare_image_mode(img):
-    """Normalize Pillow image mode to RGB or RGBA for WebP encoding."""
-    if img.mode in ("RGB", "RGBA"):
-        return img
-    if img.mode == "P":
+    """Normalize Pillow image mode (incl. 10-/12-/16-Bit HDR & Display-P3 ICC) to 8-bit RGB/RGBA."""
+    from PIL import Image
+
+    # Convert 16-bit / HDR / float modes cleanly to 8-bit before WebP encoding
+    if img.mode in ("I;16", "I;16B", "I;16L", "I;16N"):
+        img = img.point(lambda i: i * (1.0 / 256.0)).convert("L").convert("RGB")
+    elif img.mode in ("RGB;16", "RGBA;16"):
+        img = img.convert("RGBA" if "A" in img.mode else "RGB")
+    elif img.mode in ("I", "F"):
+        img = img.convert("RGB")
+    elif img.mode == "P":
         if "transparency" in img.info:
-            return img.convert("RGBA")
-        return img.convert("RGB")
-    if img.mode in ("LA", "PA"):
-        return img.convert("RGBA")
-    return img.convert("RGB")
+            img = img.convert("RGBA")
+        else:
+            img = img.convert("RGB")
+    elif img.mode in ("LA", "PA"):
+        img = img.convert("RGBA")
+    elif img.mode not in ("RGB", "RGBA"):
+        img = img.convert("RGB")
+
+    # Convert embedded wide-gamut ICC profile (e.g. Apple Display P3) to sRGB if present
+    icc = img.info.get("icc_profile")
+    if icc:
+        try:
+            from PIL import ImageCms
+            src_prof = ImageCms.ImageCmsProfile(BytesIO(icc))
+            srgb_prof = ImageCms.createProfile("sRGB")
+            out_mode = "RGBA" if img.mode == "RGBA" else "RGB"
+            img = ImageCms.profileToProfile(img, src_prof, srgb_prof, outputMode=out_mode)
+        except Exception:
+            pass
+    return img
+
+
+def render_preview_webp(uploaded_file, max_dim: int = 480) -> bytes:
+    """Decode any supported image (incl. HEIC/HEIF/HIF/AVIF/TIFF) in memory and return a small WebP preview."""
+    from PIL import Image, ImageOps, UnidentifiedImageError
+
+    ensure_heif_registered()
+    if uploaded_file is None:
+        raise ValueError("Keine Bilddatei ausgewählt.")
+    if hasattr(uploaded_file, "seek"):
+        try:
+            uploaded_file.seek(0)
+        except Exception:
+            pass
+    raw_bytes = uploaded_file.read(MAX_UPLOAD_BYTES + 1)
+    if not raw_bytes or len(raw_bytes) > MAX_UPLOAD_BYTES:
+        raise ValueError("Datei leer oder zu groß.")
+    try:
+        src_img = Image.open(BytesIO(raw_bytes))
+        src_fmt = (src_img.format or "").upper()
+        if src_fmt not in ALLOWED_INPUT_FORMATS:
+            raise ValueError(f"Nicht unterstütztes Bildformat ({src_fmt or 'unbekannt'}).")
+        if getattr(src_img, "n_frames", 1) > 1:
+            try:
+                src_img.seek(0)
+            except Exception:
+                pass
+        src_img.load()
+    except UnidentifiedImageError as exc:
+        raise ValueError("Datei konnte nicht als gültiges Bild gelesen werden.") from exc
+
+    img = ImageOps.exif_transpose(src_img)
+    img = _prepare_image_mode(img)
+    img.thumbnail((max_dim, max_dim), Image.Resampling.LANCZOS)
+    buf = BytesIO()
+    img.save(buf, format="WEBP", quality=78, method=4)
+    return buf.getvalue()
 
 
 def _resolve_global_media_defaults() -> tuple[int, bool]:
@@ -321,22 +399,38 @@ def process_and_store_media(
             scope=resolved_scope,
         )
 
+    ensure_heif_registered()
     try:
         src_img = Image.open(BytesIO(raw_bytes))
         src_fmt = (src_img.format or "").upper()
         if src_fmt not in ALLOWED_INPUT_FORMATS:
             raise ValueError(
-                f"Nicht unterstütztes Bildformat ({src_fmt or 'unbekannt'}). Erlaubt sind JPG, PNG, WebP und SVG."
+                f"Nicht unterstütztes Bildformat ({src_fmt or 'unbekannt'}). Erlaubt sind JPG, MPO, PNG, WebP, GIF, HEIC/HEIF/HIF, AVIF, BMP, TIFF und SVG."
             )
+        if getattr(src_img, "n_frames", 1) > 1:
+            try:
+                src_img.seek(0)
+            except Exception:
+                pass
         src_img.load()
     except UnidentifiedImageError as exc:
-        raise ValueError("Die Datei konnte nicht als gültiges Bild (JPG, PNG, WebP, SVG) gelesen werden.") from exc
+        raise ValueError("Die Datei konnte nicht als gültiges Bild (JPG, PNG, WebP, HEIC/AVIF, GIF, BMP, TIFF, SVG) gelesen werden.") from exc
 
-    # 1. Fix EXIF orientation (smartphones iPhone/Android)
+    # 1. Fix EXIF orientation (smartphones iPhone/Android) & normalize HDR/ICC
     img = ImageOps.exif_transpose(src_img)
+    img = _prepare_image_mode(img)
 
     cat = normalize_category(category)
-    ori = normalize_orientation(orientation)
+    raw_ori = (orientation or "landscape").strip().lower()
+    if raw_ori == "auto":
+        if img.width > img.height * 1.08:
+            ori = "landscape"
+        elif img.height > img.width * 1.08:
+            ori = "portrait"
+        else:
+            ori = "square"
+    else:
+        ori = normalize_orientation(raw_ori)
     def_quality, def_keep_aspect = _resolve_global_media_defaults()
     eff_quality = int(quality) if quality in (75, 82, 90) else def_quality
     eff_keep_aspect = def_keep_aspect if keep_aspect is None else bool(keep_aspect)

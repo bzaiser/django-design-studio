@@ -1498,6 +1498,24 @@ def media_api_upload(request):
 
 @login_required
 @require_POST
+def media_api_preview(request):
+    """Return a lightweight WebP preview for formats browsers cannot decode natively (e.g. HEIC/HEIF/HIF/TIFF)."""
+    from .media_pipeline import render_preview_webp
+
+    uploaded = request.FILES.get("file") or request.FILES.get("image")
+    try:
+        webp_bytes = render_preview_webp(uploaded, max_dim=480)
+    except ValueError as exc:
+        return JsonResponse({"ok": False, "error": str(exc)}, status=400)
+    except Exception as exc:
+        return JsonResponse({"ok": False, "error": f"Vorschau fehlgeschlagen: {exc}"}, status=500)
+    resp = HttpResponse(webp_bytes, content_type="image/webp")
+    resp["Cache-Control"] = "no-store"
+    return resp
+
+
+@login_required
+@require_POST
 def media_api_update(request, pk):
     from django.shortcuts import get_object_or_404
     from .models import MediaAsset
