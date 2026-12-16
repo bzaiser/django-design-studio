@@ -104,6 +104,17 @@ def _prepare_image_mode(img):
     return img
 
 
+def _humanize_decode_error(exc: Exception) -> str:
+    msg = str(exc or "")
+    low = msg.lower()
+    if any(k in low for k in ("unexpected end of file", "iloc box", "outside of file bounds", "truncated", "broken data stream", "corrupt")):
+        return (
+            "Bilddatei ist unvollständig oder beschädigt (z. B. abgebrochener Kopiervorgang, "
+            "USB-Stick oder nicht geladener iCloud-Platzhalter). Bitte Original erneut exportieren."
+        )
+    return f"Bilddatei konnte nicht gelesen werden ({msg[:140]})."
+
+
 def render_preview_webp(uploaded_file, max_dim: int = 480) -> bytes:
     """Decode any supported image (incl. HEIC/HEIF/HIF/AVIF/TIFF) in memory and return a small WebP preview."""
     from PIL import Image, ImageOps, UnidentifiedImageError
@@ -118,7 +129,7 @@ def render_preview_webp(uploaded_file, max_dim: int = 480) -> bytes:
             pass
     raw_bytes = uploaded_file.read(MAX_UPLOAD_BYTES + 1)
     if not raw_bytes or len(raw_bytes) > MAX_UPLOAD_BYTES:
-        raise ValueError("Datei leer oder zu groß.")
+        raise ValueError("Datei leer oder zu groß (max. 20 MB).")
     try:
         src_img = Image.open(BytesIO(raw_bytes))
         src_fmt = (src_img.format or "").upper()
@@ -130,10 +141,14 @@ def render_preview_webp(uploaded_file, max_dim: int = 480) -> bytes:
             except Exception:
                 pass
         src_img.load()
+        img = ImageOps.exif_transpose(src_img)
     except UnidentifiedImageError as exc:
         raise ValueError("Datei konnte nicht als gültiges Bild gelesen werden.") from exc
+    except Exception as exc:
+        if isinstance(exc, ValueError) and str(exc).startswith("Nicht unterstütztes Bildformat"):
+            raise
+        raise ValueError(_humanize_decode_error(exc)) from exc
 
-    img = ImageOps.exif_transpose(src_img)
     img = _prepare_image_mode(img)
     img.thumbnail((max_dim, max_dim), Image.Resampling.LANCZOS)
     buf = BytesIO()
@@ -413,11 +428,15 @@ def process_and_store_media(
             except Exception:
                 pass
         src_img.load()
+        img = ImageOps.exif_transpose(src_img)
     except UnidentifiedImageError as exc:
         raise ValueError("Die Datei konnte nicht als gültiges Bild (JPG, PNG, WebP, HEIC/AVIF, GIF, BMP, TIFF, SVG) gelesen werden.") from exc
+    except Exception as exc:
+        if isinstance(exc, ValueError) and str(exc).startswith("Nicht unterstütztes Bildformat"):
+            raise
+        raise ValueError(_humanize_decode_error(exc)) from exc
 
-    # 1. Fix EXIF orientation (smartphones iPhone/Android) & normalize HDR/ICC
-    img = ImageOps.exif_transpose(src_img)
+    # 1. Normalize HDR/ICC to 8-bit sRGB
     img = _prepare_image_mode(img)
 
     cat = normalize_category(category)

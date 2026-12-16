@@ -363,30 +363,63 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    function fetchServerPreview(file, imgEl, badgeEl) {
+    var previewQueue = [];
+    var previewActive = 0;
+
+    function runPreviewQueue() {
+        while (previewActive < 2 && previewQueue.length > 0) {
+            var job = previewQueue.shift();
+            previewActive++;
+            (function (j) {
+                var fd = new FormData();
+                fd.append('file', j.file);
+                fetch(previewUrl, {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': csrf },
+                    body: fd,
+                    credentials: 'same-origin'
+                }).then(async function (r) {
+                    if (!r.ok) {
+                        var errTxt = 'Datei nicht lesbar';
+                        try { var d = await r.json(); if (d && d.error) errTxt = d.error; } catch (e) {}
+                        throw new Error(errTxt);
+                    }
+                    return r.blob();
+                }).then(function (blob) {
+                    j.imgEl.src = URL.createObjectURL(blob);
+                    if (j.badgeEl) j.badgeEl.textContent = 'HEIC/HDR';
+                }).catch(function (err) {
+                    j.item.selected = false;
+                    j.item.broken = true;
+                    if (j.badgeEl) { j.badgeEl.className = 'badge text-bg-danger position-absolute bottom-0 end-0 m-1'; j.badgeEl.textContent = 'Defekt'; }
+                    if (j.colEl) {
+                        var card = j.colEl.querySelector('.card');
+                        if (card) card.classList.add('border-danger', 'opacity-75');
+                        var cb = j.colEl.querySelector('[data-sel-cb]');
+                        if (cb) { cb.checked = false; cb.disabled = true; }
+                        var errEl = j.colEl.querySelector('[data-err-hint]');
+                        if (errEl) { errEl.textContent = err.message || 'Unvollständige / defekte Datei'; errEl.classList.remove('d-none'); }
+                    }
+                    updateCounts();
+                }).finally(function () {
+                    previewActive--;
+                    runPreviewQueue();
+                });
+            })(job);
+        }
+    }
+
+    function fetchServerPreview(item, file, imgEl, badgeEl, colEl) {
         if (!previewUrl) return;
-        var fd = new FormData();
-        fd.append('file', file);
-        fetch(previewUrl, {
-            method: 'POST',
-            headers: { 'X-CSRFToken': csrf },
-            body: fd,
-            credentials: 'same-origin'
-        }).then(function (r) {
-            if (!r.ok) throw new Error('preview');
-            return r.blob();
-        }).then(function (blob) {
-            imgEl.src = URL.createObjectURL(blob);
-            if (badgeEl) badgeEl.textContent = 'HEIC/HDR';
-        }).catch(function () {
-            if (badgeEl) badgeEl.textContent = 'Vorschau n. Upload';
-        });
+        if (badgeEl) badgeEl.textContent = 'Lädt…';
+        previewQueue.push({ item: item, file: file, imgEl: imgEl, badgeEl: badgeEl, colEl: colEl });
+        runPreviewQueue();
     }
 
     function addFiles(fileList) {
         Array.from(fileList || []).forEach(function (file) {
             var uid = 'lib-' + (++seq);
-            var item = { uid: uid, file: file, selected: true, colEl: null };
+            var item = { uid: uid, file: file, selected: true, broken: false, colEl: null };
             queue.push(item);
 
             var col = document.createElement('div');
@@ -394,7 +427,7 @@ document.addEventListener('DOMContentLoaded', function () {
             col.dataset.uid = uid;
             col.innerHTML =
                 '<div class="card border rounded-3 h-100 overflow-hidden">' +
-                '  <div class="position-relative bg-body-tertiary d-flex align-items-center justify-content-center" style="aspect-ratio: 1/1;">' +
+                '  <div class="position-relative bg-body-tertiary d-flex align-items-center justify-content-center overflow-hidden" style="height: 120px;">' +
                 '    <img class="w-100 h-100 object-fit-cover" alt="">' +
                 '    <div class="form-check position-absolute top-0 start-0 m-1 bg-body bg-opacity-75 rounded-2 px-1 py-0">' +
                 '      <input class="form-check-input m-0" type="checkbox" checked data-sel-cb>' +
@@ -404,7 +437,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 '  </div>' +
                 '  <div class="card-body p-2 d-flex flex-column gap-1">' +
                 '    <div class="text-truncate" style="font-size: 0.72rem;" title="' + escHtml(file.name) + '">' + escHtml(file.name) + '</div>' +
-                '    <div class="d-flex justify-content-end">' +
+                '    <div class="text-danger d-none" style="font-size: 0.66rem; line-height: 1.2;" data-err-hint></div>' +
+                '    <div class="d-flex justify-content-end mt-auto">' +
                 '      <button type="button" class="btn btn-xs btn-outline-danger rounded-pill py-0 px-1" style="font-size: 0.68rem;" data-rm-btn title="Entfernen"><i class="bi bi-x"></i></button>' +
                 '    </div>' +
                 '  </div>' +
@@ -417,7 +451,7 @@ document.addEventListener('DOMContentLoaded', function () {
             imgEl.onerror = function () {
                 if (retried) return;
                 retried = true;
-                fetchServerPreview(file, imgEl, badgeEl);
+                fetchServerPreview(item, file, imgEl, badgeEl, col);
             };
             imgEl.src = URL.createObjectURL(file);
 
@@ -460,8 +494,10 @@ document.addEventListener('DOMContentLoaded', function () {
     var btnNone = document.getElementById('dsLibSelectNone');
     var btnClear = document.getElementById('dsLibClearQueue');
     if (btnAll) btnAll.addEventListener('click', function () {
-        queue.forEach(function (it) { it.selected = true; });
-        previewGrid.querySelectorAll('[data-sel-cb]').forEach(function (cb) { cb.checked = true; cb.closest('.card').classList.remove('opacity-50'); });
+        queue.forEach(function (it) { if (!it.broken) it.selected = true; });
+        previewGrid.querySelectorAll('[data-sel-cb]').forEach(function (cb) {
+            if (!cb.disabled) { cb.checked = true; cb.closest('.card').classList.remove('opacity-50'); }
+        });
         updateCounts();
     });
     if (btnNone) btnNone.addEventListener('click', function () {
@@ -521,19 +557,24 @@ document.addEventListener('DOMContentLoaded', function () {
                     try { d = await r.json(); } catch (je) { d = null; }
                     if (r.ok && d && d.ok) {
                         okCount++;
+                        it.uploaded = true;
                         it.selected = false;
-                        if (stBadge) { stBadge.className = 'badge text-bg-success position-absolute top-0 end-0 m-1'; stBadge.textContent = '✓ OK'; }
-                        if (it.colEl) { var cb = it.colEl.querySelector('[data-sel-cb]'); if (cb) cb.checked = false; }
+                        if (it.colEl) it.colEl.remove();
                     } else {
                         var errMsg = (d && d.error) ? d.error : ('HTTP ' + r.status + (r.status === 413 ? ' (Datei zu groß für Server-Limit)' : ''));
                         errs.push('<li><strong>' + escHtml(it.file.name) + ':</strong> ' + escHtml(errMsg) + '</li>');
                         if (stBadge) { stBadge.className = 'badge text-bg-danger position-absolute top-0 end-0 m-1'; stBadge.textContent = '✗ Fehler'; }
+                        if (it.colEl) {
+                            var card = it.colEl.querySelector('.card');
+                            if (card) card.classList.add('border-danger');
+                        }
                     }
                 } catch (err) {
                     errs.push('<li><strong>' + escHtml(it.file.name) + ':</strong> Netzwerk- oder Verbindungsfehler</li>');
                     if (stBadge) { stBadge.className = 'badge text-bg-danger position-absolute top-0 end-0 m-1'; stBadge.textContent = '✗ Fehler'; }
                 }
             }
+            queue = queue.filter(function (x) { return !x.uploaded; });
             if (progPct) progPct.textContent = '100%';
             if (progBar) progBar.style.width = '100%';
             if (progText) progText.textContent = 'Abgeschlossen.';
@@ -541,7 +582,7 @@ document.addEventListener('DOMContentLoaded', function () {
             updateCounts();
             if (errs.length) {
                 showAlert(
-                    '<div class="fw-semibold mb-1">' + okCount + ' Bild(er) gespeichert, ' + errs.length + ' fehlgeschlagen:</div>' +
+                    '<div class="fw-semibold mb-1">✓ ' + okCount + ' Bild(er) gespeichert · ✗ ' + errs.length + ' fehlgeschlagen:</div>' +
                     '<ul class="mb-0 ps-3">' + errs.join('') + '</ul>',
                     true
                 );
