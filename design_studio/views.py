@@ -1328,6 +1328,7 @@ def media_library_view(request):
     ori = (request.GET.get("orientation") or "").strip().lower()
     q = (request.GET.get("q") or "").strip()
     scope_filter = (request.GET.get("scope") or "").strip().lower()
+    uploaded_filter = (request.GET.get("uploaded") or "").strip().lower()
 
     base_visible = _visible_media_queryset(request.user, "")
     qs = _visible_media_queryset(request.user, scope_filter)
@@ -1335,6 +1336,19 @@ def media_library_view(request):
         qs = qs.filter(category=cat)
     if ori:
         qs = qs.filter(orientation=ori)
+    if uploaded_filter in ("1h", "today", "7d", "30d"):
+        from datetime import timedelta
+        from django.utils import timezone as dj_tz
+        now = dj_tz.now()
+        if uploaded_filter == "1h":
+            qs = qs.filter(created_at__gte=now - timedelta(hours=1))
+        elif uploaded_filter == "today":
+            local_today = dj_tz.localdate(now)
+            qs = qs.filter(created_at__date=local_today)
+        elif uploaded_filter == "7d":
+            qs = qs.filter(created_at__gte=now - timedelta(days=7))
+        elif uploaded_filter == "30d":
+            qs = qs.filter(created_at__gte=now - timedelta(days=30))
     if q:
         qs = qs.filter(
             Q(title__icontains=q)
@@ -1342,8 +1356,10 @@ def media_library_view(request):
             | Q(tags__icontains=q)
             | Q(original_filename__icontains=q)
         )
+    qs = qs.order_by("-created_at")
 
     presets = get_presets_for_ui()
+    is_media_admin = bool(getattr(request.user, "is_staff", False) or getattr(request.user, "is_superuser", False))
     return render(request, "design_studio/media_library.html", {
         "assets": qs[:120],
         "total_count": base_visible.count(),
@@ -1355,11 +1371,13 @@ def media_library_view(request):
         "orientation_choices": ORIENTATIONS,
         "scope_choices": MediaAsset.SCOPE_CHOICES,
         "is_editorial_media_user": bool(user_has_role(request.user, "editorial")),
+        "is_media_admin": is_media_admin,
         "webp_quality": WEBP_QUALITY,
         "active_category": cat,
         "active_orientation": ori,
         "active_query": q,
         "active_scope": scope_filter,
+        "active_uploaded": uploaded_filter,
     })
 
 
@@ -1566,3 +1584,35 @@ def media_api_delete(request, pk):
         return JsonResponse({"ok": False, "error": "Keine Berechtigung."}, status=403)
     asset.delete()
     return JsonResponse({"ok": True})
+
+
+@login_required
+@require_POST
+def media_api_bulk_delete(request):
+    """Admin-only bulk delete for MediaAsset items (deletes each asset so files/derivatives are cleaned up)."""
+    from .models import MediaAsset
+
+    is_admin = bool(getattr(request.user, "is_staff", False) or getattr(request.user, "is_superuser", False))
+    if not is_admin:
+        return JsonResponse({"ok": False, "error": "Nur Administratoren dürfen Bilder gesammelt löschen."}, status=403)
+
+    raw_ids = request.POST.getlist("ids")
+    if not raw_ids and request.body:
+        try:
+            payload = json.loads(request.body.decode("utf-8"))
+            if isinstance(payload, dict) and isinstance(payload.get("ids"), list):
+                raw_ids = [str(x) for x in payload["ids"]]
+        except Exception:
+            pass
+
+    clean_ids = [str(x).strip() for x in raw_ids if str(x).strip()]
+    if not clean_ids:
+        return JsonResponse({"ok": False, "error": "Keine Bilder ausgewählt."}, status=400)
+
+    deleted_ids = []
+    for asset in MediaAsset.objects.filter(pk__in=clean_ids):
+        aid = str(asset.id)
+        asset.delete()
+        deleted_ids.append(aid)
+
+    return JsonResponse({"ok": True, "deleted": len(deleted_ids), "deleted_ids": deleted_ids})

@@ -31,6 +31,7 @@ urlpatterns = [
     path("api/media/", views.media_api_list, name="media_api_list"),
     path("api/media/upload/", views.media_api_upload, name="media_api_upload"),
     path("api/media/preview/", views.media_api_preview, name="media_api_preview"),
+    path("api/media/bulk-delete/", views.media_api_bulk_delete, name="media_api_bulk_delete"),
     path("api/media/<uuid:pk>/update/", views.media_api_update, name="media_api_update"),
     path("api/media/<uuid:pk>/delete/", views.media_api_delete, name="media_api_delete"),
 ]

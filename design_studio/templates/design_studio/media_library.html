@@ -65,32 +65,62 @@
                                 {% endfor %}
                             </select>
                         </div>
-                        <div class="col-6 col-md-3">
+                        <div class="col-6 col-md-2">
+                            <label class="form-label small fw-semibold mb-1">{% trans "Hochgeladen" %}</label>
+                            <select name="uploaded" class="form-select form-select-sm" onchange="this.form.submit()">
+                                <option value="">{% trans "Alle Zeiträume" %}</option>
+                                <option value="1h" {% if active_uploaded == '1h' %}selected{% endif %}>{% trans "Letzte Stunde" %}</option>
+                                <option value="today" {% if active_uploaded == 'today' %}selected{% endif %}>{% trans "Heute" %}</option>
+                                <option value="7d" {% if active_uploaded == '7d' %}selected{% endif %}>{% trans "Letzte 7 Tage" %}</option>
+                                <option value="30d" {% if active_uploaded == '30d' %}selected{% endif %}>{% trans "Letzte 30 Tage" %}</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-2">
                             <label class="form-label small fw-semibold mb-1">{% trans "Suche" %}</label>
                             <div class="input-group input-group-sm">
-                                <input type="search" name="q" value="{{ active_query }}" class="form-control" placeholder="{% trans 'Name, Alt-Text, Tags…' %}">
+                                <input type="search" name="q" value="{{ active_query }}" class="form-control" placeholder="{% trans 'Name, Tags…' %}">
                                 <button type="submit" class="btn btn-outline-primary" title="{% trans 'Filtern' %}"><i class="bi bi-search"></i></button>
-                                {% if active_category or active_orientation or active_query or active_scope %}
+                                {% if active_category or active_orientation or active_query or active_scope or active_uploaded %}
                                 <a href="{% url 'design_studio:media_library' %}" class="btn btn-outline-secondary" title="{% trans 'Filter zurücksetzen' %}"><i class="bi bi-x-lg"></i></a>
                                 {% endif %}
                             </div>
                         </div>
-                        <div class="col-12 col-md-3 d-flex align-items-center justify-content-md-end justify-content-between gap-2">
-                            <span class="small text-muted text-nowrap">{{ filtered_count }} {% trans "Treffer" %}</span>
+                        <div class="col-12 col-md-2 d-flex align-items-center justify-content-md-end justify-content-between gap-2">
+                            <span class="small text-muted text-nowrap" id="dsLibFilteredCount">{{ filtered_count }} {% trans "Treffer" %}</span>
                             <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold text-nowrap" data-bs-toggle="modal" data-bs-target="#dsLibUploadModal">
-                                <i class="bi bi-cloud-arrow-up me-1"></i>{% trans "Bilder hochladen" %}
+                                <i class="bi bi-cloud-arrow-up me-1"></i>{% trans "Hochladen" %}
                             </button>
                         </div>
                     </form>
                 </div>
             </div>
 
+            {% if is_media_admin %}
+            <div id="dsLibBulkBar" class="alert alert-danger py-2 px-3 rounded-3 d-none d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3" data-bulk-delete-url="{% url 'design_studio:media_api_bulk_delete' %}">
+                <div class="small fw-semibold">
+                    <i class="bi bi-check2-square me-1"></i><span id="dsLibBulkCount">0</span> {% trans "Bild(er) zum Löschen markiert" %}
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" id="dsLibBulkSelectAll" class="btn btn-xs btn-sm btn-outline-secondary rounded-pill px-3 py-0">{% trans "Alle sichtbaren markieren" %}</button>
+                    <button type="button" id="dsLibBulkClear" class="btn btn-xs btn-sm btn-outline-secondary rounded-pill px-3 py-0">{% trans "Auswahl aufheben" %}</button>
+                    <button type="button" id="dsLibBulkDeleteBtn" class="btn btn-xs btn-sm btn-danger rounded-pill px-3 py-0 fw-semibold">
+                        <i class="bi bi-trash me-1"></i>{% trans "Ausgewählte löschen" %} (<span id="dsLibBulkBtnCount">0</span>)
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+
             <div class="row g-3" id="dsLibGrid">
                 {% for asset in assets %}
                 <div class="col-6 col-md-4 col-lg-3" data-asset-card="{{ asset.id }}">
                     <div class="card border shadow-sm h-100 rounded-3 overflow-hidden">
-                        <div class="bg-body-tertiary d-flex align-items-center justify-content-center overflow-hidden" style="height: 150px;">
+                        <div class="position-relative bg-body-tertiary d-flex align-items-center justify-content-center overflow-hidden" style="height: 150px;">
                             <img src="{{ asset.thumb_url }}" alt="{{ asset.alt_text }}" loading="lazy" class="w-100 h-100 object-fit-cover">
+                            {% if is_media_admin %}
+                            <label class="position-absolute top-0 start-0 m-2 bg-body bg-opacity-75 rounded-2 px-1 py-0 shadow-sm d-flex align-items-center" style="cursor: pointer;" title="{% trans 'Zum Mehrfach-Löschen markieren' %}">
+                                <input type="checkbox" class="form-check-input m-0 ds-lib-bulk-cb" value="{{ asset.id }}">
+                            </label>
+                            {% endif %}
                         </div>
                         <div class="card-body p-2 d-flex flex-column gap-1">
                             <div class="fw-semibold small text-truncate" title="{{ asset.title }}">{{ asset.title }}</div>
@@ -519,6 +549,72 @@ document.addEventListener('DOMContentLoaded', function () {
             } else {
                 window.location.reload();
             }
+        });
+    }
+
+    var bulkBar = document.getElementById('dsLibBulkBar');
+    if (bulkBar) {
+        var bulkCountEl = document.getElementById('dsLibBulkCount');
+        var bulkBtnCountEl = document.getElementById('dsLibBulkBtnCount');
+        var bulkDelBtn = document.getElementById('dsLibBulkDeleteBtn');
+        var bulkSelAll = document.getElementById('dsLibBulkSelectAll');
+        var bulkClear = document.getElementById('dsLibBulkClear');
+
+        function getBulkCbs() {
+            return Array.from(document.querySelectorAll('.ds-lib-bulk-cb'));
+        }
+        function syncBulkBar() {
+            var cbs = getBulkCbs();
+            var checked = cbs.filter(function (cb) { return cb.checked; });
+            cbs.forEach(function (cb) {
+                var card = cb.closest('.card');
+                if (card) card.classList.toggle('border-danger', cb.checked);
+            });
+            if (bulkCountEl) bulkCountEl.textContent = checked.length;
+            if (bulkBtnCountEl) bulkBtnCountEl.textContent = checked.length;
+            bulkBar.classList.toggle('d-none', checked.length === 0);
+        }
+        document.addEventListener('change', function (e) {
+            if (e.target && e.target.classList && e.target.classList.contains('ds-lib-bulk-cb')) {
+                syncBulkBar();
+            }
+        });
+        if (bulkSelAll) bulkSelAll.addEventListener('click', function () {
+            getBulkCbs().forEach(function (cb) { cb.checked = true; });
+            syncBulkBar();
+        });
+        if (bulkClear) bulkClear.addEventListener('click', function () {
+            getBulkCbs().forEach(function (cb) { cb.checked = false; });
+            syncBulkBar();
+        });
+        if (bulkDelBtn) bulkDelBtn.addEventListener('click', async function () {
+            var checked = getBulkCbs().filter(function (cb) { return cb.checked; });
+            if (!checked.length) return;
+            if (!confirm(checked.length + ' ausgewählte Bild(er) inkl. aller WebP-Derivate unwiderruflich löschen?')) return;
+            bulkDelBtn.disabled = true;
+            var fd = new FormData();
+            checked.forEach(function (cb) { fd.append('ids', cb.value); });
+            try {
+                var r = await fetch(bulkBar.dataset.bulkDeleteUrl, {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': csrf },
+                    body: fd,
+                    credentials: 'same-origin'
+                });
+                var d = await r.json();
+                if (r.ok && d && d.ok) {
+                    (d.deleted_ids || []).forEach(function (id) {
+                        var cardWrap = document.querySelector('[data-asset-card="' + id + '"]');
+                        if (cardWrap) cardWrap.remove();
+                    });
+                    syncBulkBar();
+                } else {
+                    alert((d && d.error) || 'Löschen fehlgeschlagen.');
+                }
+            } catch (err) {
+                alert('Netzwerkfehler beim Löschen.');
+            }
+            bulkDelBtn.disabled = false;
         });
     }
 
