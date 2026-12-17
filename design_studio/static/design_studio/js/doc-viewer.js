@@ -35,7 +35,29 @@
             '}',
             '.ds-pdf-pages { display: flex; flex-direction: column; align-items: center; gap: 0.65rem; padding-bottom: 0.75rem; }',
             '.ds-pdf-page-wrap { background: #fff; box-shadow: 0 2px 10px rgba(15,23,42,0.12); border-radius: 4px; overflow: hidden; max-width: 100%; }',
-            '.ds-pdf-page-wrap canvas { display: block; height: auto; }'
+            '.ds-pdf-page-wrap canvas { display: block; height: auto; }',
+            '.ds-doc-viewer-modal .ds-md-preview {',
+            '  max-width: 820px; margin: 0.5rem auto; padding: clamp(1rem, 3vw, 2.25rem);',
+            '  background: var(--bs-body-bg, #fff); border: 1px solid var(--bs-border-color, #dee2e6);',
+            '  border-radius: 0.5rem; box-shadow: 0 1px 4px rgba(15,23,42,0.06);',
+            '}',
+            '.ds-md-preview { line-height: 1.65; word-break: break-word; color: var(--bs-body-color, inherit); }',
+            '.ds-md-preview > :first-child { margin-top: 0; }',
+            '.ds-md-preview > :last-child { margin-bottom: 0; }',
+            '.ds-md-preview h1, .ds-md-preview h2, .ds-md-preview h3, .ds-md-preview h4, .ds-md-preview h5, .ds-md-preview h6 { font-weight: 700; line-height: 1.3; margin-top: 1.35em; margin-bottom: 0.55em; }',
+            '.ds-md-preview h1 { font-size: 1.65rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--bs-border-color, #dee2e6); }',
+            '.ds-md-preview h2 { font-size: 1.35rem; padding-bottom: 0.25rem; border-bottom: 1px solid var(--bs-border-color, #dee2e6); }',
+            '.ds-md-preview h3 { font-size: 1.15rem; }',
+            '.ds-md-preview h4, .ds-md-preview h5, .ds-md-preview h6 { font-size: 1rem; }',
+            '.ds-md-preview p { margin-bottom: 0.85rem; }',
+            '.ds-md-preview ul, .ds-md-preview ol { padding-left: 1.5rem; margin-bottom: 0.85rem; }',
+            '.ds-md-preview ul.list-unstyled { padding-left: 0.25rem; }',
+            '.ds-md-preview li + li { margin-top: 0.2rem; }',
+            '.ds-md-preview blockquote { margin: 1rem 0; padding: 0.5rem 1rem; border-left: 4px solid var(--bs-primary, #0d6efd); background: var(--bs-tertiary-bg, #f8f9fa); border-radius: 0 0.375rem 0.375rem 0; color: var(--bs-secondary-color, #495057); }',
+            '.ds-md-preview code { font-size: 0.88em; padding: 0.12em 0.35em; border-radius: 0.25rem; background: var(--bs-tertiary-bg, #f1f5f9); }',
+            '.ds-md-preview pre.ds-md-code { margin: 1rem 0; padding: 0.85rem 1rem; border-radius: 0.5rem; background: var(--bs-tertiary-bg, #f1f5f9); border: 1px solid var(--bs-border-color, #dee2e6); overflow-x: auto; }',
+            '.ds-md-preview pre.ds-md-code code { padding: 0; background: transparent; font-size: 0.85rem; }',
+            '.ds-md-preview hr { margin: 1.25rem 0; opacity: 0.25; }'
         ].join('\n');
         document.head.appendChild(st);
     }
