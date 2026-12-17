@@ -1593,6 +1593,109 @@ class MediaHandlingTests(TestCase):
                 with self.assertRaises(CommandError):
                     call_command("design_studio_doctor", "--strict", stdout=StringIO())
 
+    def test_security_guard_open_redirect_headers_methods_and_login_rate_limit(self):
+        from django.contrib.auth.models import AnonymousUser
+        from django.core.cache import cache
+        from django.http import HttpResponse, HttpResponseRedirect
+        from django.test import RequestFactory, override_settings
+        from design_studio.middleware import RolePreviewMiddleware, SecurityGuardMiddleware
+        from design_studio.security import allow_external_redirect, safe_redirect
+
+        cache.clear()
+        rf = RequestFactory()
+
+        # 1. Open redirect blocked in enforce mode (via RolePreviewMiddleware zero-touch hook)
+        mw = RolePreviewMiddleware(lambda req: HttpResponseRedirect("https://evil.example/phish"))
+        req = rf.get("/any/", HTTP_HOST="app.example.org")
+        req.user = AnonymousUser()
+        req.session = {}
+        resp = mw(req)
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(resp["Location"], "/")
+        self.assertEqual(resp["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(resp["X-Frame-Options"], "SAMEORIGIN")
+        self.assertEqual(resp["Referrer-Policy"], "strict-origin-when-cross-origin")
+
+        # 2. Protocol-relative & backslash redirect tricks blocked
+        for bad_target in ("//evil.example/x", r"/\evil.example/x"):
+            mw_bad = SecurityGuardMiddleware(lambda req, t=bad_target: HttpResponseRedirect(t))
+            r_bad = mw_bad(rf.get("/x/", HTTP_HOST="app.example.org"))
+            self.assertEqual(r_bad["Location"], "/")
+
+        # 3. Relative redirect, allowed host, and explicit opt-out remain intact
+        mw_rel = SecurityGuardMiddleware(lambda req: HttpResponseRedirect("/intern/ok/"))
+        self.assertEqual(mw_rel(rf.get("/x/", HTTP_HOST="app.example.org"))["Location"], "/intern/ok/")
+
+        with override_settings(DS_ALLOWED_REDIRECT_HOSTS=["checkout.stripe.com"]):
+            mw_wl = SecurityGuardMiddleware(lambda req: HttpResponseRedirect("https://checkout.stripe.com/pay"))
+            self.assertEqual(mw_wl(rf.get("/x/", HTTP_HOST="app.example.org"))["Location"], "https://checkout.stripe.com/pay")
+
+        mw_opt = SecurityGuardMiddleware(lambda req: allow_external_redirect(HttpResponseRedirect("https://partner.example/go")))
+        self.assertEqual(mw_opt(rf.get("/x/", HTTP_HOST="app.example.org"))["Location"], "https://partner.example/go")
+
+        # 4. report_only does not rewrite Location
+        with override_settings(DS_OPEN_REDIRECT_MODE="report_only"):
+            mw_ro = SecurityGuardMiddleware(lambda req: HttpResponseRedirect("https://evil.example/ro"))
+            self.assertEqual(mw_ro(rf.get("/x/", HTTP_HOST="app.example.org"))["Location"], "https://evil.example/ro")
+
+        # 5. safe_redirect helper
+        r_sr = safe_redirect(rf.get("/x/", HTTP_HOST="app.example.org"), "https://evil.example", fallback="/home/")
+        self.assertEqual(r_sr["Location"], "/home/")
+
+        # 6. TRACE method blocked with 405
+        mw_ok = SecurityGuardMiddleware(lambda req: HttpResponse("ok"))
+        r_trace = mw_ok(rf.generic("TRACE", "/x/", HTTP_HOST="app.example.org"))
+        self.assertEqual(r_trace.status_code, 405)
+
+        # 7. Login POST brute-force rate limit (X-Forwarded-For aware)
+        cache.clear()
+        with override_settings(DS_LOGIN_RATE_LIMIT_MAX_ATTEMPTS=2):
+            mw_fail_login = SecurityGuardMiddleware(lambda req: HttpResponse("invalid", status=200))
+            for _ in range(2):
+                req_l = rf.post("/accounts/login/", HTTP_X_FORWARDED_FOR="198.51.100.7, 10.0.0.1")
+                req_l.user = AnonymousUser()
+                self.assertEqual(mw_fail_login(req_l).status_code, 200)
+            req_blocked = rf.post("/accounts/login/", HTTP_X_FORWARDED_FOR="198.51.100.7, 10.0.0.1")
+            req_blocked.user = AnonymousUser()
+            r_429 = mw_fail_login(req_blocked)
+            self.assertEqual(r_429.status_code, 429)
+            self.assertIn("Retry-After", r_429)
+
+    def test_ds_security_audit_scanner(self):
+        import tempfile
+        from io import StringIO
+        from pathlib import Path
+        from django.core.management import call_command
+
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)
+            (p / "views.py").write_text(
+                "from django.shortcuts import redirect\n"
+                "@csrf_exempt\n"
+                "def bad_view(request):\n"
+                "    nxt = request.POST.get('next')\n"
+                "    return redirect(nxt)\n"
+                "def ok_view(request):\n"
+                "    nxt = request.POST.get('next')\n"
+                "    return safe_redirect(request, nxt)\n"
+                "def cmd():\n"
+                "    subprocess.run('ls', shell=True)\n",
+                encoding="utf-8",
+            )
+            (p / "tpl.html").write_text("<div>{{ user_html|safe }}</div>\n", encoding="utf-8")
+
+            out = StringIO()
+            call_command("ds_security_audit", "--path", str(p), "--json", stdout=out)
+            report = json.loads(out.getvalue())
+            rules = {f["rule"] for f in report["findings"]}
+            self.assertIn("open_redirect", rules)
+            self.assertIn("csrf_exempt", rules)
+            self.assertIn("subprocess_shell_true", rules)
+            self.assertIn("template_safe_filter", rules)
+            # Only the unsafe redirect (line 5) should be flagged, not ok_view (line 8)
+            or_lines = [f["line"] for f in report["findings"] if f["rule"] == "open_redirect"]
+            self.assertEqual(or_lines, [5])
+
 
 if __name__ == "__main__":
     from django.test.runner import DiscoverRunner

@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from django.contrib.auth.models import Group
 
+from .security import run_security_guard
+
 SESSION_PREVIEW_ROLE_KEY = "ds_preview_role"
 
 _BYPASS_PREFIXES = (
@@ -171,4 +173,14 @@ class RolePreviewMiddleware:
                     if not path.startswith(_BYPASS_PREFIXES):
                         request.user = RolePreviewUserProxy(user, group)
 
-        return self.get_response(request)
+        return run_security_guard(request, self.get_response)
+
+
+class SecurityGuardMiddleware:
+    """Central runtime security middleware (Open-Redirect guard, headers, login rate-limit)."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        return run_security_guard(request, self.get_response)
