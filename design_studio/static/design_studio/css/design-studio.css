@@ -2682,6 +2682,7 @@ body[data-genre="meer"] { --ds-genre-accent: #0284C7; }
 }
 body[data-card-surface="liquid"] .card-header .ds-header-badge,
 body[data-card-surface="liquid"] .card-header .badge.bg-white.text-white,
+body[data-card-surface="liquid"] .card-header .btn.bg-white.text-white,
 .card-header.bg-white .ds-header-badge,
 .card-header.bg-light .ds-header-badge,
 .card-header.bg-body-tertiary .ds-header-badge {
@@ -2691,6 +2692,7 @@ body[data-card-surface="liquid"] .card-header .badge.bg-white.text-white,
 }
 [data-bs-theme="dark"] body[data-card-surface="liquid"] .card-header .ds-header-badge,
 [data-bs-theme="dark"] body[data-card-surface="liquid"] .card-header .badge.bg-white.text-white,
+[data-bs-theme="dark"] body[data-card-surface="liquid"] .card-header .btn.bg-white.text-white,
 [data-bs-theme="dark"] .card-header.bg-white .ds-header-badge,
 [data-bs-theme="dark"] .card-header.bg-light .ds-header-badge,
 [data-bs-theme="dark"] .card-header.bg-body-tertiary .ds-header-badge {
@@ -2725,6 +2727,12 @@ body[data-card-surface="liquid"] .card-header .btn-outline-light:hover,
     background-color: var(--ds-filter-pill-bg, color-mix(in srgb, var(--app-primary, #3b82f6) 18%, var(--bs-body-bg, #0f172a))) !important;
     border-color: var(--ds-filter-pill-border, rgba(255, 255, 255, 0.28)) !important;
     color: #f1f5f9 !important;
+}
+body[data-card-surface="liquid"] .card-header :is(h1, h2, h3, h4, h5, h6, .btn-link, small, div, span).text-white:not(.badge):not(.btn.bg-primary):not(.btn.bg-success):not(.btn.bg-danger):not(.btn.bg-info):not(.bg-white),
+.card-header.bg-white :is(h1, h2, h3, h4, h5, h6, .btn-link, small, div, span).text-white:not(.badge):not(.btn.bg-primary):not(.btn.bg-success):not(.btn.bg-danger):not(.btn.bg-info):not(.bg-white),
+.card-header.bg-light :is(h1, h2, h3, h4, h5, h6, .btn-link, small, div, span).text-white:not(.badge):not(.btn.bg-primary):not(.btn.bg-success):not(.btn.bg-danger):not(.btn.bg-info):not(.bg-white),
+.card-header.bg-body-tertiary :is(h1, h2, h3, h4, h5, h6, .btn-link, small, div, span).text-white:not(.badge):not(.btn.bg-primary):not(.btn.bg-success):not(.btn.bg-danger):not(.btn.bg-info):not(.bg-white) {
+    color: var(--app-card-color, var(--bs-body-color, #1e293b)) !important;
 }
 body:not([data-card-surface="liquid"]) .card:not(.metric-card) > .card-header:not(.bg-white):not(.bg-light):not(.bg-transparent):not(.bg-body-tertiary) .btn-outline-secondary,
 body:not([data-card-surface="liquid"]) .card:not(.metric-card) > .card-header:not(.bg-white):not(.bg-light):not(.bg-transparent):not(.bg-body-tertiary) .btn-outline-primary,
