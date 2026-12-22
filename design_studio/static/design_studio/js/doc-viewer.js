@@ -57,7 +57,11 @@
             '.ds-md-preview code { font-size: 0.88em; padding: 0.12em 0.35em; border-radius: 0.25rem; background: var(--bs-tertiary-bg, #f1f5f9); }',
             '.ds-md-preview pre.ds-md-code { margin: 1rem 0; padding: 0.85rem 1rem; border-radius: 0.5rem; background: var(--bs-tertiary-bg, #f1f5f9); border: 1px solid var(--bs-border-color, #dee2e6); overflow-x: auto; }',
             '.ds-md-preview pre.ds-md-code code { padding: 0; background: transparent; font-size: 0.85rem; }',
-            '.ds-md-preview hr { margin: 1.25rem 0; opacity: 0.25; }'
+            '.ds-md-preview hr { margin: 1.25rem 0; opacity: 0.25; }',
+            '.ds-doc-editor-wrap { max-width: 960px; margin: 0.25rem auto; text-align: left; display: flex; flex-direction: column; gap: 0.5rem; }',
+            '.ds-doc-editor-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; padding: 0.45rem 0.6rem; background: var(--bs-body-bg, #fff); border: 1px solid var(--bs-border-color, #dee2e6); border-radius: 0.5rem; }',
+            '.ds-doc-editor-textarea { width: 100%; min-height: min(62vh, 560px); font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.9rem; line-height: 1.55; resize: vertical; background: var(--bs-body-bg, #fff); color: var(--bs-body-color, inherit); }',
+            '.ds-doc-backups-menu { min-width: 290px; max-height: 280px; overflow-y: auto; }'
         ].join('\n');
         document.head.appendChild(st);
     }
@@ -204,6 +208,265 @@
         return clean(fname) || clean(url);
     }
 
+    function getCsrfToken(explicitToken) {
+        if (explicitToken) return explicitToken;
+        var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+        return m ? decodeURIComponent(m[1]) : '';
+    }
+
+    function escapeHtml(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function insertAroundSelection(ta, before, after, placeholder) {
+        var start = ta.selectionStart || 0;
+        var end = ta.selectionEnd || 0;
+        var sel = ta.value.slice(start, end) || placeholder || '';
+        ta.value = ta.value.slice(0, start) + before + sel + after + ta.value.slice(end);
+        ta.focus();
+        ta.setSelectionRange(start + before.length, start + before.length + sel.length);
+    }
+
+    function openInlineEditor(container, editorOpts) {
+        injectStyles();
+        if (!container) return;
+        editorOpts = editorOpts || {};
+        var editUrl = editorOpts.editUrl || '';
+        if (!editUrl) return;
+        var ext = String(editorOpts.ext || '').toLowerCase();
+        var isMd = ext === '.md' || ext === '.markdown' || ext === 'md' || ext === 'markdown';
+        var state = {
+            rawContent: typeof editorOpts.rawContent === 'string' ? editorOpts.rawContent : '',
+            previewHtml: typeof editorOpts.previewHtml === 'string' ? editorOpts.previewHtml : container.innerHTML,
+            backups: Array.isArray(editorOpts.backups) ? editorOpts.backups.slice() : []
+        };
+        var csrfToken = getCsrfToken(editorOpts.csrfToken);
+
+        container.innerHTML = '';
+        var wrap = document.createElement('div');
+        wrap.className = 'ds-doc-editor-wrap';
+
+        var tb = document.createElement('div');
+        tb.className = 'ds-doc-editor-toolbar';
+
+        var leftGroup = document.createElement('div');
+        leftGroup.className = 'd-flex flex-wrap align-items-center gap-1';
+        if (isMd) {
+            var mdBtns = [
+                { lbl: 'H2', title: 'Überschrift', fn: function (ta) { insertAroundSelection(ta, '\n## ', '\n', 'Überschrift'); } },
+                { lbl: 'B', title: 'Fett', cls: 'fw-bold', fn: function (ta) { insertAroundSelection(ta, '**', '**', 'Fett'); } },
+                { lbl: 'I', title: 'Kursiv', cls: 'fst-italic', fn: function (ta) { insertAroundSelection(ta, '*', '*', 'Kursiv'); } },
+                { lbl: '• Liste', title: 'Liste', fn: function (ta) { insertAroundSelection(ta, '\n- ', '', 'Listenpunkt'); } },
+                { lbl: 'Link', title: 'Link einfügen', fn: function (ta) { insertAroundSelection(ta, '[', '](https://)', 'Linktext'); } },
+                { lbl: 'Tabelle', title: 'Tabelle einfügen', fn: function (ta) { insertAroundSelection(ta, '\n| Spalte 1 | Spalte 2 |\n| --- | --- |\n| ', ' | Wert |\n', 'Wert'); } }
+            ];
+            mdBtns.forEach(function (spec) {
+                var b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'btn btn-sm btn-outline-secondary py-0 px-2 ' + (spec.cls || '');
+                b.title = spec.title;
+                b.textContent = spec.lbl;
+                b.addEventListener('click', function () { spec.fn(ta); });
+                leftGroup.appendChild(b);
+            });
+        }
+
+        var bkpDrop = document.createElement('div');
+        bkpDrop.className = 'dropdown';
+        var bkpToggle = document.createElement('button');
+        bkpToggle.type = 'button';
+        bkpToggle.className = 'btn btn-sm btn-outline-secondary rounded-pill py-0 px-2 dropdown-toggle';
+        bkpToggle.setAttribute('data-bs-toggle', 'dropdown');
+        bkpToggle.setAttribute('aria-expanded', 'false');
+        var bkpMenu = document.createElement('div');
+        bkpMenu.className = 'dropdown-menu ds-doc-backups-menu p-2 shadow-sm';
+        bkpDrop.appendChild(bkpToggle);
+        bkpDrop.appendChild(bkpMenu);
+        leftGroup.appendChild(bkpDrop);
+
+        var rightGroup = document.createElement('div');
+        rightGroup.className = 'd-flex flex-wrap align-items-center gap-2 ms-auto';
+        var statusEl = document.createElement('span');
+        statusEl.className = 'small text-muted';
+        var cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'btn btn-sm btn-outline-secondary rounded-pill px-3';
+        cancelBtn.textContent = 'Abbrechen';
+        var saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.className = 'btn btn-sm btn-primary rounded-pill px-3 fw-semibold';
+        saveBtn.innerHTML = '<i class="bi bi-check2 me-1"></i>Speichern';
+        rightGroup.appendChild(statusEl);
+        rightGroup.appendChild(cancelBtn);
+        rightGroup.appendChild(saveBtn);
+
+        tb.appendChild(leftGroup);
+        tb.appendChild(rightGroup);
+
+        var ta = document.createElement('textarea');
+        ta.className = 'form-control ds-doc-editor-textarea';
+        ta.value = state.rawContent;
+        ta.spellcheck = true;
+
+        var hintEl = document.createElement('div');
+        hintEl.className = 'small text-muted px-1';
+        hintEl.innerHTML = '<i class="bi bi-shield-check me-1"></i>Beim Speichern wird automatisch eine Sicherheitskopie des bisherigen Stands angelegt. Tipp: <kbd>Strg</kbd>+<kbd>S</kbd> speichert direkt.';
+
+        wrap.appendChild(tb);
+        wrap.appendChild(ta);
+        wrap.appendChild(hintEl);
+        container.appendChild(wrap);
+
+        function notifyUpdate() {
+            if (typeof editorOpts.onUpdate === 'function') {
+                editorOpts.onUpdate({
+                    rawContent: state.rawContent,
+                    previewHtml: state.previewHtml,
+                    backups: state.backups
+                });
+            }
+        }
+
+        function postAction(payload) {
+            return fetch(editUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify(payload)
+            }).then(function (r) {
+                return r.json().then(function (data) {
+                    if (!r.ok || data.status !== 'ok') {
+                        throw new Error((data && data.message) || ('Fehler ' + r.status));
+                    }
+                    return data;
+                });
+            });
+        }
+
+        function renderBackupsMenu() {
+            var count = state.backups.length;
+            bkpDrop.classList.toggle('d-none', count === 0);
+            bkpToggle.innerHTML = '<i class="bi bi-clock-history me-1"></i>Sicherungen (' + count + ')';
+            bkpMenu.innerHTML = '';
+            if (!count) return;
+            state.backups.forEach(function (b) {
+                var row = document.createElement('div');
+                row.className = 'd-flex align-items-center justify-content-between gap-2 py-1 border-bottom small';
+                var meta = document.createElement('div');
+                meta.className = 'min-w-0';
+                meta.innerHTML = '<div class="fw-semibold text-truncate">' + escapeHtml(b.created_at) + '</div>' +
+                    '<div class="text-muted text-truncate" style="font-size:0.75rem;">' +
+                    (b.created_by ? escapeHtml(b.created_by) + ' · ' : '') +
+                    Math.max(1, Math.round((b.size_bytes || 0) / 1024)) + ' KB</div>';
+                var acts = document.createElement('div');
+                acts.className = 'd-flex align-items-center gap-1 flex-shrink-0';
+
+                var rBtn = document.createElement('button');
+                rBtn.type = 'button';
+                rBtn.className = 'btn btn-sm btn-outline-primary py-0 px-2';
+                rBtn.title = 'Diesen Stand wiederherstellen';
+                rBtn.innerHTML = '<i class="bi bi-arrow-counterclockwise"></i>';
+                rBtn.addEventListener('click', function () {
+                    if (!window.confirm('Sicherung vom ' + b.created_at + ' wiederherstellen? (Der aktuelle Stand wird ebenfalls gesichert.)')) return;
+                    statusEl.textContent = 'Stelle wieder her…';
+                    postAction({ action: 'restore', backup_id: b.id })
+                        .then(function (data) {
+                            state.rawContent = typeof data.raw_content === 'string' ? data.raw_content : state.rawContent;
+                            state.previewHtml = data.html || state.previewHtml;
+                            state.backups = Array.isArray(data.backups) ? data.backups : state.backups;
+                            notifyUpdate();
+                            container.innerHTML = state.previewHtml;
+                        })
+                        .catch(function (err) {
+                            statusEl.textContent = err.message || 'Wiederherstellen fehlgeschlagen.';
+                            statusEl.className = 'small text-danger';
+                        });
+                });
+
+                var dBtn = document.createElement('button');
+                dBtn.type = 'button';
+                dBtn.className = 'btn btn-sm btn-outline-danger py-0 px-2';
+                dBtn.title = 'Diese Sicherung löschen';
+                dBtn.innerHTML = '<i class="bi bi-trash"></i>';
+                dBtn.addEventListener('click', function () {
+                    postAction({ action: 'delete_backup', backup_id: b.id })
+                        .then(function (data) {
+                            state.backups = Array.isArray(data.backups) ? data.backups : [];
+                            notifyUpdate();
+                            renderBackupsMenu();
+                        })
+                        .catch(function (err) {
+                            statusEl.textContent = err.message || 'Löschen fehlgeschlagen.';
+                            statusEl.className = 'small text-danger';
+                        });
+                });
+
+                acts.appendChild(rBtn);
+                acts.appendChild(dBtn);
+                row.appendChild(meta);
+                row.appendChild(acts);
+                bkpMenu.appendChild(row);
+            });
+
+            var purgeBtn = document.createElement('button');
+            purgeBtn.type = 'button';
+            purgeBtn.className = 'btn btn-sm btn-outline-danger w-100 mt-2';
+            purgeBtn.innerHTML = '<i class="bi bi-trash3 me-1"></i>Alle Sicherungen bereinigen';
+            purgeBtn.addEventListener('click', function () {
+                if (!window.confirm('Alle ' + state.backups.length + ' Sicherungen dieses Dokuments endgültig löschen?')) return;
+                postAction({ action: 'purge_backups' })
+                    .then(function () {
+                        state.backups = [];
+                        notifyUpdate();
+                        renderBackupsMenu();
+                        statusEl.textContent = 'Sicherungen bereinigt.';
+                        statusEl.className = 'small text-success';
+                    })
+                    .catch(function (err) {
+                        statusEl.textContent = err.message || 'Bereinigen fehlgeschlagen.';
+                        statusEl.className = 'small text-danger';
+                    });
+            });
+            bkpMenu.appendChild(purgeBtn);
+        }
+
+        function doSave() {
+            saveBtn.disabled = true;
+            statusEl.textContent = 'Speichere…';
+            statusEl.className = 'small text-muted';
+            postAction({ action: 'save', content: ta.value })
+                .then(function (data) {
+                    state.rawContent = typeof data.raw_content === 'string' ? data.raw_content : ta.value;
+                    state.previewHtml = data.html || state.previewHtml;
+                    state.backups = Array.isArray(data.backups) ? data.backups : state.backups;
+                    notifyUpdate();
+                    container.innerHTML = state.previewHtml;
+                })
+                .catch(function (err) {
+                    saveBtn.disabled = false;
+                    statusEl.textContent = err.message || 'Speichern fehlgeschlagen.';
+                    statusEl.className = 'small text-danger';
+                });
+        }
+
+        saveBtn.addEventListener('click', doSave);
+        cancelBtn.addEventListener('click', function () {
+            container.innerHTML = state.previewHtml;
+        });
+        ta.addEventListener('keydown', function (ev) {
+            if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's') {
+                ev.preventDefault();
+                doSave();
+            }
+        });
+
+        renderBackupsMenu();
+        ta.focus();
+    }
+
     function render(container, opts) {
         injectStyles();
         if (!container) return;
@@ -214,10 +477,15 @@
         var previewUrl = opts.previewUrl || '';
         var dlUrl = opts.downloadUrl || viewUrl;
         var extracted = opts.extracted || '';
+        var editBtn = opts.editBtn || null;
         var ext = guessExt(fname, viewUrl);
 
         container.innerHTML = '';
         delete container.dataset.dsPdfToken;
+        if (editBtn) {
+            editBtn.classList.add('d-none');
+            editBtn.onclick = null;
+        }
 
         if (viewUrl && ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp'].indexOf(ext) !== -1) {
             var img = document.createElement('img');
@@ -264,6 +532,31 @@
                         render(container, Object.assign({}, opts, { filename: data.filename || fname, viewUrl: vUrl, previewUrl: '' }));
                     } else {
                         container.innerHTML = data.html || '<div class="text-muted py-4">Keine Vorschau verfügbar.</div>';
+                        if (editBtn && data.can_edit && data.edit_url) {
+                            var editState = {
+                                rawContent: typeof data.raw_content === 'string' ? data.raw_content : '',
+                                previewHtml: container.innerHTML,
+                                backups: Array.isArray(data.backups) ? data.backups : [],
+                                ext: data.ext || ('.' + dfExt),
+                                editUrl: data.edit_url
+                            };
+                            editBtn.classList.remove('d-none');
+                            editBtn.onclick = function () {
+                                openInlineEditor(container, {
+                                    rawContent: editState.rawContent,
+                                    previewHtml: editState.previewHtml,
+                                    backups: editState.backups,
+                                    ext: editState.ext,
+                                    editUrl: editState.editUrl,
+                                    csrfToken: opts.csrfToken || '',
+                                    onUpdate: function (next) {
+                                        if (typeof next.rawContent === 'string') editState.rawContent = next.rawContent;
+                                        if (typeof next.previewHtml === 'string') editState.previewHtml = next.previewHtml;
+                                        if (Array.isArray(next.backups)) editState.backups = next.backups;
+                                    }
+                                });
+                            };
+                        }
                     }
                 })
                 .catch(function () {
@@ -319,6 +612,7 @@
     injectStyles();
     window.DSDocViewer = {
         render: render,
+        openInlineEditor: openInlineEditor,
         bindModalBackButton: bindModalBackButton
     };
 })();
