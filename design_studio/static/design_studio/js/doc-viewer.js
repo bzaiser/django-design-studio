@@ -58,10 +58,16 @@
             '.ds-md-preview pre.ds-md-code { margin: 1rem 0; padding: 0.85rem 1rem; border-radius: 0.5rem; background: var(--bs-tertiary-bg, #f1f5f9); border: 1px solid var(--bs-border-color, #dee2e6); overflow-x: auto; }',
             '.ds-md-preview pre.ds-md-code code { padding: 0; background: transparent; font-size: 0.85rem; }',
             '.ds-md-preview hr { margin: 1.25rem 0; opacity: 0.25; }',
+            '.ds-md-preview img.ds-md-inline-img { display: inline-block; vertical-align: middle; margin: 0 0.35rem 0 0; border-radius: 0.25rem; object-fit: contain; }',
             '.ds-doc-editor-wrap { max-width: 960px; margin: 0.25rem auto; text-align: left; display: flex; flex-direction: column; gap: 0.5rem; }',
             '.ds-doc-editor-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; padding: 0.45rem 0.6rem; background: var(--bs-body-bg, #fff); border: 1px solid var(--bs-border-color, #dee2e6); border-radius: 0.5rem; }',
             '.ds-doc-editor-textarea { width: 100%; min-height: min(62vh, 560px); font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.9rem; line-height: 1.55; resize: vertical; background: var(--bs-body-bg, #fff); color: var(--bs-body-color, inherit); }',
-            '.ds-doc-backups-menu { min-width: 290px; max-height: 280px; overflow-y: auto; }'
+            '.ds-doc-backups-menu { min-width: 290px; max-height: 280px; overflow-y: auto; }',
+            '.ds-doc-media-panel { padding: 0.6rem; background: var(--bs-body-bg, #fff); border: 1px solid var(--bs-border-color, #dee2e6); border-radius: 0.5rem; }',
+            '.ds-doc-media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 0.5rem; max-height: 240px; overflow-y: auto; }',
+            '.ds-doc-media-card { cursor: pointer; border: 1px solid var(--bs-border-color, #dee2e6); border-radius: 0.375rem; padding: 0.25rem; background: var(--bs-tertiary-bg, #f8f9fa); text-align: center; transition: border-color 0.15s, transform 0.12s; }',
+            '.ds-doc-media-card:hover { border-color: var(--bs-primary, #0d6efd); transform: translateY(-1px); }',
+            '.ds-doc-media-card img { width: 100%; height: 68px; object-fit: cover; border-radius: 0.25rem; display: block; }'
         ].join('\n');
         document.head.appendChild(st);
     }
@@ -251,6 +257,8 @@
 
         var leftGroup = document.createElement('div');
         leftGroup.className = 'd-flex flex-wrap align-items-center gap-1';
+        var mediaApiUrl = editorOpts.mediaApiUrl || '';
+        var mediaPanel = null;
         if (isMd) {
             var mdBtns = [
                 { lbl: 'H2', title: 'Überschrift', fn: function (ta) { insertAroundSelection(ta, '\n## ', '\n', 'Überschrift'); } },
@@ -269,6 +277,98 @@
                 b.addEventListener('click', function () { spec.fn(ta); });
                 leftGroup.appendChild(b);
             });
+            if (mediaApiUrl) {
+                var mediaBtn = document.createElement('button');
+                mediaBtn.type = 'button';
+                mediaBtn.className = 'btn btn-sm btn-outline-primary py-0 px-2';
+                mediaBtn.title = 'Bild aus der Mediathek einfügen';
+                mediaBtn.innerHTML = '<i class="bi bi-images me-1"></i>Mediathek';
+                leftGroup.appendChild(mediaBtn);
+
+                mediaPanel = document.createElement('div');
+                mediaPanel.className = 'ds-doc-media-panel d-none';
+                mediaPanel.innerHTML =
+                    '<div class="d-flex flex-wrap align-items-center gap-2 mb-2">' +
+                        '<input type="search" class="form-control form-control-sm flex-grow-1" style="min-width:160px; max-width:280px;" placeholder="Mediathek durchsuchen…" data-role="media-q">' +
+                        '<select class="form-select form-select-sm" style="width:auto;" data-role="media-size" title="Einfüge-Größe">' +
+                            '<option value="md">Original (Markdown)</option>' +
+                            '<option value="32">Icon (32 px inline)</option>' +
+                            '<option value="48" selected>Logo (48 px inline)</option>' +
+                            '<option value="64">Logo groß (64 px inline)</option>' +
+                            '<option value="200">Klein (200 px)</option>' +
+                            '<option value="420">Mittel (420 px)</option>' +
+                        '</select>' +
+                        '<button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 ms-auto" data-role="media-close" title="Schließen"><i class="bi bi-x-lg"></i></button>' +
+                    '</div>' +
+                    '<div class="ds-doc-media-grid" data-role="media-grid"><div class="small text-muted py-2">Lade Mediathek…</div></div>';
+
+                var qInp = mediaPanel.querySelector('[data-role="media-q"]');
+                var szSel = mediaPanel.querySelector('[data-role="media-size"]');
+                var mGrid = mediaPanel.querySelector('[data-role="media-grid"]');
+                var mClose = mediaPanel.querySelector('[data-role="media-close"]');
+                var mLoaded = false;
+                var mTimer = null;
+
+                function loadMediaGrid(qStr) {
+                    mGrid.innerHTML = '<div class="small text-muted py-2"><span class="spinner-border spinner-border-sm me-1"></span>Lade…</div>';
+                    var sep = mediaApiUrl.indexOf('?') === -1 ? '?' : '&';
+                    var url = mediaApiUrl + sep + 'relaxed=1&limit=36' + (qStr ? ('&q=' + encodeURIComponent(qStr)) : '');
+                    fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+                        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                        .then(function (d) {
+                            var items = (d && Array.isArray(d.items)) ? d.items : [];
+                            mGrid.innerHTML = '';
+                            if (!items.length) {
+                                mGrid.innerHTML = '<div class="small text-muted py-2">Keine Bilder gefunden.</div>';
+                                return;
+                            }
+                            items.forEach(function (a) {
+                                var card = document.createElement('button');
+                                card.type = 'button';
+                                card.className = 'ds-doc-media-card';
+                                card.title = a.title || a.original_filename || 'Bild einfügen';
+                                var altTxt = (a.alt_text || a.title || a.original_filename || 'Bild').replace(/"/g, '');
+                                card.innerHTML =
+                                    '<img src="' + escapeHtml(a.thumb_url || a.url) + '" alt="' + escapeHtml(altTxt) + '" loading="lazy">' +
+                                    '<div class="small text-truncate mt-1" style="font-size:0.72rem;">' + escapeHtml(a.title || a.original_filename || 'Bild') + '</div>';
+                                card.addEventListener('click', function () {
+                                    var sz = szSel ? szSel.value : 'md';
+                                    var snippet = '';
+                                    if (sz === 'md') {
+                                        snippet = '![' + altTxt + '](' + a.url + ')';
+                                    } else if (sz === '32' || sz === '48' || sz === '64') {
+                                        snippet = '<img src="' + a.url + '" width="' + sz + '" height="' + sz + '" valign="middle" alt="' + altTxt + '"> ';
+                                    } else {
+                                        snippet = '<img src="' + a.url + '" width="' + sz + '" alt="' + altTxt + '">';
+                                    }
+                                    insertAroundSelection(ta, snippet, '', '');
+                                    mediaPanel.classList.add('d-none');
+                                });
+                                mGrid.appendChild(card);
+                            });
+                        })
+                        .catch(function () {
+                            mGrid.innerHTML = '<div class="small text-danger py-2">Mediathek konnte nicht geladen werden.</div>';
+                        });
+                }
+
+                mediaBtn.addEventListener('click', function () {
+                    var willShow = mediaPanel.classList.contains('d-none');
+                    mediaPanel.classList.toggle('d-none', !willShow);
+                    if (willShow && !mLoaded) {
+                        mLoaded = true;
+                        loadMediaGrid('');
+                    }
+                    if (willShow && qInp) qInp.focus();
+                });
+                if (mClose) mClose.addEventListener('click', function () { mediaPanel.classList.add('d-none'); });
+                if (qInp) {
+                    qInp.addEventListener('input', function () {
+                        clearTimeout(mTimer);
+                        mTimer = setTimeout(function () { loadMediaGrid(qInp.value.trim()); }, 220);
+                    });
+                }
+            }
         }
 
         var bkpDrop = document.createElement('div');
@@ -313,6 +413,7 @@
         hintEl.innerHTML = '<i class="bi bi-shield-check me-1"></i>Beim Speichern wird automatisch eine Sicherheitskopie des bisherigen Stands angelegt. Tipp: <kbd>Strg</kbd>+<kbd>S</kbd> speichert direkt.';
 
         wrap.appendChild(tb);
+        if (mediaPanel) wrap.appendChild(mediaPanel);
         wrap.appendChild(ta);
         wrap.appendChild(hintEl);
         container.appendChild(wrap);
@@ -538,7 +639,8 @@
                                 previewHtml: container.innerHTML,
                                 backups: Array.isArray(data.backups) ? data.backups : [],
                                 ext: data.ext || ('.' + dfExt),
-                                editUrl: data.edit_url
+                                editUrl: data.edit_url,
+                                mediaApiUrl: data.media_api_url || ''
                             };
                             editBtn.classList.remove('d-none');
                             editBtn.onclick = function () {
@@ -548,6 +650,7 @@
                                     backups: editState.backups,
                                     ext: editState.ext,
                                     editUrl: editState.editUrl,
+                                    mediaApiUrl: editState.mediaApiUrl,
                                     csrfToken: opts.csrfToken || '',
                                     onUpdate: function (next) {
                                         if (typeof next.rawContent === 'string') editState.rawContent = next.rawContent;
