@@ -59,9 +59,9 @@
             '.ds-md-preview pre.ds-md-code code { padding: 0; background: transparent; font-size: 0.85rem; }',
             '.ds-md-preview hr { margin: 1.25rem 0; opacity: 0.25; }',
             '.ds-md-preview img.ds-md-inline-img { display: inline-block; vertical-align: middle; margin: 0 0.35rem 0 0; border-radius: 0.25rem; object-fit: contain; }',
-            '.ds-doc-editor-wrap { max-width: 960px; margin: 0.25rem auto; text-align: left; display: flex; flex-direction: column; gap: 0.5rem; }',
+            '.ds-doc-editor-wrap { width: 100%; max-width: 1240px; height: 100%; margin: 0 auto; text-align: left; display: flex; flex-direction: column; gap: 0.5rem; }',
             '.ds-doc-editor-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; padding: 0.45rem 0.6rem; background: var(--bs-body-bg, #fff); border: 1px solid var(--bs-border-color, #dee2e6); border-radius: 0.5rem; }',
-            '.ds-doc-editor-textarea { width: 100%; min-height: min(62vh, 560px); font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.9rem; line-height: 1.55; resize: vertical; background: var(--bs-body-bg, #fff); color: var(--bs-body-color, inherit); }',
+            'textarea.form-control.ds-doc-editor-textarea { flex: 1 1 auto; width: 100%; min-height: max(58vh, 460px); height: 68vh; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.9rem; line-height: 1.55; resize: vertical; background: var(--bs-body-bg, #fff); color: var(--bs-body-color, inherit); }',
             '.ds-doc-backups-menu { min-width: 290px; max-height: 280px; overflow-y: auto; }',
             '.ds-doc-media-panel { padding: 0.6rem; background: var(--bs-body-bg, #fff); border: 1px solid var(--bs-border-color, #dee2e6); border-radius: 0.5rem; }',
             '.ds-doc-media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 0.5rem; max-height: 240px; overflow-y: auto; }',
@@ -224,13 +224,44 @@
         return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    function insertAroundSelection(ta, before, after, placeholder) {
-        var start = ta.selectionStart || 0;
-        var end = ta.selectionEnd || 0;
+    function insertAroundSelection(ta, before, after, placeholder, savedCursor) {
+        var start = (savedCursor && typeof savedCursor.start === 'number') ? savedCursor.start : (ta.selectionStart || 0);
+        var end = (savedCursor && typeof savedCursor.end === 'number') ? savedCursor.end : (ta.selectionEnd || 0);
+        var taScroll = (savedCursor && typeof savedCursor.scrollTop === 'number') ? savedCursor.scrollTop : (ta.scrollTop || 0);
+        var scrollHost = ta.closest('.modal-body');
+        var hostScroll = scrollHost ? scrollHost.scrollTop : null;
+        var winX = window.scrollX;
+        var winY = window.scrollY;
+
+        var len = ta.value.length;
+        start = Math.max(0, Math.min(start, len));
+        end = Math.max(start, Math.min(end, len));
         var sel = ta.value.slice(start, end) || placeholder || '';
-        ta.value = ta.value.slice(0, start) + before + sel + after + ta.value.slice(end);
-        ta.focus();
-        ta.setSelectionRange(start + before.length, start + before.length + sel.length);
+        var inserted = before + sel + after;
+
+        if (typeof ta.setRangeText === 'function') {
+            ta.setRangeText(inserted, start, end, 'preserve');
+        } else {
+            ta.value = ta.value.slice(0, start) + inserted + ta.value.slice(end);
+        }
+
+        var caretStart = start + before.length;
+        var caretEnd = (!after && !placeholder) ? caretStart : (caretStart + sel.length);
+
+        var restorePos = function () {
+            try {
+                ta.focus({ preventScroll: true });
+            } catch (e) {
+                ta.focus();
+            }
+            ta.setSelectionRange(caretStart, caretEnd);
+            ta.scrollTop = taScroll;
+            if (scrollHost && hostScroll !== null) scrollHost.scrollTop = hostScroll;
+            if (!scrollHost) window.scrollTo(winX, winY);
+        };
+        restorePos();
+        requestAnimationFrame(restorePos);
+        return { start: caretStart, end: caretEnd, scrollTop: taScroll };
     }
 
     function openInlineEditor(container, editorOpts) {
@@ -259,14 +290,23 @@
         leftGroup.className = 'd-flex flex-wrap align-items-center gap-1';
         var mediaApiUrl = editorOpts.mediaApiUrl || '';
         var mediaPanel = null;
+        var lastCursor = { start: 0, end: 0, scrollTop: 0 };
+        var captureCursor = function () {
+            if (!ta) return;
+            lastCursor = {
+                start: ta.selectionStart || 0,
+                end: ta.selectionEnd || 0,
+                scrollTop: ta.scrollTop || 0
+            };
+        };
         if (isMd) {
             var mdBtns = [
-                { lbl: 'H2', title: 'Überschrift', fn: function (ta) { insertAroundSelection(ta, '\n## ', '\n', 'Überschrift'); } },
-                { lbl: 'B', title: 'Fett', cls: 'fw-bold', fn: function (ta) { insertAroundSelection(ta, '**', '**', 'Fett'); } },
-                { lbl: 'I', title: 'Kursiv', cls: 'fst-italic', fn: function (ta) { insertAroundSelection(ta, '*', '*', 'Kursiv'); } },
-                { lbl: '• Liste', title: 'Liste', fn: function (ta) { insertAroundSelection(ta, '\n- ', '', 'Listenpunkt'); } },
-                { lbl: 'Link', title: 'Link einfügen', fn: function (ta) { insertAroundSelection(ta, '[', '](https://)', 'Linktext'); } },
-                { lbl: 'Tabelle', title: 'Tabelle einfügen', fn: function (ta) { insertAroundSelection(ta, '\n| Spalte 1 | Spalte 2 |\n| --- | --- |\n| ', ' | Wert |\n', 'Wert'); } }
+                { lbl: 'H2', title: 'Überschrift', fn: function (ta) { lastCursor = insertAroundSelection(ta, '\n## ', '\n', 'Überschrift', lastCursor); } },
+                { lbl: 'B', title: 'Fett', cls: 'fw-bold', fn: function (ta) { lastCursor = insertAroundSelection(ta, '**', '**', 'Fett', lastCursor); } },
+                { lbl: 'I', title: 'Kursiv', cls: 'fst-italic', fn: function (ta) { lastCursor = insertAroundSelection(ta, '*', '*', 'Kursiv', lastCursor); } },
+                { lbl: '• Liste', title: 'Liste', fn: function (ta) { lastCursor = insertAroundSelection(ta, '\n- ', '', 'Listenpunkt', lastCursor); } },
+                { lbl: 'Link', title: 'Link einfügen', fn: function (ta) { lastCursor = insertAroundSelection(ta, '[', '](https://)', 'Linktext', lastCursor); } },
+                { lbl: 'Tabelle', title: 'Tabelle einfügen', fn: function (ta) { lastCursor = insertAroundSelection(ta, '\n| Spalte 1 | Spalte 2 |\n| --- | --- |\n| ', ' | Wert |\n', 'Wert', lastCursor); } }
             ];
             mdBtns.forEach(function (spec) {
                 var b = document.createElement('button');
@@ -274,6 +314,7 @@
                 b.className = 'btn btn-sm btn-outline-secondary py-0 px-2 ' + (spec.cls || '');
                 b.title = spec.title;
                 b.textContent = spec.lbl;
+                b.addEventListener('mousedown', captureCursor);
                 b.addEventListener('click', function () { spec.fn(ta); });
                 leftGroup.appendChild(b);
             });
@@ -283,6 +324,7 @@
                 mediaBtn.className = 'btn btn-sm btn-outline-primary py-0 px-2';
                 mediaBtn.title = 'Bild aus der Mediathek einfügen';
                 mediaBtn.innerHTML = '<i class="bi bi-images me-1"></i>Mediathek';
+                mediaBtn.addEventListener('mousedown', captureCursor);
                 leftGroup.appendChild(mediaBtn);
 
                 mediaPanel = document.createElement('div');
@@ -341,8 +383,8 @@
                                     } else {
                                         snippet = '<img src="' + a.url + '" width="' + sz + '" alt="' + altTxt + '">';
                                     }
-                                    insertAroundSelection(ta, snippet, '', '');
                                     mediaPanel.classList.add('d-none');
+                                    lastCursor = insertAroundSelection(ta, snippet, '', '', lastCursor);
                                 });
                                 mGrid.appendChild(card);
                             });
@@ -407,6 +449,9 @@
         ta.className = 'form-control ds-doc-editor-textarea';
         ta.value = state.rawContent;
         ta.spellcheck = true;
+        ['keyup', 'mouseup', 'select', 'input', 'blur', 'scroll'].forEach(function (evName) {
+            ta.addEventListener(evName, captureCursor);
+        });
 
         var hintEl = document.createElement('div');
         hintEl.className = 'small text-muted px-1';
