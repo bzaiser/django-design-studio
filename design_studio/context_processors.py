@@ -8,7 +8,7 @@ from django.conf import settings as django_settings
 def _compute_asset_version() -> str:
     base = Path(__file__).resolve().parent / "static" / "design_studio"
     h = hashlib.sha256()
-    for rel in ("css/design-studio.css", "js/design-studio.js", "js/studio-workbench.js", "js/dashboard-customizer.js"):
+    for rel in ("css/design-studio.css", "js/design-studio.js", "js/doc-viewer.js", "js/studio-workbench.js", "js/dashboard-customizer.js"):
         fp = base / rel
         if fp.is_file():
             h.update(fp.read_bytes())
