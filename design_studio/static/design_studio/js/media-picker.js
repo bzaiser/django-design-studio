@@ -269,6 +269,9 @@
                 var oSel = document.querySelector(btn.dataset.orientationSelect);
                 if (oSel && oSel.value) ori = mapAspectToOrientation(oSel.value);
             }
+            if (ori !== 'landscape' && ori !== 'portrait' && ori !== 'square') {
+                ori = 'landscape';
+            }
             activeSlot = { category: cat, orientation: ori, size: btn.dataset.size || 'm' };
 
             filterCat.value = cat;
@@ -291,9 +294,18 @@
                     document.body.appendChild(modalEl);
                 }
                 bootstrap.Tab.getOrCreateInstance(tabBrowseBtn).show();
-                var hasParentModal = !!document.querySelector('.modal.show:not(#dsMediaPickerModal)');
+                var parentModals = Array.from(document.querySelectorAll('.modal.show:not(#dsMediaPickerModal)'));
+                var hasParentModal = parentModals.length > 0;
+                modalEl._dsPausedFocusTraps = [];
+                parentModals.forEach(function (pm) {
+                    var pInst = bootstrap.Modal.getInstance(pm);
+                    if (pInst && pInst._focustrap && typeof pInst._focustrap.deactivate === 'function') {
+                        pInst._focustrap.deactivate();
+                        modalEl._dsPausedFocusTraps.push(pInst._focustrap);
+                    }
+                });
                 modalEl.style.setProperty('z-index', '2060', 'important');
-                var mpInst = bootstrap.Modal.getOrCreateInstance(modalEl, { focus: !hasParentModal });
+                var mpInst = bootstrap.Modal.getOrCreateInstance(modalEl, { focus: true });
                 mpInst.show();
                 if (hasParentModal) {
                     var elevateBackdrop = function () {
@@ -312,6 +324,14 @@
         });
 
         modalEl.addEventListener('hidden.bs.modal', function () {
+            if (Array.isArray(modalEl._dsPausedFocusTraps)) {
+                modalEl._dsPausedFocusTraps.forEach(function (ft) {
+                    if (ft && typeof ft.activate === 'function') {
+                        try { ft.activate(); } catch (err) {}
+                    }
+                });
+                modalEl._dsPausedFocusTraps = [];
+            }
             if (document.querySelector('.modal.show')) {
                 document.body.classList.add('modal-open');
             }
