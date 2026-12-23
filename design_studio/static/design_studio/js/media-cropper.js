@@ -69,7 +69,7 @@
             '  </div>' +
             '  <div class="d-flex align-items-center gap-2" data-crop-zoom-row>' +
             '    <i class="bi bi-zoom-out text-muted small"></i>' +
-            '    <input type="range" class="form-range flex-grow-1" min="1" max="3" step="0.02" value="1" data-crop-zoom aria-label="Zoom">' +
+            '    <input type="range" class="form-range flex-grow-1" min="0.5" max="3" step="0.02" value="1" data-crop-zoom aria-label="Zoom">' +
             '    <i class="bi bi-zoom-in text-muted small"></i>' +
             '    <span class="small text-muted font-monospace" style="min-width: 38px; text-align: right;" data-crop-zoom-val>1.0×</span>' +
             '  </div>' +
@@ -103,10 +103,16 @@
 
         function clampOffsets() {
             var d = computeDispSize();
-            var minX = Math.min(0, state.vpW - d.w);
-            var minY = Math.min(0, state.vpH - d.h);
-            state.offX = Math.max(minX, Math.min(0, state.offX));
-            state.offY = Math.max(minY, Math.min(0, state.offY));
+            if (d.w <= state.vpW) {
+                state.offX = (state.vpW - d.w) / 2;
+            } else {
+                state.offX = Math.max(state.vpW - d.w, Math.min(0, state.offX));
+            }
+            if (d.h <= state.vpH) {
+                state.offY = (state.vpH - d.h) / 2;
+            } else {
+                state.offY = Math.max(state.vpH - d.h, Math.min(0, state.offY));
+            }
         }
 
         function syncCropInput() {
@@ -121,10 +127,10 @@
                 return;
             }
             var box = {
-                x: Math.max(0, Math.min(1, -state.offX / d.w)),
-                y: Math.max(0, Math.min(1, -state.offY / d.h)),
-                w: Math.max(0.01, Math.min(1, state.vpW / d.w)),
-                h: Math.max(0.01, Math.min(1, state.vpH / d.h))
+                x: -state.offX / d.w,
+                y: -state.offY / d.h,
+                w: Math.max(0.01, state.vpW / d.w),
+                h: Math.max(0.01, state.vpH / d.h)
             };
             cropInput.value = JSON.stringify(box);
         }
@@ -300,7 +306,7 @@
             if (isKeepAspect() || !state.natW || !zoomSlider) return;
             e.preventDefault();
             var prev = state.zoom;
-            var next = Math.max(1, Math.min(3, prev + (e.deltaY < 0 ? 0.12 : -0.12)));
+            var next = Math.max(0.5, Math.min(3, prev + (e.deltaY < 0 ? 0.12 : -0.12)));
             applyZoomCentered(next);
         }, { passive: false });
 
@@ -360,22 +366,50 @@
         try { box = cropBoxStr ? JSON.parse(cropBoxStr) : null; } catch (e) { box = null; }
         if (!box || !box.w || !box.h) return null;
 
-        var sx = Math.max(0, Math.min(st.natW - 1, Math.round(box.x * st.natW)));
-        var sy = Math.max(0, Math.min(st.natH - 1, Math.round(box.y * st.natH)));
-        var sw = Math.max(1, Math.min(st.natW - sx, Math.round(box.w * st.natW)));
-        var sh = Math.max(1, Math.min(st.natH - sy, Math.round(box.h * st.natH)));
+        var rawW = box.w * st.natW;
+        var rawH = box.h * st.natH;
+        var isZoomedOut = box.x < -0.001 || box.y < -0.001 || (box.x + box.w) > 1.001 || (box.y + box.h) > 1.001;
 
         var maxDim = (st.cat === 'profile' && st.ori === 'square') ? 512 : 1600;
-        var scale = Math.min(1, maxDim / Math.max(sw, sh));
-        var dw = Math.max(1, Math.round(sw * scale));
-        var dh = Math.max(1, Math.round(sh * scale));
-
         var canvas = document.createElement('canvas');
-        canvas.width = dw;
-        canvas.height = dh;
-        var ctx = canvas.getContext('2d');
-        if (!ctx) return null;
-        ctx.drawImage(st.imgEl, sx, sy, sw, sh, 0, 0, dw, dh);
+        var ctx = null;
+        if (isZoomedOut) {
+            var zScale = Math.min(1, maxDim / Math.max(rawW, rawH));
+            var cw = Math.max(1, Math.round(rawW * zScale));
+            var ch = Math.max(1, Math.round(rawH * zScale));
+            canvas.width = cw;
+            canvas.height = ch;
+            ctx = canvas.getContext('2d');
+            if (!ctx) return null;
+            // Soft blurred cover backdrop matching the photo colors when zoomed out
+            ctx.fillStyle = '#1f1d1a';
+            ctx.fillRect(0, 0, cw, ch);
+            try {
+                var covScale = Math.max(cw / st.natW, ch / st.natH);
+                var bw = st.natW * covScale;
+                var bh = st.natH * covScale;
+                ctx.save();
+                ctx.filter = 'blur(18px) brightness(0.75)';
+                ctx.drawImage(st.imgEl, (cw - bw) / 2, (ch - bh) / 2, bw, bh);
+                ctx.restore();
+            } catch (e) { /* keep neutral dark fallback */ }
+            var dx = (-box.x * st.natW) * zScale;
+            var dy = (-box.y * st.natH) * zScale;
+            ctx.drawImage(st.imgEl, 0, 0, st.natW, st.natH, dx, dy, st.natW * zScale, st.natH * zScale);
+        } else {
+            var sx = Math.max(0, Math.min(st.natW - 1, Math.round(box.x * st.natW)));
+            var sy = Math.max(0, Math.min(st.natH - 1, Math.round(box.y * st.natH)));
+            var sw = Math.max(1, Math.min(st.natW - sx, Math.round(rawW)));
+            var sh = Math.max(1, Math.min(st.natH - sy, Math.round(rawH)));
+            var scale = Math.min(1, maxDim / Math.max(sw, sh));
+            var dw = Math.max(1, Math.round(sw * scale));
+            var dh = Math.max(1, Math.round(sh * scale));
+            canvas.width = dw;
+            canvas.height = dh;
+            ctx = canvas.getContext('2d');
+            if (!ctx) return null;
+            ctx.drawImage(st.imgEl, sx, sy, sw, sh, 0, 0, dw, dh);
+        }
 
         var dataUrl = canvas.toDataURL('image/webp', 0.86);
         var ext = 'webp';
