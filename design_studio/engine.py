@@ -278,6 +278,20 @@ APP_PRESETS = {
         "font_scale": "comfortable",
         "ui_zoom": 100,
     },
+    "gedenken_erinnerung": {
+        "label": _("Gedenken & Erinnerung"),
+        "c1": "#4F6354",
+        "c2": "#8C7254",
+        "mood": "earth",
+        "bg_mode": "light",
+        "card_surface": "solid",
+        "bg_svg_mode": "none",
+        "font_family": "serif",
+        "font_scale": "comfortable",
+        "contrast_mode": "strict",
+        "ui_zoom": 100,
+        "bg_strength": 25,
+    },
 }
 
 DEFAULT_SETTINGS = {

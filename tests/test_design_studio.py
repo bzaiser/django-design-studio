@@ -1696,6 +1696,24 @@ class MediaHandlingTests(TestCase):
             or_lines = [f["line"] for f in report["findings"] if f["rule"] == "open_redirect"]
             self.assertEqual(or_lines, [5])
 
+    def test_gedenken_erinnerung_preset_applies_light_earth_serif_and_high_contrast(self):
+        from design_studio.engine import APP_PRESETS, DEFAULT_SETTINGS, compute_theme_palette, contrast_ratio
+        from design_studio.presets import apply_theme_preset
+
+        self.assertIn("gedenken_erinnerung", APP_PRESETS)
+        merged, label = apply_theme_preset(DEFAULT_SETTINGS, "gedenken_erinnerung", reset_pinned_tokens=True, is_admin=True)
+        self.assertEqual(str(label), "Gedenken & Erinnerung")
+        self.assertEqual(merged["mood"], "earth")
+        self.assertEqual(merged["bg_mode"], "light")
+        self.assertEqual(merged["font_family"], "serif")
+        self.assertEqual(merged["contrast_mode"], "strict")
+        pal = compute_theme_palette(
+            c1=merged["c1"], c2=merged["c2"], mood_key=merged["mood"],
+            bg_mode=merged["bg_mode"], contrast_mode=merged["contrast_mode"],
+        )
+        self.assertGreaterEqual(contrast_ratio(pal["ui_tokens"]["text_color"], pal["ui_tokens"]["page_bg"]), 4.5)
+        self.assertGreaterEqual(contrast_ratio(pal["ui_tokens"]["link_color"], pal["ui_tokens"]["page_bg"]), 4.5)
+
 
 if __name__ == "__main__":
     from django.test.runner import DiscoverRunner
