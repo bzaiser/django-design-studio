@@ -1713,6 +1713,7 @@ class MediaHandlingTests(TestCase):
         )
         self.assertGreaterEqual(contrast_ratio(pal["ui_tokens"]["text_color"], pal["ui_tokens"]["page_bg"]), 4.5)
         self.assertGreaterEqual(contrast_ratio(pal["ui_tokens"]["link_color"], pal["ui_tokens"]["page_bg"]), 4.5)
+        self.assertEqual(pal["ui_tokens"]["input_bg"], pal["ui_tokens"]["page_bg"])
 
 
 if __name__ == "__main__":

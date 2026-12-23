@@ -907,6 +907,9 @@ body[data-card-surface="liquid"] .ds-tab-panel.ds-plate-ready::after {
     color: var(--app-card-color, #1e293b) !important;
     border: 1px solid var(--app-input-border, color-mix(in srgb, var(--app-card-color, #1e293b) 22%, transparent)) !important;
 }
+.bg-body-tertiary {
+    background-color: color-mix(in srgb, var(--app-card-bg, #ffffff) 94%, var(--app-card-color, #1e293b) 6%) !important;
+}
 .form-control:focus,
 .form-select:focus {
     background-color: var(--app-input-bg, var(--app-card-bg)) !important;

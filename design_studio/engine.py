@@ -899,7 +899,8 @@ def compute_theme_palette(
     resolved_card_border = mode_pins.get("card_border") or table_border
     resolved_th_bg = mode_pins.get("table_header_bg") or table_header_bg
     resolved_th_text = mode_pins.get("table_header_text") or get_contrast_text(resolved_th_bg, mode=contrast_mode)
-    resolved_input_bg = mode_pins.get("input_bg") or table_body_bg
+    auto_input_bg = page_bg if (not is_dark and (m.get("earth") or m.get("warm") or bg_mode == "custom")) else table_body_bg
+    resolved_input_bg = mode_pins.get("input_bg") or auto_input_bg
     resolved_input_border = mode_pins.get("input_border") or resolved_card_border
     resolved_input_focus = mode_pins.get("input_focus_color") or primary_hex
     resolved_input_disabled_bg = mode_pins.get("input_disabled_bg") or ("#0F172A" if is_dark else "#E9ECEF")
