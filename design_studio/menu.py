@@ -504,7 +504,7 @@ def resolve_user_menu(user, saved_menu_config=None):
                         "editorial_or_staff": True,
                     },
                 ])
-            if apps.is_installed("ops_kit") and not apps.is_installed("auth_kit"):
+            if apps.is_installed("ops_kit") and not apps.is_installed("auth_kit") and not has_profile_hub:
                 optional_kit_items.append({
                     "id": "ops_backups",
                     "url_name": "ops_kit:backups",
@@ -691,11 +691,25 @@ def resolve_user_menu(user, saved_menu_config=None):
             parent["child_urls"].append(x.get("url") or "")
         else:
             top_main.append(x)
+    utility_items = [x for x in resolved if x["visible"] and x["zone"] == "utility"]
+    system_items = [x for x in resolved if x["visible"] and x["zone"] == "system"]
+    if system_items:
+        promoted = []
+        remaining_utility = []
+        for u in utility_items:
+            if u["id"] in ("settings", "profile") and u["icon"] == "bi-gear":
+                promoted.append({**u, "zone": "system", "display": "icon_text"})
+            else:
+                remaining_utility.append(u)
+        if promoted:
+            utility_items = remaining_utility
+            system_items = promoted + system_items
+
     return {
         "all_items": resolved,
         "main_items": top_main,
-        "utility_items": [x for x in resolved if x["visible"] and x["zone"] == "utility"],
-        "system_items": [x for x in resolved if x["visible"] and x["zone"] == "system"],
+        "utility_items": utility_items,
+        "system_items": system_items,
         "has_updates": ops_has_updates,
         "has_notify_item": has_visible_notify,
         "unread_notifications_count": notify_badge["count"],

@@ -1,4 +1,4 @@
-{% load i18n %}{% if request.user.is_authenticated or user.is_authenticated %}{% url 'notify_kit:inbox' as notify_inbox_url %}{% url 'notify_kit:unread_json' as notify_unread_json_url %}{% url 'app_home' as app_home_url %}{% url 'auth_kit:profile' as ds_profile_url %}{% url 'auth_kit:logout' as ds_logout_url %}{% url 'domain_kit:self_service' as ds_me_url %}{% url 'site_kit:home' as ds_public_home_url %}
+{% load i18n %}{% if request.user.is_authenticated or user.is_authenticated %}{% url 'notify_kit:inbox' as notify_inbox_url %}{% url 'notify_kit:unread_json' as notify_unread_json_url %}{% url 'app_home' as app_home_url %}{% url 'auth_kit:profile' as ds_auth_profile_url %}{% url 'profile' as ds_fallback_profile_url %}{% firstof ds_auth_profile_url ds_fallback_profile_url as ds_profile_url %}{% url 'auth_kit:logout' as ds_auth_logout_url %}{% url 'logout' as ds_fallback_logout_url %}{% firstof ds_auth_logout_url ds_fallback_logout_url as ds_logout_url %}{% url 'domain_kit:self_service' as ds_me_url %}{% url 'site_kit:home' as ds_public_home_url %}
 <nav class="navbar navbar-expand-lg app-navbar mb-4">
     <div class="container-fluid">
         <div class="app-navbar-header d-flex align-items-center justify-content-between w-100 w-lg-auto">
@@ -143,7 +143,7 @@
                             <li><hr class="dropdown-divider"></li>
                             {% if ds_profile_url %}<li><a class="dropdown-item small" href="{{ ds_profile_url }}"><i class="bi bi-person-circle me-2"></i>{% trans "Mein Profil" %}</a></li>{% endif %}
                             {% if ds_profile_url and ds_me_url %}<li><a class="dropdown-item small" href="{{ ds_profile_url }}?tab=contact"><i class="bi bi-person-vcard me-2"></i>{% trans "Kontakt & Adresse" %}</a></li>{% endif %}
-                            {% if ds_profile_url %}<li><a class="dropdown-item small" href="{{ ds_profile_url }}?tab=privacy"><i class="bi bi-shield-lock me-2"></i>{% trans "Datenschutz & Einwilligungen" %}</a></li>{% endif %}
+                            {% if ds_auth_profile_url %}<li><a class="dropdown-item small" href="{{ ds_auth_profile_url }}?tab=privacy"><i class="bi bi-shield-lock me-2"></i>{% trans "Datenschutz & Einwilligungen" %}</a></li>{% endif %}
                             {% if ds_public_home_url %}<li><a class="dropdown-item small" href="{{ ds_public_home_url }}"><i class="bi bi-globe2 me-2"></i>{% trans "Öffentliche Webseite" %}</a></li>{% endif %}
                             {% if ds_logout_url %}
                             <li><hr class="dropdown-divider"></li>
@@ -177,7 +177,7 @@
                         <li><hr class="dropdown-divider"></li>
                         {% if ds_profile_url %}<li><a class="dropdown-item small" href="{{ ds_profile_url }}"><i class="bi bi-person-circle me-2"></i>{% trans "Mein Profil" %}</a></li>{% endif %}
                         {% if ds_profile_url and ds_me_url %}<li><a class="dropdown-item small" href="{{ ds_profile_url }}?tab=contact"><i class="bi bi-person-vcard me-2"></i>{% trans "Kontakt & Adresse" %}</a></li>{% endif %}
-                        {% if ds_profile_url %}<li><a class="dropdown-item small" href="{{ ds_profile_url }}?tab=privacy"><i class="bi bi-shield-lock me-2"></i>{% trans "Datenschutz & Einwilligungen" %}</a></li>{% endif %}
+                        {% if ds_auth_profile_url %}<li><a class="dropdown-item small" href="{{ ds_auth_profile_url }}?tab=privacy"><i class="bi bi-shield-lock me-2"></i>{% trans "Datenschutz & Einwilligungen" %}</a></li>{% endif %}
                         {% if ds_public_home_url %}<li><a class="dropdown-item small" href="{{ ds_public_home_url }}"><i class="bi bi-globe2 me-2"></i>{% trans "Öffentliche Webseite" %}</a></li>{% endif %}
                         {% if ds_logout_url %}
                         <li><hr class="dropdown-divider"></li>

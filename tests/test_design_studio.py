@@ -676,6 +676,69 @@ class DesignStudioPackageTests(TestCase):
         self.assertIn("design_studio", [x["id"] for x in menu2["main_items"]])
         self.assertNotIn("design_studio", [x["id"] for x in menu2["system_items"]])
 
+    def test_ops_backups_not_injected_when_app_has_own_profile_hub(self):
+        from unittest.mock import patch
+        from django.apps import apps as django_apps
+        from django.test import override_settings
+        from design_studio.menu import resolve_user_menu
+
+        self.user.is_staff = True
+        self.user.save()
+        app_menu = [
+            {"id": "dashboard", "url": "/", "default_label": "Dashboard", "icon": "bi-speedometer2", "zone": "main", "order": 1},
+            {"id": "settings", "url": "/profile/", "default_label": "Einstellungen", "icon": "bi-gear", "zone": "utility", "display": "icon_only", "order": 2},
+        ]
+        orig_is_installed = django_apps.is_installed
+
+        def fake_is_installed(name):
+            if name == "ops_kit":
+                return True
+            if name == "auth_kit":
+                return False
+            return orig_is_installed(name)
+
+        with override_settings(DESIGN_STUDIO_MENU_ITEMS=app_menu):
+            with patch.object(django_apps, "is_installed", side_effect=fake_is_installed):
+                res = resolve_user_menu(self.user)
+        self.assertEqual([x["id"] for x in res["system_items"]], [])
+        self.assertEqual([x["id"] for x in res["utility_items"]], ["settings"])
+
+    def test_utility_gear_settings_promoted_to_system_hub_prevents_double_gear(self):
+        from django.test import override_settings
+        from design_studio.menu import resolve_user_menu
+
+        self.user.is_staff = True
+        self.user.save()
+        app_menu = [
+            {"id": "settings", "url": "/profile/", "default_label": "Einstellungen", "icon": "bi-gear", "zone": "utility", "display": "icon_only", "order": 1},
+            {"id": "ops_backups", "url": "/ops/backups/", "default_label": "Datensicherung", "icon": "bi-shield-check", "zone": "system", "display": "icon_text", "order": 2, "staff_only": True},
+        ]
+        with override_settings(DESIGN_STUDIO_MENU_ITEMS=app_menu):
+            res = resolve_user_menu(self.user)
+        self.assertEqual([x["id"] for x in res["utility_items"]], [])
+        self.assertEqual([x["id"] for x in res["system_items"]], ["settings", "ops_backups"])
+        self.assertEqual(res["system_items"][0]["display"], "icon_text")
+
+    def test_system_hub_tabs_include_renders_only_with_multiple_items(self):
+        from django.template.loader import render_to_string
+
+        single_html = render_to_string("design_studio/includes/system_hub_tabs.html", {
+            "nav_system_active": True,
+            "nav_system_items": [{"url": "/ops/backups/", "icon": "bi-shield-check", "label": "Backup", "is_active": True}],
+        })
+        self.assertEqual(single_html.strip(), "")
+
+        multi_html = render_to_string("design_studio/includes/system_hub_tabs.html", {
+            "nav_system_active": True,
+            "nav_system_items": [
+                {"url": "/profile/", "icon": "bi-person-gear", "label": "Einstellungen", "is_active": True},
+                {"url": "/ops/backups/", "icon": "bi-shield-check", "label": "Datensicherung", "is_active": False},
+            ],
+        })
+        self.assertIn("ds-system-hub-tabs", multi_html)
+        self.assertIn("Einstellungen", multi_html)
+        self.assertIn("Datensicherung", multi_html)
+
     def test_existing_non_staff_inherits_admin_theme_and_allow_user_design_toggle(self):
         from django.test import RequestFactory
         from design_studio.context_processors import theme_context
