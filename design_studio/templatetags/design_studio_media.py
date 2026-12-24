@@ -57,6 +57,7 @@ def ds_picture(
     mobile_asset=None,
     sizes: str = "",
     prefer_thumb: bool = False,
+    art_direction: bool = True,
 ):
     """Render standardized responsive <picture> / <img> for MediaAsset or legacy URL.
 
@@ -138,7 +139,10 @@ def ds_picture(
                 "width": mobile_asset.width,
                 "height": mobile_asset.height,
             }
-        elif MEDIA_PRESETS.get(cat, {}).get("art_direction") or MEDIA_PRESETS.get(asset.category, {}).get("art_direction"):
+        elif art_direction and (
+            MEDIA_PRESETS.get(cat, {}).get("art_direction")
+            or MEDIA_PRESETS.get(asset.category, {}).get("art_direction")
+        ):
             pv = asset.get_portrait_variant()
 
         if pv and pv.get("url"):
