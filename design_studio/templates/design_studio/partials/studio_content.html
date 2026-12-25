@@ -1293,6 +1293,147 @@
                                                 </div>
                                             </div>
                                         </div>
+                                        <style>
+                                            .ds-menu-tree-zone {
+                                                background: var(--app-card-bg, rgba(255, 255, 255, 0.72));
+                                                border: 1px solid var(--app-table-border-color, rgba(128, 128, 128, 0.22));
+                                                border-radius: 0.75rem;
+                                            }
+                                            .ds-menu-tree-list {
+                                                min-height: 54px;
+                                                display: flex;
+                                                flex-direction: column;
+                                                gap: 0.35rem;
+                                            }
+                                            .ds-menu-tree-list.ds-tree-children {
+                                                min-height: 10px;
+                                                margin-left: 1.55rem;
+                                                padding-left: 0.6rem;
+                                                padding-top: 0.2rem;
+                                                padding-bottom: 0.1rem;
+                                                border-left: 2px dashed color-mix(in srgb, var(--app-primary, #0d6efd) 32%, transparent);
+                                            }
+                                            .ds-menu-tree-card {
+                                                background: var(--app-table-body-bg, var(--app-card-bg, #ffffff));
+                                                border: 1px solid var(--app-table-border-color, rgba(128, 128, 128, 0.22));
+                                                border-radius: 0.6rem;
+                                                transition: border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+                                            }
+                                            .ds-menu-tree-card:hover {
+                                                border-color: color-mix(in srgb, var(--app-primary, #0d6efd) 48%, transparent);
+                                            }
+                                            .ds-menu-tree-card.ds-tree-hidden {
+                                                opacity: 0.52;
+                                            }
+                                            .ds-menu-tree-row {
+                                                display: flex;
+                                                align-items: center;
+                                                gap: 0.35rem;
+                                                padding: 0.32rem 0.45rem;
+                                                min-width: 0;
+                                            }
+                                            .ds-menu-tree-handle {
+                                                cursor: grab;
+                                                color: var(--bs-secondary-color, #6c757d);
+                                                flex-shrink: 0;
+                                                padding: 0 0.1rem;
+                                            }
+                                            .ds-menu-tree-handle:active {
+                                                cursor: grabbing;
+                                            }
+                                            .ds-menu-tree-detail {
+                                                border-top: 1px solid var(--app-table-border-color, rgba(128, 128, 128, 0.18));
+                                                padding: 0.5rem;
+                                                background: color-mix(in srgb, var(--app-primary, #0d6efd) 4%, transparent);
+                                                border-bottom-left-radius: 0.6rem;
+                                                border-bottom-right-radius: 0.6rem;
+                                            }
+                                            .ds-tree-ghost {
+                                                opacity: 0.45;
+                                                border: 1px dashed var(--app-primary, #0d6efd) !important;
+                                                background: color-mix(in srgb, var(--app-primary, #0d6efd) 10%, transparent) !important;
+                                            }
+                                            .ds-tree-empty-hint {
+                                                display: none;
+                                                font-size: var(--app-fs-xs);
+                                                color: var(--bs-secondary-color, #6c757d);
+                                                padding: 0.15rem 0.35rem;
+                                            }
+                                            .ds-menu-tree-list:empty > .ds-tree-empty-hint {
+                                                display: block;
+                                            }
+                                            .ds-menu-tree-view.is-dragging .ds-menu-tree-list.ds-tree-children {
+                                                min-height: 28px;
+                                                background: color-mix(in srgb, var(--app-primary, #0d6efd) 4%, transparent);
+                                                border-radius: 0.4rem;
+                                            }
+                                            .ds-menu-live-preview {
+                                                background: var(--app-gradient, var(--app-primary, #0d6efd));
+                                                color: #ffffff;
+                                                border-radius: 0.65rem;
+                                                padding: 0.4rem 0.65rem;
+                                                font-size: var(--app-fs-xs);
+                                            }
+                                            .ds-menu-preview-pill {
+                                                display: inline-flex;
+                                                align-items: center;
+                                                gap: 0.25rem;
+                                                padding: 0.14rem 0.48rem;
+                                                border-radius: 999px;
+                                                background: rgba(255, 255, 255, 0.18);
+                                                color: #ffffff;
+                                                white-space: nowrap;
+                                            }
+                                        </style>
+                                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2" id="dsMenuEditorToolbar">
+                                            <div class="btn-group btn-group-sm" role="group" aria-label="{% trans 'Ansicht wechseln' %}" id="dsMenuViewToggleBar">
+                                                <button type="button" class="btn btn-primary ds-menu-view-btn" data-menu-view="tree">
+                                                    <i class="bi bi-diagram-3 me-1"></i>{% trans "Struktur" %}
+                                                </button>
+                                                <button type="button" class="btn btn-outline-secondary ds-menu-view-btn" data-menu-view="table">
+                                                    <i class="bi bi-table me-1"></i>{% trans "Tabelle" %}
+                                                </button>
+                                            </div>
+                                            <span class="small text-muted d-none d-md-inline" id="dsMenuTreeHint">
+                                                <i class="bi bi-arrows-move me-1"></i>{% trans "Einträge per Drag & Drop verschieben oder in einen Hauptpunkt einrücken" %}
+                                            </span>
+                                        </div>
+                                        <div class="ds-menu-live-preview d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3" id="dsMenuLivePreview" aria-label="{% trans 'Live-Vorschau' %}">
+                                            <div class="d-flex flex-wrap align-items-center gap-1" id="dsMenuPreviewMain"></div>
+                                            <div class="d-flex flex-wrap align-items-center gap-1 ms-auto" id="dsMenuPreviewRight"></div>
+                                        </div>
+                                        <div id="dsMenuTreeView" class="ds-menu-tree-view mb-2">
+                                            <div class="row g-2">
+                                                <div class="col-12 col-xl-6">
+                                                    <div class="ds-menu-tree-zone p-2 h-100">
+                                                        <div class="d-flex align-items-center justify-content-between mb-2 px-1">
+                                                            <span class="small fw-semibold"><i class="bi bi-layout-text-window-reverse me-1 text-primary"></i>{% trans "Hauptmenü & Untermenüs" %}</span>
+                                                            <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary" id="dsTreeCountMain">0</span>
+                                                        </div>
+                                                        <div class="ds-menu-tree-list" id="dsTreeZoneMain" data-zone="main"></div>
+                                                    </div>
+                                                </div>
+                                                <div class="col-12 col-md-6 col-xl-3">
+                                                    <div class="ds-menu-tree-zone p-2 h-100">
+                                                        <div class="d-flex align-items-center justify-content-between mb-2 px-1">
+                                                            <span class="small fw-semibold"><i class="bi bi-lightning-charge me-1 text-primary"></i>{% trans "Aktionen" %}</span>
+                                                            <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary" id="dsTreeCountUtility">0</span>
+                                                        </div>
+                                                        <div class="ds-menu-tree-list" id="dsTreeZoneUtility" data-zone="utility"></div>
+                                                    </div>
+                                                </div>
+                                                <div class="col-12 col-md-6 col-xl-3">
+                                                    <div class="ds-menu-tree-zone p-2 h-100">
+                                                        <div class="d-flex align-items-center justify-content-between mb-2 px-1">
+                                                            <span class="small fw-semibold"><i class="bi bi-gear me-1 text-primary"></i>{% trans "System-Hub" %}</span>
+                                                            <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary" id="dsTreeCountSystem">0</span>
+                                                        </div>
+                                                        <div class="ds-menu-tree-list" id="dsTreeZoneSystem" data-zone="system"></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div id="dsMenuTableView" class="d-none">
                                         <div class="d-flex flex-wrap gap-1 mb-2" id="dsMenuZoneFilterBar">
                                             <button type="button" class="btn btn-xs btn-sm btn-primary rounded-pill py-0 px-2 ds-zone-filter-btn" data-zone-filter="all">{% trans "Alle" %}</button>
                                             <button type="button" class="btn btn-xs btn-sm btn-outline-secondary rounded-pill py-0 px-2 ds-zone-filter-btn" data-zone-filter="main">{% trans "Hauptmenü" %}</button>
@@ -1371,6 +1512,7 @@
                                                     {% endfor %}
                                                 </tbody>
                                             </table>
+                                        </div>
                                         </div>
                                 </div>
                             </div>
@@ -1938,6 +2080,442 @@
             tbody.addEventListener('change', function (e) {
                 if (e.target.classList.contains('ds-menu-zone')) applyZoneFilter();
             });
+
+            // Hierarchical Tree View (dual view synced with #dsMenuTableBody as single source of truth)
+            var treeView = document.getElementById('dsMenuTreeView');
+            var tableView = document.getElementById('dsMenuTableView');
+            var treeHint = document.getElementById('dsMenuTreeHint');
+            var zoneMainEl = document.getElementById('dsTreeZoneMain');
+            var zoneUtilEl = document.getElementById('dsTreeZoneUtility');
+            var zoneSysEl = document.getElementById('dsTreeZoneSystem');
+            var previewMainEl = document.getElementById('dsMenuPreviewMain');
+            var previewRightEl = document.getElementById('dsMenuPreviewRight');
+            var countMainEl = document.getElementById('dsTreeCountMain');
+            var countUtilEl = document.getElementById('dsTreeCountUtility');
+            var countSysEl = document.getElementById('dsTreeCountSystem');
+            var openDetailId = null;
+            var treeSortables = [];
+            var VIEW_KEY = 'ds_menu_editor_view';
+
+            function escapeAttr(val) {
+                return String(val == null ? '' : val)
+                    .replace(/&/g, '&amp;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;');
+            }
+
+            function getTableRowById(id) {
+                return tbody.querySelector('tr[data-id="' + CSS.escape(id) + '"]');
+            }
+
+            function readMenuItemsFromTable() {
+                var items = [];
+                tbody.querySelectorAll('tr[data-id]').forEach(function (tr, idx) {
+                    var labelInput = tr.querySelector('.ds-menu-label');
+                    var iconInput = tr.querySelector('.ds-menu-icon');
+                    var displaySel = tr.querySelector('.ds-menu-display');
+                    var zoneSel = tr.querySelector('.ds-menu-zone');
+                    var parentSel = tr.querySelector('.ds-menu-parent');
+                    var genreSel = tr.querySelector('.ds-menu-genre');
+                    var visChk = tr.querySelector('.ds-menu-visible');
+                    var customLbl = labelInput ? labelInput.value.trim() : '';
+                    var defaultLbl = labelInput ? (labelInput.getAttribute('placeholder') || tr.dataset.id) : tr.dataset.id;
+                    items.push({
+                        id: tr.dataset.id,
+                        icon: iconInput ? (iconInput.value || 'bi-circle') : 'bi-circle',
+                        custom_label: customLbl,
+                        default_label: defaultLbl,
+                        label: customLbl || defaultLbl,
+                        display: displaySel ? displaySel.value : 'icon_text',
+                        zone: zoneSel ? zoneSel.value : 'main',
+                        parent_id: parentSel ? (parentSel.value || '') : '',
+                        genre: genreSel ? (genreSel.value || '') : '',
+                        visible: visChk ? !!visChk.checked : true,
+                        locked: visChk ? !!visChk.disabled : false,
+                        order: idx + 1
+                    });
+                });
+                return items;
+            }
+
+            function refreshParentSelectsInTable() {
+                var allItems = readMenuItemsFromTable();
+                var mainItems = allItems.filter(function (it) { return it.zone === 'main'; });
+                tbody.querySelectorAll('tr[data-id]').forEach(function (tr) {
+                    var id = tr.dataset.id;
+                    var zoneSel = tr.querySelector('.ds-menu-zone');
+                    var parentSel = tr.querySelector('.ds-menu-parent');
+                    if (!parentSel) return;
+                    var curVal = parentSel.value;
+                    var isMain = !zoneSel || zoneSel.value === 'main';
+                    parentSel.disabled = !isMain;
+                    parentSel.innerHTML = '';
+                    var rootOpt = document.createElement('option');
+                    rootOpt.value = '';
+                    rootOpt.textContent = '— {% trans "Hauptpunkt" %} —';
+                    parentSel.appendChild(rootOpt);
+                    mainItems.forEach(function (p) {
+                        if (p.id === id) return;
+                        var opt = document.createElement('option');
+                        opt.value = p.id;
+                        opt.textContent = p.label;
+                        parentSel.appendChild(opt);
+                    });
+                    if (isMain && curVal && curVal !== id && mainItems.some(function (p) { return p.id === curVal; })) {
+                        parentSel.value = curVal;
+                    } else {
+                        parentSel.value = '';
+                    }
+                });
+            }
+
+            function renderLivePreview() {
+                if (!previewMainEl || !previewRightEl) return;
+                var items = readMenuItemsFromTable().filter(function (it) { return it.visible; });
+                var mainItems = items.filter(function (it) { return it.zone === 'main'; });
+                var byId = {};
+                mainItems.forEach(function (it) { byId[it.id] = { item: it, children: [] }; });
+                var topMain = [];
+                mainItems.forEach(function (it) {
+                    if (it.parent_id && byId[it.parent_id] && !byId[it.parent_id].item.parent_id) {
+                        byId[it.parent_id].children.push(it);
+                    } else {
+                        topMain.push(byId[it.id]);
+                    }
+                });
+                var utilItems = items.filter(function (it) { return it.zone === 'utility'; });
+                var sysItems = items.filter(function (it) { return it.zone === 'system'; });
+
+                previewMainEl.innerHTML = topMain.map(function (node) {
+                    var it = node.item;
+                    var iconHtml = it.display !== 'text_only' ? '<i class="bi ' + escapeAttr(it.icon) + '"></i>' : '';
+                    var txtHtml = it.display !== 'icon_only' ? '<span>' + escapeAttr(it.label) + '</span>' : '';
+                    var caretHtml = node.children.length ? ' <i class="bi bi-caret-down-fill" style="font-size:0.65em;opacity:0.8;"></i>' : '';
+                    return '<span class="ds-menu-preview-pill" title="' + escapeAttr(it.label) + '">' + iconHtml + txtHtml + caretHtml + '</span>';
+                }).join('') || '<span class="opacity-75">{% trans "Keine Hauptmenü-Einträge" %}</span>';
+
+                var rightHtml = utilItems.map(function (it) {
+                    var iconHtml = it.display !== 'text_only' ? '<i class="bi ' + escapeAttr(it.icon) + '"></i>' : '';
+                    var txtHtml = it.display !== 'icon_only' ? '<span>' + escapeAttr(it.label) + '</span>' : '';
+                    return '<span class="ds-menu-preview-pill" title="' + escapeAttr(it.label) + '">' + iconHtml + txtHtml + '</span>';
+                }).join('');
+                if (sysItems.length) {
+                    rightHtml += '<span class="ds-menu-preview-pill fw-semibold" title="{% trans "System-Hub" %}"><i class="bi bi-gear"></i><span>' + sysItems.length + '</span></span>';
+                }
+                previewRightEl.innerHTML = rightHtml;
+
+                if (countMainEl) countMainEl.textContent = mainItems.length;
+                if (countUtilEl) countUtilEl.textContent = utilItems.length;
+                if (countSysEl) countSysEl.textContent = sysItems.length;
+            }
+
+            function destroyTreeSortables() {
+                treeSortables.forEach(function (s) { try { s.destroy(); } catch (err) {} });
+                treeSortables = [];
+            }
+
+            function syncTreeToTable() {
+                if (!zoneMainEl || !zoneUtilEl || !zoneSysEl) return;
+                if (input) input.dataset.reset = '0';
+                var orderedIds = [];
+
+                function processZone(zoneEl, zoneName) {
+                    Array.prototype.slice.call(zoneEl.children).forEach(function (card) {
+                        if (!card.classList.contains('ds-menu-tree-card')) return;
+                        var id = card.dataset.id;
+                        var tr = getTableRowById(id);
+                        if (tr) {
+                            var zSel = tr.querySelector('.ds-menu-zone');
+                            var pSel = tr.querySelector('.ds-menu-parent');
+                            if (zSel) zSel.value = zoneName;
+                            if (pSel) pSel.value = '';
+                            orderedIds.push(id);
+                        }
+                        var childWrap = card.querySelector('.ds-tree-children');
+                        if (childWrap) {
+                            Array.prototype.slice.call(childWrap.children).forEach(function (subCard) {
+                                if (!subCard.classList.contains('ds-menu-tree-card')) return;
+                                var subId = subCard.dataset.id;
+                                var subTr = getTableRowById(subId);
+                                if (subTr) {
+                                    var szSel = subTr.querySelector('.ds-menu-zone');
+                                    var spSel = subTr.querySelector('.ds-menu-parent');
+                                    if (szSel) szSel.value = zoneName;
+                                    if (spSel && zoneName === 'main') {
+                                        var tmpOpt = spSel.querySelector('option[value="' + CSS.escape(id) + '"]');
+                                        if (!tmpOpt) {
+                                            tmpOpt = document.createElement('option');
+                                            tmpOpt.value = id;
+                                            tmpOpt.textContent = id;
+                                            spSel.appendChild(tmpOpt);
+                                        }
+                                        spSel.value = id;
+                                    } else if (spSel) {
+                                        spSel.value = '';
+                                    }
+                                    orderedIds.push(subId);
+                                }
+                            });
+                        }
+                    });
+                }
+
+                processZone(zoneMainEl, 'main');
+                processZone(zoneUtilEl, 'utility');
+                processZone(zoneSysEl, 'system');
+
+                orderedIds.forEach(function (id) {
+                    var tr = getTableRowById(id);
+                    if (tr) tbody.appendChild(tr);
+                });
+                refreshParentSelectsInTable();
+                applyZoneFilter();
+                serializeMenu();
+                buildTreeFromTable();
+            }
+
+            function buildDetailPanelHtml(item, tr) {
+                var genreSel = tr ? tr.querySelector('.ds-menu-genre') : null;
+                var genreOpts = genreSel ? Array.prototype.map.call(genreSel.options, function (opt) {
+                    return '<option value="' + escapeAttr(opt.value) + '"' + (opt.value === item.genre ? ' selected' : '') + '>' + escapeAttr(opt.textContent) + '</option>';
+                }).join('') : '';
+                return '<div class="ds-menu-tree-detail" data-detail-for="' + escapeAttr(item.id) + '">' +
+                    '<div class="row g-2 align-items-end">' +
+                    '<div class="col-12 col-sm-6">' +
+                    '<label class="form-label small text-muted mb-0" style="font-size:var(--app-fs-xs);">{% trans "Menü-Text" %}</label>' +
+                    '<input type="text" class="form-control form-control-sm ds-tree-edit-label" maxlength="40" value="' + escapeAttr(item.custom_label) + '" placeholder="' + escapeAttr(item.default_label) + '">' +
+                    '</div>' +
+                    '<div class="col-6 col-sm-3">' +
+                    '<label class="form-label small text-muted mb-0" style="font-size:var(--app-fs-xs);">{% trans "Darstellung" %}</label>' +
+                    '<select class="form-select form-select-sm ds-tree-edit-display">' +
+                    '<option value="icon_text"' + (item.display === 'icon_text' ? ' selected' : '') + '>{% trans "Icon + Text" %}</option>' +
+                    '<option value="icon_only"' + (item.display === 'icon_only' ? ' selected' : '') + '>{% trans "Nur Icon" %}</option>' +
+                    '<option value="text_only"' + (item.display === 'text_only' ? ' selected' : '') + '>{% trans "Nur Text" %}</option>' +
+                    '</select>' +
+                    '</div>' +
+                    '<div class="col-6 col-sm-3">' +
+                    '<label class="form-label small text-muted mb-0" style="font-size:var(--app-fs-xs);">{% trans "Bereich" %}</label>' +
+                    '<select class="form-select form-select-sm ds-tree-edit-zone">' +
+                    '<option value="main"' + (item.zone === 'main' ? ' selected' : '') + '>{% trans "Hauptmenü" %}</option>' +
+                    '<option value="utility"' + (item.zone === 'utility' ? ' selected' : '') + '>{% trans "Aktionen" %}</option>' +
+                    '<option value="system"' + (item.zone === 'system' ? ' selected' : '') + '>{% trans "System-Hub" %}</option>' +
+                    '</select>' +
+                    '</div>' +
+                    '<div class="col-12">' +
+                    '<label class="form-label small text-muted mb-0" style="font-size:var(--app-fs-xs);">{% trans "Genre" %}</label>' +
+                    '<select class="form-select form-select-sm ds-tree-edit-genre">' + genreOpts + '</select>' +
+                    '</div>' +
+                    '</div></div>';
+            }
+
+            function createTreeCard(item, allowChildren, children) {
+                var card = document.createElement('div');
+                card.className = 'ds-menu-tree-card' + (item.visible ? '' : ' ds-tree-hidden');
+                card.dataset.id = item.id;
+                card.dataset.hasChildren = (children && children.length > 0) ? '1' : '0';
+
+                var badgeText = item.display === 'icon_only' ? 'Icon' : (item.display === 'text_only' ? 'Text' : '');
+                var row = document.createElement('div');
+                row.className = 'ds-menu-tree-row';
+                row.innerHTML =
+                    '<i class="bi bi-grip-vertical ds-menu-tree-handle" title="{% trans "Ziehen zum Verschieben" %}"></i>' +
+                    '<button type="button" class="btn btn-sm btn-light border py-0 px-1 flex-shrink-0 ds-tree-icon-btn" title="{% trans "Icon ändern" %}" style="height:26px;min-width:28px;">' +
+                    '<i class="bi ' + escapeAttr(item.icon) + ' text-primary"></i></button>' +
+                    '<span class="flex-grow-1 text-truncate small fw-medium ds-tree-label-trigger" style="cursor:pointer;" title="' + escapeAttr(item.label) + '">' + escapeAttr(item.label) + '</span>' +
+                    (badgeText ? '<span class="badge bg-secondary bg-opacity-10 text-secondary flex-shrink-0" style="font-size:0.65rem;">' + badgeText + '</span>' : '') +
+                    '<div class="form-check form-switch m-0 flex-shrink-0" title="{% trans "Sichtbar" %}">' +
+                    '<input type="checkbox" class="form-check-input ds-tree-visible"' + (item.visible ? ' checked' : '') + (item.locked ? ' disabled' : '') + '>' +
+                    '</div>' +
+                    '<button type="button" class="btn btn-sm btn-link text-muted p-0 px-1 flex-shrink-0 ds-tree-toggle-detail" title="{% trans "Bearbeiten" %}">' +
+                    '<i class="bi ' + (openDetailId === item.id ? 'bi-chevron-up' : 'bi-sliders') + '"></i></button>';
+                card.appendChild(row);
+
+                if (openDetailId === item.id) {
+                    var tr = getTableRowById(item.id);
+                    card.insertAdjacentHTML('beforeend', buildDetailPanelHtml(item, tr));
+                }
+
+                if (allowChildren) {
+                    var childWrap = document.createElement('div');
+                    childWrap.className = 'ds-menu-tree-list ds-tree-children mt-1 mb-1 me-2';
+                    childWrap.dataset.parentId = item.id;
+                    (children || []).forEach(function (ch) {
+                        childWrap.appendChild(createTreeCard(ch, false, []));
+                    });
+                    card.appendChild(childWrap);
+                }
+                return card;
+            }
+
+            function initTreeSortables() {
+                destroyTreeSortables();
+                if (typeof Sortable === 'undefined' || !treeView) return;
+                function onDragStart() { treeView.classList.add('is-dragging'); }
+                function onDragEnd() {
+                    treeView.classList.remove('is-dragging');
+                    syncTreeToTable();
+                }
+                [zoneMainEl, zoneUtilEl, zoneSysEl].forEach(function (el) {
+                    if (!el) return;
+                    treeSortables.push(new Sortable(el, {
+                        group: { name: 'ds-menu-tree', pull: true, put: true },
+                        handle: '.ds-menu-tree-handle',
+                        draggable: '.ds-menu-tree-card',
+                        ghostClass: 'ds-tree-ghost',
+                        animation: 150,
+                        onStart: onDragStart,
+                        onEnd: onDragEnd
+                    }));
+                });
+                treeView.querySelectorAll('.ds-tree-children').forEach(function (el) {
+                    treeSortables.push(new Sortable(el, {
+                        group: {
+                            name: 'ds-menu-tree',
+                            pull: true,
+                            put: function (to, from, dragEl) {
+                                return dragEl && dragEl.dataset.hasChildren !== '1';
+                            }
+                        },
+                        handle: '.ds-menu-tree-handle',
+                        draggable: '.ds-menu-tree-card',
+                        ghostClass: 'ds-tree-ghost',
+                        animation: 150,
+                        onStart: onDragStart,
+                        onEnd: onDragEnd
+                    }));
+                });
+            }
+
+            function buildTreeFromTable() {
+                if (!zoneMainEl || !zoneUtilEl || !zoneSysEl) return;
+                var items = readMenuItemsFromTable();
+                var mainItems = items.filter(function (it) { return it.zone === 'main'; });
+                var byId = {};
+                mainItems.forEach(function (it) { byId[it.id] = { item: it, children: [] }; });
+                var topMain = [];
+                mainItems.forEach(function (it) {
+                    if (it.parent_id && byId[it.parent_id] && !byId[it.parent_id].item.parent_id) {
+                        byId[it.parent_id].children.push(it);
+                    } else {
+                        topMain.push(byId[it.id]);
+                    }
+                });
+
+                zoneMainEl.innerHTML = '';
+                topMain.forEach(function (node) {
+                    zoneMainEl.appendChild(createTreeCard(node.item, true, node.children));
+                });
+
+                zoneUtilEl.innerHTML = '';
+                items.filter(function (it) { return it.zone === 'utility'; }).forEach(function (it) {
+                    zoneUtilEl.appendChild(createTreeCard(it, false, []));
+                });
+
+                zoneSysEl.innerHTML = '';
+                items.filter(function (it) { return it.zone === 'system'; }).forEach(function (it) {
+                    zoneSysEl.appendChild(createTreeCard(it, false, []));
+                });
+
+                renderLivePreview();
+                initTreeSortables();
+            }
+
+            if (treeView && tableView) {
+                treeView.addEventListener('click', function (e) {
+                    var card = e.target.closest('.ds-menu-tree-card');
+                    if (!card) return;
+                    var id = card.dataset.id;
+                    if (e.target.closest('.ds-tree-icon-btn')) {
+                        var tr = getTableRowById(id);
+                        var tableBtn = tr ? tr.querySelector('.ds-open-icon-picker') : null;
+                        if (tableBtn) tableBtn.click();
+                        return;
+                    }
+                    if (e.target.closest('.ds-tree-toggle-detail') || e.target.closest('.ds-tree-label-trigger')) {
+                        openDetailId = (openDetailId === id) ? null : id;
+                        buildTreeFromTable();
+                    }
+                });
+
+                treeView.addEventListener('change', function (e) {
+                    var card = e.target.closest('.ds-menu-tree-card');
+                    if (!card) return;
+                    var tr = getTableRowById(card.dataset.id);
+                    if (!tr) return;
+                    if (input) input.dataset.reset = '0';
+                    if (e.target.classList.contains('ds-tree-visible')) {
+                        var visChk = tr.querySelector('.ds-menu-visible');
+                        if (visChk && !visChk.disabled) visChk.checked = e.target.checked;
+                        card.classList.toggle('ds-tree-hidden', !e.target.checked);
+                        serializeMenu();
+                        renderLivePreview();
+                    } else if (e.target.classList.contains('ds-tree-edit-display')) {
+                        var dSel = tr.querySelector('.ds-menu-display');
+                        if (dSel) dSel.value = e.target.value;
+                        serializeMenu();
+                        buildTreeFromTable();
+                    } else if (e.target.classList.contains('ds-tree-edit-genre')) {
+                        var gSel = tr.querySelector('.ds-menu-genre');
+                        if (gSel) gSel.value = e.target.value;
+                        serializeMenu();
+                    } else if (e.target.classList.contains('ds-tree-edit-zone')) {
+                        var zSel = tr.querySelector('.ds-menu-zone');
+                        var pSel = tr.querySelector('.ds-menu-parent');
+                        if (zSel) zSel.value = e.target.value;
+                        if (pSel && e.target.value !== 'main') pSel.value = '';
+                        refreshParentSelectsInTable();
+                        serializeMenu();
+                        buildTreeFromTable();
+                    }
+                });
+
+                treeView.addEventListener('input', function (e) {
+                    if (!e.target.classList.contains('ds-tree-edit-label')) return;
+                    var card = e.target.closest('.ds-menu-tree-card');
+                    var tr = card ? getTableRowById(card.dataset.id) : null;
+                    if (!tr) return;
+                    var lInput = tr.querySelector('.ds-menu-label');
+                    if (lInput) {
+                        lInput.value = e.target.value;
+                        var trig = card.querySelector('.ds-tree-label-trigger');
+                        if (trig) trig.textContent = e.target.value.trim() || lInput.getAttribute('placeholder') || card.dataset.id;
+                    }
+                    if (input) input.dataset.reset = '0';
+                    serializeMenu();
+                    renderLivePreview();
+                });
+
+                function applyMenuView(viewName) {
+                    var isTree = viewName !== 'table';
+                    treeView.classList.toggle('d-none', !isTree);
+                    tableView.classList.toggle('d-none', isTree);
+                    if (treeHint) treeHint.classList.toggle('d-none', !isTree);
+                    document.querySelectorAll('.ds-menu-view-btn').forEach(function (b) {
+                        var active = (b.dataset.menuView === (isTree ? 'tree' : 'table'));
+                        b.classList.toggle('btn-primary', active);
+                        b.classList.toggle('btn-outline-secondary', !active);
+                    });
+                    if (isTree) buildTreeFromTable();
+                    try { localStorage.setItem(VIEW_KEY, isTree ? 'tree' : 'table'); } catch (err) {}
+                }
+
+                document.querySelectorAll('.ds-menu-view-btn').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        applyMenuView(btn.dataset.menuView || 'tree');
+                    });
+                });
+
+                tbody.addEventListener('change', function () {
+                    renderLivePreview();
+                    if (!treeView.classList.contains('d-none')) buildTreeFromTable();
+                });
+
+                var savedView = 'tree';
+                try { savedView = localStorage.getItem(VIEW_KEY) || 'tree'; } catch (err) {}
+                buildTreeFromTable();
+                applyMenuView(savedView);
+            }
         }
         if (resetBtn && input) {
             resetBtn.addEventListener('click', function () {
@@ -1980,6 +2558,7 @@
             }
             if (activeIconLabel) activeIconLabel.textContent = iconVal || 'bi-circle';
             if (input) input.dataset.reset = '0';
+            activeIconInput.dispatchEvent(new Event('change', { bubbles: true }));
             serializeMenu();
             if (modalEl && typeof bootstrap !== 'undefined') {
                 var inst = bootstrap.Modal.getInstance(modalEl);

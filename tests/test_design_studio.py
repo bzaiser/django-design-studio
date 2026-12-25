@@ -739,6 +739,24 @@ class DesignStudioPackageTests(TestCase):
         self.assertIn("Einstellungen", multi_html)
         self.assertIn("Datensicherung", multi_html)
 
+    def test_studio_menu_editor_renders_hierarchical_tree_and_table_views(self):
+        staff = get_user_model().objects.create_user(username="tree_adm", password="pw", is_staff=True)
+        self.client.force_login(staff)
+        res = self.client.get("/design-studio/")
+        self.assertEqual(res.status_code, 200)
+        html = res.content.decode("utf-8")
+        for needle in (
+            'id="dsMenuViewToggleBar"',
+            'id="dsMenuLivePreview"',
+            'id="dsMenuTreeView"',
+            'id="dsTreeZoneMain"',
+            'id="dsTreeZoneUtility"',
+            'id="dsTreeZoneSystem"',
+            'id="dsMenuTableView"',
+            'id="dsMenuTableBody"',
+        ):
+            self.assertIn(needle, html)
+
     def test_existing_non_staff_inherits_admin_theme_and_allow_user_design_toggle(self):
         from django.test import RequestFactory
         from design_studio.context_processors import theme_context
