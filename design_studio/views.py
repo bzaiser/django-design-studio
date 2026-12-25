@@ -133,6 +133,7 @@ def save_studio_view(request):
             messages.error(request, _("Design-Vorlage nicht gefunden."))
             return redirect(request.POST.get("next") or request.META.get("HTTP_REFERER") or "design_studio:studio")
     elif not is_admin:
+        has_prod_card = "product_card_fields_present" in request.POST
         merged = {
             **prev,
             "default_genre": request.POST.get("theme_default_genre", prev.get("default_genre", "")),
@@ -171,6 +172,7 @@ def save_studio_view(request):
                 k, v = k.strip()[:120], v.strip()[:300]
                 if k and v:
                     kpi_url_overrides[k] = v
+        has_prod_card = "product_card_fields_present" in request.POST
         merged = {
             **prev,
             "c1": request.POST.get("gradient_start") or prev.get("c1", "#6610f2"),
@@ -203,6 +205,14 @@ def save_studio_view(request):
             "kpi_card_size": request.POST.get("kpi_card_size", prev.get("kpi_card_size", "compact")),
             "kpi_columns": request.POST.get("kpi_columns", prev.get("kpi_columns", "auto")),
             "kpi_style": request.POST.get("kpi_style", prev.get("kpi_style", "auto")),
+            "product_card_style": request.POST.get("product_card_style", prev.get("product_card_style", "auto")),
+            "product_card_size": request.POST.get("product_card_size", prev.get("product_card_size", "normal")),
+            "product_card_columns": request.POST.get("product_card_columns", prev.get("product_card_columns", "auto")),
+            "product_card_glow": (request.POST.get("product_card_glow") == "on") if has_prod_card else prev.get("product_card_glow", True),
+            "product_card_hover_lift": (request.POST.get("product_card_hover_lift") == "on") if has_prod_card else prev.get("product_card_hover_lift", True),
+            "product_card_price_highlight": (request.POST.get("product_card_price_highlight") == "on") if has_prod_card else prev.get("product_card_price_highlight", False),
+            "product_card_show_cat_pill": (request.POST.get("product_card_show_cat_pill") == "on") if has_prod_card else prev.get("product_card_show_cat_pill", True),
+            "product_card_show_mood_badges": (request.POST.get("product_card_show_mood_badges") == "on") if has_prod_card else prev.get("product_card_show_mood_badges", True),
             "kpi_url_overrides": kpi_url_overrides,
             "menu_layout": request.POST.get("theme_menu_layout", prev.get("menu_layout", "top")),
             "menu_style": request.POST.get("theme_menu_style", prev.get("menu_style", "auto")),
@@ -351,6 +361,9 @@ def save_custom_preset_view(request):
                     "kpi_card_size": "kpi_card_size",
                     "kpi_columns": "kpi_columns",
                     "kpi_style": "kpi_style",
+                    "product_card_style": "product_card_style",
+                    "product_card_size": "product_card_size",
+                    "product_card_columns": "product_card_columns",
                 }
                 for fk, tk in field_map.items():
                     if fk in lf and lf[fk] not in (None, ""):

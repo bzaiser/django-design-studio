@@ -528,6 +528,72 @@
                                     </div>
                                 </div>
 
+                                {% if has_commerce_kit %}
+                                {# 1c. Produktkarten Live-Vorschau (nur wenn commerce_kit installiert ist) #}
+                                <div class="ds-pickable" data-ds-pick="surfaces" data-ds-default-token="card_bg">
+                                    <div class="ds-pickable-label">
+                                        <span><i class="bi bi-bag me-1"></i>{% trans "Produktkarten (Stil · Größe · Effekte)" %}</span>
+                                        <span class="ds-pickable-hint"><i class="bi bi-eyedropper me-1"></i>{% trans "Anpassen" %}</span>
+                                    </div>
+                                    <div class="ds-product-grid ds-preview-product-grid">
+                                        <div class="card border shadow-sm ds-product-card" style="--ds-product-accent:#8b5cf6;">
+                                            <div class="card-body d-flex flex-column">
+                                                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                                    <div class="fw-bold small d-flex align-items-center gap-2 min-w-0">
+                                                        <span class="rounded-circle d-inline-block flex-shrink-0" style="width:10px;height:10px;background:#8b5cf6;"></span>
+                                                        <span class="text-truncate">Lavendel Calm</span>
+                                                    </div>
+                                                    <span class="badge bg-body-secondary text-body border rounded-pill fw-normal flex-shrink-0 ds-product-cat-pill">Sticks</span>
+                                                </div>
+                                                <div class="d-flex flex-wrap gap-1 mb-2 ds-product-mood-badges">
+                                                    <span class="badge bg-body-secondary text-body border rounded-pill fw-normal">🧘 Ruhe: 92%</span>
+                                                </div>
+                                                <div class="mt-auto pt-2 border-top d-flex align-items-center justify-content-between gap-2">
+                                                    <span class="fw-bold ds-product-price">24,90 €</span>
+                                                    <button type="button" class="btn btn-primary btn-sm rounded-pill px-2 py-0">In den Korb</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="card border shadow-sm ds-product-card" style="--ds-product-accent:#0ea5e9;">
+                                            <div class="card-body d-flex flex-column">
+                                                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                                    <div class="fw-bold small d-flex align-items-center gap-2 min-w-0">
+                                                        <span class="rounded-circle d-inline-block flex-shrink-0" style="width:10px;height:10px;background:#0ea5e9;"></span>
+                                                        <span class="text-truncate">Pfefferminz Fokus</span>
+                                                    </div>
+                                                    <span class="badge bg-body-secondary text-body border rounded-pill fw-normal flex-shrink-0 ds-product-cat-pill">Sticks</span>
+                                                </div>
+                                                <div class="d-flex flex-wrap gap-1 mb-2 ds-product-mood-badges">
+                                                    <span class="badge bg-body-secondary text-body border rounded-pill fw-normal">🎯 Fokus: 95%</span>
+                                                </div>
+                                                <div class="mt-auto pt-2 border-top d-flex align-items-center justify-content-between gap-2">
+                                                    <span class="fw-bold ds-product-price">24,90 €</span>
+                                                    <button type="button" class="btn btn-primary btn-sm rounded-pill px-2 py-0">In den Korb</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="card border shadow-sm ds-product-card" style="--ds-product-accent:#f59e0b;">
+                                            <div class="card-body d-flex flex-column">
+                                                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                                    <div class="fw-bold small d-flex align-items-center gap-2 min-w-0">
+                                                        <span class="rounded-circle d-inline-block flex-shrink-0" style="width:10px;height:10px;background:#f59e0b;"></span>
+                                                        <span class="text-truncate">Zitrus Boost</span>
+                                                    </div>
+                                                    <span class="badge bg-body-secondary text-body border rounded-pill fw-normal flex-shrink-0 ds-product-cat-pill">Sets</span>
+                                                </div>
+                                                <div class="d-flex flex-wrap gap-1 mb-2 ds-product-mood-badges">
+                                                    <span class="badge bg-body-secondary text-body border rounded-pill fw-normal">⚡ Energie: 94%</span>
+                                                </div>
+                                                <div class="mt-auto pt-2 border-top d-flex align-items-center justify-content-between gap-2">
+                                                    <span class="fw-bold ds-product-price">26,90 €</span>
+                                                    <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-2 py-0" disabled>Ausverkauft</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endif %}
+
                                 {# 2. Schrift & Links (inkl. Footer-Test) #}
                                 <div class="card border shadow-sm p-2" data-ds-pick="surfaces" data-ds-default-token="card_bg">
                                     <div class="ds-pickable" data-ds-pick="typography" data-ds-default-token="text_color">
@@ -1182,6 +1248,66 @@
                                         <textarea class="form-control form-control-sm font-monospace" id="dsKpiOverrides" name="kpi_url_overrides_text" rows="3" placeholder="Seiten (Live / Entwurf) = /site/pages/&#10;cockpit.news = /site/news/">{{ theme_studio.kpi_url_overrides_text|default:'' }}</textarea>
                                     </div>
                                 </div>
+
+                                {% if has_commerce_kit %}
+                                <div class="col-12 border-top pt-3">
+                                    <input type="hidden" name="product_card_fields_present" value="1">
+                                    <div class="small fw-bold mb-2"><i class="bi bi-bag me-1 text-primary"></i>{% trans "Produktkarten (Shop &amp; Empfehlungen)" %}</div>
+                                    <div class="row g-2 mb-2">
+                                        <div class="col-4">
+                                            <label class="form-label small mb-1" for="dsProdSize">{% trans "Größe" %}</label>
+                                            <select id="dsProdSize" name="product_card_size" class="form-select form-select-sm">
+                                                <option value="compact" {% if theme_studio.product_card_size == 'compact' %}selected{% endif %}>{% trans "Kompakt" %}</option>
+                                                <option value="normal" {% if theme_studio.product_card_size == 'normal' or not theme_studio.product_card_size %}selected{% endif %}>{% trans "Normal" %}</option>
+                                                <option value="large" {% if theme_studio.product_card_size == 'large' %}selected{% endif %}>{% trans "Groß" %}</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-4">
+                                            <label class="form-label small mb-1" for="dsProdCols">{% trans "Spalten" %}</label>
+                                            <select id="dsProdCols" name="product_card_columns" class="form-select form-select-sm">
+                                                <option value="auto" {% if theme_studio.product_card_columns == 'auto' or not theme_studio.product_card_columns %}selected{% endif %}>{% trans "Auto" %}</option>
+                                                <option value="2" {% if theme_studio.product_card_columns == '2' %}selected{% endif %}>2</option>
+                                                <option value="3" {% if theme_studio.product_card_columns == '3' %}selected{% endif %}>3</option>
+                                                <option value="4" {% if theme_studio.product_card_columns == '4' %}selected{% endif %}>4</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-4">
+                                            <label class="form-label small mb-1" for="dsProdStyle">{% trans "Stil" %}</label>
+                                            <select id="dsProdStyle" name="product_card_style" class="form-select form-select-sm">
+                                                <option value="auto" {% if theme_studio.product_card_style == 'auto' or not theme_studio.product_card_style %}selected{% endif %}>{% trans "Standard" %}</option>
+                                                <option value="accent_top" {% if theme_studio.product_card_style == 'accent_top' %}selected{% endif %}>{% trans "Akzent oben" %}</option>
+                                                <option value="accent_left" {% if theme_studio.product_card_style == 'accent_left' %}selected{% endif %}>{% trans "Akzent links" %}</option>
+                                                <option value="tinted" {% if theme_studio.product_card_style == 'tinted' %}selected{% endif %}>{% trans "Getönt" %}</option>
+                                                <option value="glass_aura" {% if theme_studio.product_card_style == 'glass_aura' %}selected{% endif %}>{% trans "Glass Aura" %}</option>
+                                                <option value="border_glow" {% if theme_studio.product_card_style == 'border_glow' %}selected{% endif %}>{% trans "Rahmen-Glow" %}</option>
+                                                <option value="minimal" {% if theme_studio.product_card_style == 'minimal' %}selected{% endif %}>{% trans "Minimal" %}</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex flex-wrap gap-3">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" id="dsProdGlow" name="product_card_glow" {% if theme_studio.product_card_glow is not False %}checked{% endif %}>
+                                            <label class="form-check-label small" for="dsProdGlow">{% trans "Farb-Glow" %}</label>
+                                        </div>
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" id="dsProdLift" name="product_card_hover_lift" {% if theme_studio.product_card_hover_lift is not False %}checked{% endif %}>
+                                            <label class="form-check-label small" for="dsProdLift">{% trans "Hover-Anhebung" %}</label>
+                                        </div>
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" id="dsProdPriceAccent" name="product_card_price_highlight" {% if theme_studio.product_card_price_highlight %}checked{% endif %}>
+                                            <label class="form-check-label small" for="dsProdPriceAccent">{% trans "Preis hervorheben" %}</label>
+                                        </div>
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" id="dsProdCatPill" name="product_card_show_cat_pill" {% if theme_studio.product_card_show_cat_pill is not False %}checked{% endif %}>
+                                            <label class="form-check-label small" for="dsProdCatPill">{% trans "Kategorie-Pill" %}</label>
+                                        </div>
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" id="dsProdMoodBadges" name="product_card_show_mood_badges" {% if theme_studio.product_card_show_mood_badges is not False %}checked{% endif %}>
+                                            <label class="form-check-label small" for="dsProdMoodBadges">{% trans "Stimmungs-Badges" %}</label>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endif %}
 
                                 <div class="col-12">
                                     <div class="form-check form-switch p-2 ps-5 rounded-3 border bg-body-tertiary mb-0">

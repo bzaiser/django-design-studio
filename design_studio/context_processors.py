@@ -294,5 +294,6 @@ def theme_context(request):
         "design_studio_app_name": ts.get("brand_title") or getattr(django_settings, "DESIGN_STUDIO_APP_NAME", "App"),
         "design_studio_app_icon": ts.get("brand_icon") or getattr(django_settings, "DESIGN_STUDIO_APP_ICON", "bi-speedometer2"),
         "design_studio_pwa_enabled": bool(getattr(django_settings, "DESIGN_STUDIO_PWA_ENABLED", True)),
+        "has_commerce_kit": __import__("django.apps", fromlist=["apps"]).apps.is_installed("commerce_kit"),
         "ds_asset_v": _DS_ASSET_VERSION,
     }

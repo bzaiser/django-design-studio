@@ -40,6 +40,9 @@ CARD_SURFACES = ("auto", "solid", "flat", "glass", "tinted", "liquid", "brutal")
 KPI_CARD_SIZES = ("pill", "compact", "normal", "large")
 KPI_COLUMNS = ("auto", "3", "4", "5", "6")
 KPI_STYLES = ("auto", "accent_left", "minimal", "filled")
+PRODUCT_CARD_STYLES = ("auto", "accent_top", "accent_left", "tinted", "glass_aura", "border_glow", "minimal")
+PRODUCT_CARD_SIZES = ("compact", "normal", "large")
+PRODUCT_CARD_COLUMNS = ("auto", "2", "3", "4")
 BG_SVG_MODES = ("auto", "topography", "grid", "curves", "aura", "brutal_grid", "none")
 MENU_LAYOUTS = ("top", "sidebar")
 MENU_STYLES = ("auto", "glass", "gradient")
@@ -322,6 +325,14 @@ DEFAULT_SETTINGS = {
     "kpi_card_size": "compact",
     "kpi_columns": "auto",
     "kpi_style": "auto",
+    "product_card_style": "auto",
+    "product_card_size": "normal",
+    "product_card_columns": "auto",
+    "product_card_glow": True,
+    "product_card_hover_lift": True,
+    "product_card_price_highlight": False,
+    "product_card_show_cat_pill": True,
+    "product_card_show_mood_badges": True,
     "kpi_url_overrides": {},
     "dashboard_layouts": {},
     "dashboard_role_layouts": {},
@@ -602,6 +613,22 @@ def normalize_settings(raw):
         data["kpi_columns"] = str(data.get("kpi_columns") or "auto")
     if data.get("kpi_style") not in KPI_STYLES:
         data["kpi_style"] = "auto"
+    if data.get("product_card_style") not in PRODUCT_CARD_STYLES:
+        data["product_card_style"] = "auto"
+    if data.get("product_card_size") not in PRODUCT_CARD_SIZES:
+        data["product_card_size"] = "normal"
+    if str(data.get("product_card_columns") or "auto") not in PRODUCT_CARD_COLUMNS:
+        data["product_card_columns"] = "auto"
+    else:
+        data["product_card_columns"] = str(data.get("product_card_columns") or "auto")
+    for _pk, _pd in (
+        ("product_card_glow", True),
+        ("product_card_hover_lift", True),
+        ("product_card_price_highlight", False),
+        ("product_card_show_cat_pill", True),
+        ("product_card_show_mood_badges", True),
+    ):
+        data[_pk] = bool(data.get(_pk, _pd))
     if not isinstance(data.get("dashboard_layouts"), dict):
         data["dashboard_layouts"] = {}
     if not isinstance(data.get("dashboard_role_layouts"), dict):

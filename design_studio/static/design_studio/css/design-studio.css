@@ -2141,6 +2141,93 @@ body[data-kpi-style="filled"] .metric-card .seg-bar.active {
     background: var(--card-text, var(--ds-btn-primary-text, #ffffff)) !important;
 }
 
+/* Product Cards (commerce_kit / site_kit / Moodsticks) */
+.card.ds-product-card {
+    transition: transform 0.18s ease, box-shadow 0.22s ease, border-color 0.2s ease;
+}
+body[data-product-card-lift="true"] .card.ds-product-card:hover {
+    transform: translateY(-3px);
+}
+body[data-product-card-glow="true"] .card.ds-product-card:hover {
+    border-color: color-mix(in srgb, var(--ds-product-accent, var(--app-primary, #8b5cf6)) 55%, transparent) !important;
+    box-shadow: 0 10px 26px color-mix(in srgb, var(--ds-product-accent, var(--app-primary, #8b5cf6)) 24%, rgba(0, 0, 0, 0.12)) !important;
+}
+
+body[data-card-surface][data-product-card-style="accent_top"] .card.ds-product-card,
+body[data-product-card-style="accent_top"] .card.ds-product-card {
+    border-top: 4px solid var(--ds-product-accent, var(--app-primary, #8b5cf6)) !important;
+}
+body[data-card-surface][data-product-card-style="accent_left"] .card.ds-product-card,
+body[data-product-card-style="accent_left"] .card.ds-product-card {
+    border-left: 4px solid var(--ds-product-accent, var(--app-primary, #8b5cf6)) !important;
+}
+body[data-card-surface][data-product-card-style="tinted"] .card.ds-product-card,
+body[data-product-card-style="tinted"] .card.ds-product-card {
+    background: color-mix(in srgb, var(--ds-product-accent, var(--app-primary, #8b5cf6)) 10%, var(--app-card-bg, var(--bs-body-bg, #ffffff))) !important;
+    border-color: color-mix(in srgb, var(--ds-product-accent, var(--app-primary, #8b5cf6)) 28%, transparent) !important;
+}
+body[data-card-surface][data-product-card-style="glass_aura"] .card.ds-product-card,
+body[data-product-card-style="glass_aura"] .card.ds-product-card {
+    background:
+        radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--ds-product-accent, var(--app-primary, #8b5cf6)) 24%, transparent), transparent 58%),
+        color-mix(in srgb, var(--app-card-bg, var(--bs-body-bg, #ffffff)) 78%, transparent) !important;
+    backdrop-filter: blur(12px) saturate(135%);
+    -webkit-backdrop-filter: blur(12px) saturate(135%);
+    border-color: color-mix(in srgb, var(--ds-product-accent, var(--app-primary, #8b5cf6)) 26%, rgba(255, 255, 255, 0.14)) !important;
+}
+body[data-card-surface][data-product-card-style="border_glow"] .card.ds-product-card,
+body[data-product-card-style="border_glow"] .card.ds-product-card {
+    border: 1px solid color-mix(in srgb, var(--ds-product-accent, var(--app-primary, #8b5cf6)) 52%, transparent) !important;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ds-product-accent, var(--app-primary, #8b5cf6)) 18%, transparent), 0 6px 20px color-mix(in srgb, var(--ds-product-accent, var(--app-primary, #8b5cf6)) 16%, transparent) !important;
+}
+body[data-card-surface][data-product-card-style="minimal"] .card.ds-product-card,
+body[data-product-card-style="minimal"] .card.ds-product-card {
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+    border-color: var(--app-table-border-color, color-mix(in srgb, currentColor 16%, transparent)) !important;
+}
+
+/* Product Card Density / Size */
+body[data-product-card-size="compact"] .card.ds-product-card > .card-body { padding: 0.75rem !important; }
+body[data-product-card-size="compact"] .card.ds-product-card .ds-product-price { font-size: 1rem !important; }
+body[data-product-card-size="large"] .card.ds-product-card > .card-body { padding: 1.5rem !important; }
+body[data-product-card-size="large"] .card.ds-product-card .ds-product-price { font-size: 1.35rem !important; }
+
+/* Product Card Element Switches */
+body[data-product-card-price-accent="true"] .card.ds-product-card .ds-product-price {
+    color: var(--ds-product-accent, var(--app-primary, #8b5cf6)) !important;
+}
+body[data-product-card-cat-pill="false"] .card.ds-product-card .ds-product-cat-pill {
+    display: none !important;
+}
+body[data-product-card-mood-badges="false"] .card.ds-product-card .ds-product-mood-badges {
+    display: none !important;
+}
+
+/* Product Grid Columns Override (Desktop) */
+@media (min-width: 992px) {
+    body[data-product-card-cols="2"] .ds-product-grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    body[data-product-card-cols="3"] .ds-product-grid { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+    body[data-product-card-cols="4"] .ds-product-grid { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+    body[data-product-card-cols="2"] .ds-product-grid > .col,
+    body[data-product-card-cols="3"] .ds-product-grid > .col,
+    body[data-product-card-cols="4"] .ds-product-grid > .col { width: auto !important; max-width: none !important; }
+}
+
+/* Preview-stage compact Product grid in Design Studio */
+.ds-preview-stage .ds-preview-product-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.55rem;
+}
+@media (max-width: 991.98px) {
+    .ds-preview-stage .ds-preview-product-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
 /* Preview-stage compact KPI grid in Design Studio */
 .ds-preview-stage .ds-preview-kpi-grid {
     display: grid;

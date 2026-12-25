@@ -538,6 +538,22 @@
             if (kpiSizeEl) document.body.setAttribute('data-kpi-size', kpiSizeEl.value || 'compact');
             if (kpiColsEl) document.body.setAttribute('data-kpi-cols', kpiColsEl.value || 'auto');
             if (kpiStyleEl) document.body.setAttribute('data-kpi-style', kpiStyleEl.value || 'auto');
+            var prodSizeEl = document.getElementById('dsProdSize');
+            var prodColsEl = document.getElementById('dsProdCols');
+            var prodStyleEl = document.getElementById('dsProdStyle');
+            var prodGlowEl = document.getElementById('dsProdGlow');
+            var prodLiftEl = document.getElementById('dsProdLift');
+            var prodPriceEl = document.getElementById('dsProdPriceAccent');
+            var prodCatEl = document.getElementById('dsProdCatPill');
+            var prodMoodEl = document.getElementById('dsProdMoodBadges');
+            if (prodSizeEl) document.body.setAttribute('data-product-card-size', prodSizeEl.value || 'normal');
+            if (prodColsEl) document.body.setAttribute('data-product-card-cols', prodColsEl.value || 'auto');
+            if (prodStyleEl) document.body.setAttribute('data-product-card-style', prodStyleEl.value || 'auto');
+            if (prodGlowEl) document.body.setAttribute('data-product-card-glow', prodGlowEl.checked ? 'true' : 'false');
+            if (prodLiftEl) document.body.setAttribute('data-product-card-lift', prodLiftEl.checked ? 'true' : 'false');
+            if (prodPriceEl) document.body.setAttribute('data-product-card-price-accent', prodPriceEl.checked ? 'true' : 'false');
+            if (prodCatEl) document.body.setAttribute('data-product-card-cat-pill', prodCatEl.checked ? 'true' : 'false');
+            if (prodMoodEl) document.body.setAttribute('data-product-card-mood-badges', prodMoodEl.checked ? 'true' : 'false');
             document.body.setAttribute('data-bg-svg', svgKey);
             document.body.setAttribute('data-font-family', fontKey);
             document.body.setAttribute('data-font-scale', scaleKey);
@@ -688,7 +704,7 @@
         }
 
         // Bind Basis & Erweitert controls
-        ['dsC1', 'dsC2', 'dsC3', 'dsGradType', 'dsGradSpace', 'dsGradHueMode', 'dsGradAngle', 'dsGradRadialShape', 'dsGradUseC3', 'dsGradMidPos', 'dsMood', 'dsBgMode', 'dsBgCustom', 'dsCardSurface', 'dsContrastMode', 'dsBgSvg', 'dsFontFamily', 'dsFontScale', 'dsUiZoom', 'dsGlassAlpha', 'dsGlassBlur', 'dsBgStrength', 'dsKpiSize', 'dsKpiCols', 'dsKpiStyle', 'dsSpark', 'dsProg', 'dsWater', 'dsSpot', 'dsClick', 'dsMenuLayout', 'dsMenuStyle'].forEach(function (id) {
+        ['dsC1', 'dsC2', 'dsC3', 'dsGradType', 'dsGradSpace', 'dsGradHueMode', 'dsGradAngle', 'dsGradRadialShape', 'dsGradUseC3', 'dsGradMidPos', 'dsMood', 'dsBgMode', 'dsBgCustom', 'dsCardSurface', 'dsContrastMode', 'dsBgSvg', 'dsFontFamily', 'dsFontScale', 'dsUiZoom', 'dsGlassAlpha', 'dsGlassBlur', 'dsBgStrength', 'dsKpiSize', 'dsKpiCols', 'dsKpiStyle', 'dsSpark', 'dsProg', 'dsWater', 'dsSpot', 'dsClick', 'dsProdSize', 'dsProdCols', 'dsProdStyle', 'dsProdGlow', 'dsProdLift', 'dsProdPriceAccent', 'dsProdCatPill', 'dsProdMoodBadges', 'dsMenuLayout', 'dsMenuStyle'].forEach(function (id) {
             var el = document.getElementById(id);
             if (el) {
                 el.addEventListener('input', applyDsLivePreview);
