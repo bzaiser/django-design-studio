@@ -404,6 +404,17 @@ def resolve_user_menu(user, saved_menu_config=None):
                 if domain_settings.is_module_enabled(c_item["module_key"]):
                     base_items.append(c_item)
 
+    auto_inject_kit_menus = bool(getattr(django_settings, "DESIGN_STUDIO_AUTO_INJECT_KIT_MENUS", True))
+    runtime_kits = set()
+    if not auto_inject_kit_menus:
+        try:
+            from ops_kit.runtime import load_runtime_kits
+            base_dir = getattr(django_settings, "BASE_DIR", None)
+            if base_dir:
+                runtime_kits = set(load_runtime_kits(base_dir))
+        except Exception:
+            runtime_kits = set()
+
     if apps is not None:
         existing_ids = {
             item.get("id") for item in base_items if isinstance(item, dict) and item.get("id")
@@ -413,26 +424,26 @@ def resolve_user_menu(user, saved_menu_config=None):
         }
         optional_kit_items = []
         try:
-            if apps.is_installed("cal_kit"):
+            if apps.is_installed("cal_kit") and (auto_inject_kit_menus or "cal_kit" in runtime_kits):
                 cal_label = _("Kalender")
                 try:
                     from cal_kit.services import get_cal_profile_labels
                     cal_label = get_cal_profile_labels().get("menu_label") or cal_label
                 except Exception:
                     pass
-                optional_kit_items.extend([
-                    {
-                        "id": "calendar",
-                        "url_name": "cal_kit:calendar",
-                        "match_urls": ["calendar"],
-                        "default_label": cal_label,
-                        "icon": "bi-calendar3",
-                        "zone": "main",
-                        "display": "icon_text",
-                        "visible": True,
-                        "order": 25,
-                    },
-                    {
+                optional_kit_items.append({
+                    "id": "calendar",
+                    "url_name": "cal_kit:calendar",
+                    "match_urls": ["calendar"],
+                    "default_label": cal_label,
+                    "icon": "bi-calendar3",
+                    "zone": "main",
+                    "display": "icon_text",
+                    "visible": True,
+                    "order": 25,
+                })
+                if auto_inject_kit_menus:
+                    optional_kit_items.append({
                         "id": "programs",
                         "url_name": "cal_kit:offering_list",
                         "match_urls": ["offering_list", "offering_editor_new", "offering_editor_edit", "billing_overview", "event_billing"],
@@ -443,12 +454,11 @@ def resolve_user_menu(user, saved_menu_config=None):
                         "visible": True,
                         "order": 26,
                         "cal_program_access": True,
-                    },
-                ])
+                    })
         except Exception:
             pass
         try:
-            if apps.is_installed("list_kit"):
+            if apps.is_installed("list_kit") and (auto_inject_kit_menus or "list_kit" in runtime_kits):
                 optional_kit_items.extend([
                     {
                         "id": "lists",
@@ -477,9 +487,25 @@ def resolve_user_menu(user, saved_menu_config=None):
         except Exception:
             pass
         try:
-            if apps.is_installed("site_kit"):
-                optional_kit_items.extend([
-                    {
+            if apps.is_installed("finance_kit") and (not auto_inject_kit_menus and "finance_kit" in runtime_kits):
+                optional_kit_items.append({
+                    "id": "finance",
+                    "url_name": "finance_kit:dashboard",
+                    "match_urls": ["finance_kit"],
+                    "default_label": _("Finanzen"),
+                    "icon": "bi-cash-coin",
+                    "zone": "main",
+                    "display": "icon_text",
+                    "visible": True,
+                    "order": 27,
+                    "staff_only": True,
+                })
+        except Exception:
+            pass
+        try:
+            if apps.is_installed("site_kit") and (auto_inject_kit_menus or "site_kit" in runtime_kits):
+                if auto_inject_kit_menus:
+                    optional_kit_items.append({
                         "id": "site_cockpit",
                         "url_name": "site_kit:cockpit",
                         "match_urls": ["cockpit"],
@@ -490,20 +516,19 @@ def resolve_user_menu(user, saved_menu_config=None):
                         "visible": True,
                         "order": 27,
                         "editorial_or_staff": True,
-                    },
-                    {
-                        "id": "site_manage",
-                        "url_name": "site_kit:manage",
-                        "match_urls": ["manage", "page_create", "page_edit"],
-                        "default_label": _("Webseite"),
-                        "icon": "bi-globe2",
-                        "zone": "main",
-                        "display": "icon_text",
-                        "visible": True,
-                        "order": 28,
-                        "editorial_or_staff": True,
-                    },
-                ])
+                    })
+                optional_kit_items.append({
+                    "id": "site_manage",
+                    "url_name": "site_kit:manage",
+                    "match_urls": ["manage", "page_create", "page_edit"],
+                    "default_label": _("Webseite"),
+                    "icon": "bi-globe2",
+                    "zone": "main",
+                    "display": "icon_text",
+                    "visible": True,
+                    "order": 28,
+                    "editorial_or_staff": True,
+                })
             if apps.is_installed("ops_kit") and not apps.is_installed("auth_kit") and not has_profile_hub:
                 optional_kit_items.append({
                     "id": "ops_backups",
@@ -610,7 +635,9 @@ def resolve_user_menu(user, saved_menu_config=None):
         visible = True if locked else bool(ov.get("visible", item.get("visible", True)))
         raw_genre = ov.get("genre") if is_valid_genre(ov.get("genre")) else item.get("genre", "")
         genre = raw_genre if is_valid_genre(raw_genre) else ""
-        raw_parent = str(ov.get("parent_id") or "").strip()[:40]
+        raw_parent = str(
+            (ov.get("parent_id") if "parent_id" in ov else item.get("parent_id", "")) or ""
+        ).strip()[:40]
         parent_id = raw_parent if (zone == "main" and raw_parent and raw_parent != item_id) else ""
         try:
             order = int(ov.get("order", item.get("order", idx + 1)))

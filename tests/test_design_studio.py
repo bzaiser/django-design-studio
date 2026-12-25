@@ -1796,6 +1796,22 @@ class MediaHandlingTests(TestCase):
         self.assertGreaterEqual(contrast_ratio(pal["ui_tokens"]["link_color"], pal["ui_tokens"]["page_bg"]), 4.5)
         self.assertEqual(pal["ui_tokens"]["input_bg"], pal["ui_tokens"]["page_bg"])
 
+    def test_menu_default_parent_id_and_auto_inject_flag(self):
+        from django.test import override_settings
+        from design_studio.menu import resolve_user_menu
+
+        items = [
+            {"id": "shop", "url": "/shop/", "default_label": "Shop", "icon": "bi-shop", "zone": "main", "order": 1},
+            {"id": "finder", "url": "/finder/", "default_label": "Finder", "icon": "bi-compass", "zone": "main", "parent_id": "shop", "order": 2},
+        ]
+        with override_settings(DESIGN_STUDIO_MENU_ITEMS=items, DESIGN_STUDIO_AUTO_INJECT_KIT_MENUS=False):
+            menu = resolve_user_menu(self.user)
+            self.assertEqual([m["id"] for m in menu["main_items"]], ["shop"])
+            self.assertEqual([c["id"] for c in menu["main_items"][0]["children"]], ["finder"])
+            # Explicit user override with empty parent_id promotes child back to top level
+            menu_ov = resolve_user_menu(self.user, saved_menu_config=[{"id": "finder", "parent_id": ""}])
+            self.assertEqual([m["id"] for m in menu_ov["main_items"]], ["shop", "finder"])
+
 
 if __name__ == "__main__":
     from django.test.runner import DiscoverRunner
