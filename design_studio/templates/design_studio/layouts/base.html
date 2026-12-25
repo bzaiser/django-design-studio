@@ -55,6 +55,7 @@
     </main>
 
     {% block modals %}{% endblock %}
+    {% if notify_announcements %}{% include "notify_kit/includes/announcement_popup.html" %}{% endif %}
     {% include "design_studio/components/lightbox_modal.html" %}
     {% if request.user.is_authenticated or user.is_authenticated %}{% include "design_studio/components/media_picker_modal.html" %}{% endif %}
     <button type="button" id="dsScrollTopBtn" class="ds-scroll-top-btn" aria-label="{% trans 'Nach oben scrollen' %}" title="{% trans 'Nach oben' %}">
