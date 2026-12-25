@@ -1,0 +1,93 @@
+{% load i18n %}
+{% if ds_feature_groups %}
+<div class="card shadow-sm mt-3" id="ds-features-card">
+    <div class="card-header fw-bold d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span><i class="bi bi-toggles me-1 text-primary"></i> {% trans "App-Profil & Funktions-Schalter (Module & Features)" %}</span>
+        <span class="badge bg-success-subtle text-success border rounded-pill fw-normal">
+            <i class="bi bi-shield-check me-1"></i>{% trans "Zerstörungsfrei — Ausblenden löscht keine Daten" %}
+        </span>
+    </div>
+    <div class="card-body">
+        <p class="small text-muted mb-3">
+            {% trans "Schalte Funktionsbereiche (z. B. Vereins-Programme, öffentliche Termine, News oder Shop) jederzeit im laufenden Betrieb ein oder aus — ohne Neustart und ohne Datenverlust." %}
+        </p>
+
+        <form method="post" action="{% url 'design_studio:features_save' %}">
+            {% csrf_token %}
+            {% if ops_updates_next %}<input type="hidden" name="next" value="{{ ops_updates_next }}#ds-features-card">{% endif %}
+
+            <div class="row g-2 align-items-end mb-3 pb-3 border-bottom">
+                <div class="col-12 col-md-7 col-lg-8">
+                    <label class="form-label small fw-semibold mb-1" for="dsAppProfileSelect">
+                        <i class="bi bi-sliders me-1 text-primary"></i>{% trans "App-Profil / Betriebsmodus (Sprache & Voreinstellungen)" %}
+                    </label>
+                    <select id="dsAppProfileSelect" name="app_profile" class="form-select form-select-sm">
+                        {% for pk, plabel, pdesc in ds_feature_profiles %}
+                        <option value="{{ pk }}" {% if ds_active_profile == pk %}selected{% endif %}>{{ plabel }} — {{ pdesc }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-12 col-md-5 col-lg-4 text-md-end">
+                    <button type="submit" name="apply_profile_defaults" value="1" class="btn btn-sm btn-outline-primary rounded-pill px-3 w-100 w-md-auto">
+                        <i class="bi bi-arrow-repeat me-1"></i>{% trans "Profil-Voreinstellung anwenden" %}
+                    </button>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                {% for grp in ds_feature_groups %}
+                <div class="col-12 col-lg-6">
+                    <div class="border rounded-3 p-3 h-100 bg-body-tertiary">
+                        <div class="fw-semibold small mb-2 d-flex align-items-center gap-2">
+                            <i class="bi {{ grp.icon }} text-primary"></i>
+                            <span>{{ grp.label }}</span>
+                        </div>
+                        <div class="d-flex flex-column gap-2">
+                            {% for feat in grp.items %}
+                            <div class="d-flex align-items-start justify-content-between gap-2 p-2 rounded-2 bg-body border {% if not feat.kit_available %}opacity-50{% endif %}">
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input"
+                                           type="checkbox"
+                                           role="switch"
+                                           id="dsFeat_{{ feat.key }}"
+                                           name="feature_{{ feat.key }}"
+                                           value="1"
+                                           {% if feat.enabled %}checked{% endif %}
+                                           {% if not feat.kit_available %}disabled{% endif %}>
+                                    <label class="form-check-label small fw-semibold" for="dsFeat_{{ feat.key }}">
+                                        {{ feat.label }}
+                                        {% if feat.kit %}<span class="badge bg-body-secondary text-body border ms-1 fw-normal font-monospace" style="font-size:0.68rem;">{{ feat.kit }}</span>{% endif %}
+                                    </label>
+                                    {% if feat.description %}
+                                    <div class="text-muted" style="font-size: 0.76rem;">{{ feat.description }}</div>
+                                    {% endif %}
+                                </div>
+                                <div class="flex-shrink-0">
+                                    {% if not feat.kit_available %}
+                                    <span class="badge bg-secondary-subtle text-secondary border" style="font-size:0.68rem;">{% trans "Kit inaktiv" %}</span>
+                                    {% elif feat.enabled %}
+                                    <span class="badge bg-success-subtle text-success border" style="font-size:0.68rem;">{% trans "Aktiv" %}</span>
+                                    {% else %}
+                                    <span class="badge bg-body-secondary text-muted border" style="font-size:0.68rem;">{% trans "Ausgeblendet" %}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-2 border-top">
+                <span class="small text-muted">
+                    <i class="bi bi-info-circle me-1"></i>{% trans "Änderungen wirken sofort in Webseite, Kalender und Profil. Bestehende Daten bleiben vollständig erhalten." %}
+                </span>
+                <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold">
+                    <i class="bi bi-check2-circle me-1"></i>{% trans "Profil & Schalter speichern" %}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}

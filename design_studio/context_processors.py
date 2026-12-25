@@ -184,6 +184,7 @@ def theme_context(request):
             web_menu_ctx = {}
 
     from .branding import get_branding_context
+    from .features import get_all_features
     from .permissions import get_business_profile, is_npo_profile
 
     is_public_website = bool(getattr(request, "_ds_is_public_website", False))
@@ -230,6 +231,7 @@ def theme_context(request):
         "ds_branding": get_branding_context("print"),
         "ds_business_profile": get_business_profile(),
         "ds_is_npo_profile": is_npo_profile(),
+        "ds_features": get_all_features(),
         "ds_is_public_website": is_public_website,
         "ds_demo_switcher_enabled": ds_demo_switcher_enabled,
         "ds_demo_active_preset": ds_demo_active_preset,

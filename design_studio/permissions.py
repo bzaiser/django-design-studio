@@ -72,7 +72,12 @@ NPO_PROFILES = frozenset({"verein", "club", "association", "npo", "nonprofit", "
 
 
 def get_business_profile() -> str:
-    """Return normalized business profile from settings or DomainModuleSettings (fallback: 'general')."""
+    """Return normalized business profile (DB runtime override > settings > DomainModuleSettings > 'general')."""
+    try:
+        from .features import get_active_profile
+        return get_active_profile()
+    except Exception:
+        pass
     profile = (
         getattr(django_settings, "APP_BUSINESS_PROFILE", "")
         or getattr(django_settings, "DOMAIN_KIT_BUSINESS_PROFILE", "")

@@ -1629,3 +1629,46 @@ def media_api_bulk_delete(request):
         deleted_ids.append(aid)
 
     return JsonResponse({"ok": True, "deleted": len(deleted_ids), "deleted_ids": deleted_ids})
+
+
+@login_required
+@require_POST
+def features_save_view(request):
+    """Save runtime business profile & feature toggles without restart or data loss."""
+    from django.contrib import messages
+    from django.shortcuts import redirect
+    from django.utils.http import url_has_allowed_host_and_scheme
+    from .features import _get_registered_specs, save_feature_overrides
+
+    if not (getattr(request.user, "is_staff", False) or getattr(request.user, "is_superuser", False)):
+        return HttpResponse("Nur Administratoren dürfen Funktions-Schalter ändern.", status=403)
+
+    app_profile = (request.POST.get("app_profile") or "").strip().lower()
+    apply_defaults = request.POST.get("apply_profile_defaults") in ("1", "on", "true")
+    toggles = {}
+    if not apply_defaults:
+        from django.apps import apps
+        for spec in _get_registered_specs():
+            kit = str(spec.get("kit") or "").strip()
+            if kit and not apps.is_installed(kit):
+                continue
+            key = spec["key"]
+            toggles[key] = request.POST.get(f"feature_{key}") in ("1", "on", "true")
+
+    res = save_feature_overrides(
+        profile=app_profile or None,
+        toggles=None if apply_defaults else toggles,
+        apply_profile_defaults=apply_defaults,
+    )
+    if apply_defaults:
+        messages.success(
+            request,
+            f"App-Profil „{res['profile']}“ und zugehörige Funktions-Voreinstellungen wurden übernommen.",
+        )
+    else:
+        messages.success(request, "App-Profil & Funktions-Schalter gespeichert.")
+
+    next_url = (request.POST.get("next") or "").strip()
+    if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+        return redirect(next_url)
+    return redirect("design_studio:studio")
