@@ -2769,5 +2769,81 @@
             });
         }
     })();
+    (function () {
+        var RESTORE_KEY = 'ds_studio_restore_state';
+        var mainForm = document.getElementById('dsMainStudioForm');
+        var presetForm = document.getElementById('dsSaveCustomPresetForm');
+        function captureStudioState() {
+            var openIds = [];
+            var closedIds = [];
+            document.querySelectorAll('#dsMainStudioForm .collapse[id], #dsCardWeb .collapse[id]').forEach(function (el) {
+                if (el.classList.contains('show')) openIds.push(el.id);
+                else closedIds.push(el.id);
+            });
+            try {
+                sessionStorage.setItem(RESTORE_KEY, JSON.stringify({
+                    path: window.location.pathname,
+                    scrollY: window.scrollY || window.pageYOffset || 0,
+                    openIds: openIds,
+                    closedIds: closedIds,
+                    ts: Date.now()
+                }));
+            } catch (err) {}
+        }
+        if (mainForm) {
+            mainForm.addEventListener('submit', captureStudioState);
+        }
+        if (presetForm) {
+            presetForm.addEventListener('submit', captureStudioState);
+        }
+        function restoreStudioState() {
+            var raw = null;
+            try { raw = sessionStorage.getItem(RESTORE_KEY); } catch (err) {}
+            if (!raw) return;
+            var state = null;
+            try { state = JSON.parse(raw); } catch (err) {}
+            if (!state || state.path !== window.location.pathname || (Date.now() - (state.ts || 0)) > 15000) {
+                try { sessionStorage.removeItem(RESTORE_KEY); } catch (err) {}
+                return;
+            }
+            try { sessionStorage.removeItem(RESTORE_KEY); } catch (err) {}
+            (state.openIds || []).forEach(function (id) {
+                var el = document.getElementById(id);
+                if (!el) return;
+                el.classList.add('show');
+                document.querySelectorAll('[data-bs-target="#' + id + '"], [href="#' + id + '"]').forEach(function (t) {
+                    t.classList.remove('collapsed');
+                    t.setAttribute('aria-expanded', 'true');
+                });
+            });
+            (state.closedIds || []).forEach(function (id) {
+                var el = document.getElementById(id);
+                if (!el) return;
+                el.classList.remove('show');
+                document.querySelectorAll('[data-bs-target="#' + id + '"], [href="#' + id + '"]').forEach(function (t) {
+                    t.classList.add('collapsed');
+                    t.setAttribute('aria-expanded', 'false');
+                });
+            });
+            var targetY = Number(state.scrollY || 0);
+            if (targetY > 0) {
+                var applyScroll = function () {
+                    try {
+                        window.scrollTo({ top: targetY, left: 0, behavior: 'instant' });
+                    } catch (err) {
+                        window.scrollTo(0, targetY);
+                    }
+                };
+                applyScroll();
+                requestAnimationFrame(applyScroll);
+                setTimeout(applyScroll, 120);
+            }
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', restoreStudioState);
+        } else {
+            restoreStudioState();
+        }
+    })();
     </script>
     <script src="{% static 'design_studio/js/studio-workbench.js' %}?v={{ ds_asset_v|default:'1.7.0' }}"></script>
