@@ -1298,15 +1298,19 @@
                                                 background: var(--app-card-bg, rgba(255, 255, 255, 0.72));
                                                 border: 1px solid var(--app-table-border-color, rgba(128, 128, 128, 0.22));
                                                 border-radius: 0.75rem;
+                                                display: flex;
+                                                flex-direction: column;
                                             }
                                             .ds-menu-tree-list {
-                                                min-height: 54px;
+                                                min-height: 72px;
                                                 display: flex;
                                                 flex-direction: column;
                                                 gap: 0.35rem;
+                                                flex-grow: 1;
                                             }
                                             .ds-menu-tree-list.ds-tree-children {
                                                 min-height: 10px;
+                                                flex-grow: 0;
                                                 margin-left: 1.55rem;
                                                 padding-left: 0.6rem;
                                                 padding-top: 0.2rem;
@@ -2351,10 +2355,16 @@
             function initTreeSortables() {
                 destroyTreeSortables();
                 if (typeof Sortable === 'undefined' || !treeView) return;
+                var syncPending = false;
                 function onDragStart() { treeView.classList.add('is-dragging'); }
-                function onDragEnd() {
-                    treeView.classList.remove('is-dragging');
-                    syncTreeToTable();
+                function scheduleSync() {
+                    if (syncPending) return;
+                    syncPending = true;
+                    setTimeout(function () {
+                        syncPending = false;
+                        treeView.classList.remove('is-dragging');
+                        syncTreeToTable();
+                    }, 0);
                 }
                 [zoneMainEl, zoneUtilEl, zoneSysEl].forEach(function (el) {
                     if (!el) return;
@@ -2363,9 +2373,12 @@
                         handle: '.ds-menu-tree-handle',
                         draggable: '.ds-menu-tree-card',
                         ghostClass: 'ds-tree-ghost',
+                        fallbackOnBody: true,
+                        swapThreshold: 0.65,
+                        emptyInsertThreshold: 24,
                         animation: 150,
                         onStart: onDragStart,
-                        onEnd: onDragEnd
+                        onEnd: scheduleSync
                     }));
                 });
                 treeView.querySelectorAll('.ds-tree-children').forEach(function (el) {
@@ -2380,9 +2393,12 @@
                         handle: '.ds-menu-tree-handle',
                         draggable: '.ds-menu-tree-card',
                         ghostClass: 'ds-tree-ghost',
+                        fallbackOnBody: true,
+                        swapThreshold: 0.65,
+                        emptyInsertThreshold: 20,
                         animation: 150,
                         onStart: onDragStart,
-                        onEnd: onDragEnd
+                        onEnd: scheduleSync
                     }));
                 });
             }
