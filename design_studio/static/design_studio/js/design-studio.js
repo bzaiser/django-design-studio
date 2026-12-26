@@ -1176,4 +1176,100 @@
             onScrollFrame();
         });
     })();
+
+    // Full-card click/tap navigation with iOS Safari & touch scroll protection
+    (function () {
+        if (window.__dsCardHrefBound) return;
+        window.__dsCardHrefBound = true;
+
+        var INTERACTIVE = 'a, button, input, select, textarea, label, form, summary, details, [role="button"], [data-bs-toggle], [data-ds-lightbox], [onclick], [data-no-card-nav]';
+        var startX = 0;
+        var startY = 0;
+        var moved = false;
+
+        function isSafeCardUrl(raw) {
+            if (!raw) return false;
+            var u = String(raw).trim();
+            if (!u || u === '#') return false;
+            if (/^\s*(javascript|data|vbscript):/i.test(u)) return false;
+            return true;
+        }
+
+        function hasTextSelection() {
+            if (!window.getSelection) return false;
+            var sel = window.getSelection();
+            return !!(sel && sel.toString && sel.toString().trim().length > 0);
+        }
+
+        document.addEventListener('touchstart', function (ev) {
+            var t = ev.touches && ev.touches[0];
+            if (!t) return;
+            startX = t.clientX;
+            startY = t.clientY;
+            moved = false;
+        }, { passive: true });
+
+        document.addEventListener('touchmove', function (ev) {
+            if (moved) return;
+            var t = ev.touches && ev.touches[0];
+            if (!t) return;
+            if (Math.abs(t.clientX - startX) > 10 || Math.abs(t.clientY - startY) > 10) {
+                moved = true;
+            }
+        }, { passive: true });
+
+        document.addEventListener('pointerdown', function (ev) {
+            startX = ev.clientX;
+            startY = ev.clientY;
+            moved = false;
+        }, { passive: true });
+
+        document.addEventListener('pointermove', function (ev) {
+            if (moved || ev.pointerType === 'mouse') return;
+            if (Math.abs(ev.clientX - startX) > 10 || Math.abs(ev.clientY - startY) > 10) {
+                moved = true;
+            }
+        }, { passive: true });
+
+        document.addEventListener('click', function (ev) {
+            if (moved) {
+                moved = false;
+                return;
+            }
+            var card = ev.target && ev.target.closest ? ev.target.closest('[data-card-href]') : null;
+            if (!card) return;
+            var hit = ev.target.closest(INTERACTIVE);
+            if (hit && hit !== card && card.contains(hit)) return;
+            if (hasTextSelection()) return;
+            var url = card.getAttribute('data-card-href');
+            if (!isSafeCardUrl(url)) return;
+            if (ev.metaKey || ev.ctrlKey || ev.shiftKey) {
+                window.open(url, '_blank', 'noopener');
+                return;
+            }
+            window.location.href = url;
+        });
+
+        document.addEventListener('auxclick', function (ev) {
+            if (ev.button !== 1) return;
+            var card = ev.target && ev.target.closest ? ev.target.closest('[data-card-href]') : null;
+            if (!card) return;
+            var hit = ev.target.closest(INTERACTIVE);
+            if (hit && hit !== card && card.contains(hit)) return;
+            var url = card.getAttribute('data-card-href');
+            if (!isSafeCardUrl(url)) return;
+            ev.preventDefault();
+            window.open(url, '_blank', 'noopener');
+        });
+
+        document.addEventListener('keydown', function (ev) {
+            if (ev.key !== 'Enter') return;
+            var card = ev.target;
+            if (!card || !card.hasAttribute || !card.hasAttribute('data-card-href')) return;
+            var url = card.getAttribute('data-card-href');
+            if (!isSafeCardUrl(url)) return;
+            ev.preventDefault();
+            window.location.href = url;
+        });
+    })();
 })();
