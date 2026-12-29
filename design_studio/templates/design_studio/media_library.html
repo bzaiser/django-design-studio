@@ -310,7 +310,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
 document.addEventListener('DOMContentLoaded', function () {
     var form = document.getElementById('dsLibUploadForm');
     var dz = document.getElementById('dsLibDropzone');

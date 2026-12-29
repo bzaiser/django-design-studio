@@ -133,7 +133,7 @@
                         targetTab = '';
                         card.setAttribute('data-target-url', targetUrl);
                         card.removeAttribute('data-target-tab');
-                        card.setAttribute('onclick', 'navigateDesignStudioKpiCard(event, ' + JSON.stringify(targetUrl) + ')');
+                        card.removeAttribute('onclick');
                     }
                     card.classList.add('kpi-clickable');
                 }
@@ -221,6 +221,11 @@
                 var onclickAttr = card.getAttribute('onclick') || '';
                 if (onclickAttr.indexOf('navigateDesignStudioKpiCard') === -1) {
                     card.addEventListener('click', function (ev) {
+                        var liveUrl = card.getAttribute('data-target-url');
+                        if (liveUrl) {
+                            window.navigateDesignStudioKpiCard(ev, liveUrl);
+                            return;
+                        }
                         if (ev.target && ev.target.closest('a, button, input, select, .bi-info-circle, .kpi-nav-pill, .kpi-details-nav-link, .widget-hover-details')) return;
                         if (isTouchPrimary() && detailsEl) {
                             ev.stopPropagation();

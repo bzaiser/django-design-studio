@@ -3,7 +3,6 @@
          {% if kpi_id %}data-kpi-id="{{ kpi_id }}"{% endif %}
          {% if target_url %}data-target-url="{{ target_url }}"{% endif %}
          {% if target_tab %}data-target-tab="{{ target_tab }}"{% endif %}
-         {% if target_url %}onclick="navigateDesignStudioKpiCard(event, '{{ target_url|escapejs }}');"{% endif %}
          {% if accent or state or text_color %}style="{% if accent %}--card-accent: {{ accent }};{% elif state %}--card-accent: var(--theme-state-{{ state }}, var(--app-primary)); --card-text: var(--theme-state-{{ state }}-contrast, var(--ds-btn-primary-text, #ffffff));{% endif %}{% if text_color %} --card-text: {{ text_color }};{% endif %}"{% endif %}>
         <div class="kpi-decor-clip">
             <div class="kpi-spotlight"></div>

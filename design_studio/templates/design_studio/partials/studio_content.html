@@ -125,7 +125,7 @@
                 </div>
             </div>
             {% endif %}
-            <script>
+            <script nonce="{{ request.csp_nonce }}">
             document.addEventListener('DOMContentLoaded', function () {
                 var sel = document.getElementById('dsAppPresetSelect');
                 var sw = document.getElementById('dsAppPresetSwatch');
@@ -2051,7 +2051,7 @@
     </div>
 
     <script src="{% static 'design_studio/vendor/sortable/Sortable.min.js' %}"></script>
-    <script>
+    <script nonce="{{ request.csp_nonce }}">
     (function () {
         var tbody = document.getElementById('dsMenuTableBody');
         var input = document.getElementById('dsMenuConfigInput');
@@ -2887,7 +2887,7 @@
         </div>
     </div>
     {% endif %}
-    <script>
+    <script nonce="{{ request.csp_nonce }}">
     (function () {
         var saveForm = document.getElementById('dsSaveCustomPresetForm');
         var liveIn = document.getElementById('dsLiveFormJsonInput');

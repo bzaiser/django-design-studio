@@ -197,7 +197,7 @@
     </div>
 </nav>
 {% if notify_unread_json_url %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
 (function () {
     function syncNotifyBadge() {
         var links = Array.prototype.slice.call(document.querySelectorAll('.app-navbar a[data-ds-notify-link="1"]'));
